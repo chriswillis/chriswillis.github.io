@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Untitled</title>
+<title>Markdown Editor</title>
+<meta name="description" content="A block editor that reads and writes markdown. Slash menu, drag to reorder, tables, nested lists, and your draft is saved in the browser.">
+<link rel="canonical" href="https://cewillis.com/markdown-editor.html">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cewillis.com/markdown-editor.html">
+<meta property="og:site_name" content="Chris Willis">
+<meta property="og:title" content="Markdown Editor">
+<meta property="og:description" content="A block editor that reads and writes markdown. Slash menu, drag to reorder, tables, nested lists, and your draft is saved in the browser.">
 <script type="module" src="https://ui-sdk.dev/web.js"></script>
 <link rel="stylesheet" href="https://ui-sdk.dev/web.css" />
 <style>
@@ -156,6 +163,9 @@ ui-popover-content { max-width: min(30rem, calc(100vw - 16px)); }
 .block[data-type="h1"]:empty::before { content: "Heading 1"; }
 .block[data-type="h2"]:empty::before { content: "Heading 2"; }
 .block[data-type="h3"]:empty::before { content: "Heading 3"; }
+.block[data-type="h4"]:empty::before { content: "Heading 4"; }
+.block[data-type="h5"]:empty::before { content: "Heading 5"; }
+.block[data-type="h6"]:empty::before { content: "Heading 6"; }
 .block[data-type="bullet"]:empty::after,
 .block[data-type="number"]:empty::after { content: "List"; color: var(--ui-muted-foreground); opacity: 0.7; }
 .block[data-type="todo"]:empty::after { content: "To-do"; color: var(--ui-muted-foreground); opacity: 0.7; }
@@ -164,6 +174,9 @@ ui-popover-content { max-width: min(30rem, calc(100vw - 16px)); }
 .block[data-type="h1"] { margin-top: 1.4em; font-size: 1.875em; font-weight: 700; line-height: 1.3; }
 .block[data-type="h2"] { margin-top: 1.1em; font-size: 1.5em; font-weight: 600; line-height: 1.3; }
 .block[data-type="h3"] { margin-top: 0.8em; font-size: 1.25em; font-weight: 600; line-height: 1.3; }
+.block[data-type="h4"] { margin-top: 0.6em; font-size: 1.1em; font-weight: 600; line-height: 1.35; }
+.block[data-type="h5"] { margin-top: 0.5em; font-weight: 600; }
+.block[data-type="h6"] { margin-top: 0.5em; color: var(--ui-muted-foreground); font-size: 0.9em; font-weight: 600; }
 .block:first-child { margin-top: 0; }
 
 .block:is([data-type="bullet"], [data-type="number"], [data-type="todo"]) { padding-left: 1.75em; }
@@ -174,9 +187,15 @@ ui-popover-content { max-width: min(30rem, calc(100vw - 16px)); }
   text-align: center;
 }
 .block[data-type="bullet"]::before { content: "•"; font-size: 1.4em; line-height: 1.07; width: 1.25em; }
-.block { counter-reset: item; }
-.block[data-type="number"] { counter-reset: none; counter-increment: item; }
-.block[data-type="number"]::before { content: counter(item) "."; font-variant-numeric: tabular-nums; }
+.block[data-type="bullet"]:is([data-indent="1"], [data-indent="4"])::before { content: "◦"; }
+.block[data-type="bullet"]:is([data-indent="2"], [data-indent="5"])::before { content: "▪"; font-size: 1em; line-height: 1.5; width: 1.75em; }
+.block[data-type="number"]::before { content: attr(data-n) "."; font-variant-numeric: tabular-nums; }
+.block[data-indent="1"] { margin-left: 1.75em; }
+.block[data-indent="2"] { margin-left: 3.5em; }
+.block[data-indent="3"] { margin-left: 5.25em; }
+.block[data-indent="4"] { margin-left: 7em; }
+.block[data-indent="5"] { margin-left: 8.75em; }
+.block[data-indent="6"] { margin-left: 10.5em; }
 .block[data-type="todo"]::before {
   content: "";
   top: calc(3px + 0.75em - 8px);
@@ -204,6 +223,17 @@ ui-popover-content { max-width: min(30rem, calc(100vw - 16px)); }
   line-height: 1.6;
   tab-size: 2;
 }
+.block[data-type="code"][data-lang]::after {
+  content: attr(data-lang);
+  position: absolute;
+  top: 7px;
+  right: 10px;
+  color: var(--ui-muted-foreground);
+  font-size: 11px;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
 .block[data-type="divider"] { min-height: 0; height: 21px; padding: 0; cursor: default; user-select: none; }
 .block[data-type="divider"]::before {
   content: "";
@@ -228,8 +258,53 @@ ui-popover-content { max-width: min(30rem, calc(100vw - 16px)); }
   cursor: pointer;
 }
 
-/* Block handle */
+/* Tables and images */
+.block[data-type="table"] { margin: 8px 0; padding: 0; overflow-x: auto; white-space: normal; }
+.block table { border-collapse: collapse; font-size: 0.95em; }
+.block :is(th, td) {
+  min-width: 6em;
+  height: 2.3em;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  outline: none;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+.block th { background: var(--ui-muted); font-weight: 600; }
+.block :is(th, td):focus { box-shadow: inset 0 0 0 2px var(--accent); }
+.block [data-align="center"] { text-align: center; }
+.block [data-align="right"] { text-align: right; }
+.block[data-type="image"] { margin: 8px 0; padding: 0; white-space: normal; }
+.block[data-type="image"] img { display: block; max-width: 100%; height: auto; border-radius: 6px; }
+.block[data-type="image"] input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px dashed var(--ui-input);
+  border-radius: 6px;
+  background: var(--ui-muted);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+.block[data-type="image"] input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Block handle and drag to reorder */
 #handle { position: absolute; left: 26px; }
+.grip { touch-action: none; }
+.block.dragging { opacity: 0.35; }
+#drop {
+  position: absolute;
+  left: 56px;
+  right: 40px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none; }
 .grip {
   display: grid;
   place-items: center;
@@ -296,6 +371,8 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
   .page { padding: 32px 18px 0 34px; }
   #handle { left: 6px; }
   .top .count { visibility: hidden; }
+  #shortcuts, #copy { display: none; }
+  #drop { left: 34px; right: 18px; }
 }
 </style>
 </head>
@@ -311,7 +388,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
     <ui-segmented-control-item value="markdown">Markdown</ui-segmented-control-item>
   </ui-segmented-control>
 
-  <ui-popover>
+  <ui-popover id="shortcuts">
     <ui-popover-trigger><button type="button" class="ghost">Shortcuts</button></ui-popover-trigger>
     <ui-popover-content side="bottom" align="end" side-offset="6">
       <ui-popover-title>Shortcuts</ui-popover-title>
@@ -328,11 +405,28 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
         <dt><kbd>Ctrl/⌘ K</kbd></dt><dd>Link the selection</dd>
         <dt><kbd>Ctrl/⌘ Enter</kbd></dt><dd>Check a to-do</dd>
         <dt><kbd>Shift Enter</kbd></dt><dd>Line break inside a block</dd>
+        <dt><kbd>Tab</kbd> <kbd>Shift Tab</kbd></dt><dd>Nest or un-nest a list item, or move between table cells</dd>
+        <dt><kbd>Ctrl/⌘ Shift ↑</kbd> <kbd>↓</kbd></dt><dd>Move the block up or down</dd>
+        <dt><kbd>Ctrl/⌘ /</kbd></dt><dd>Open block actions from the keyboard</dd>
+        <dt><kbd>Ctrl/⌘ Alt 0</kbd> to <kbd>8</kbd></dt><dd>Turn into text, headings 1 to 3, to-do, bullet, number, quote or code</dd>
       </dl>
     </ui-popover-content>
   </ui-popover>
 
   <button type="button" class="ghost" id="copy">Copy markdown</button>
+
+  <ui-menu id="file-menu">
+    <ui-menu-trigger><button type="button" class="ghost">File</button></ui-menu-trigger>
+    <ui-menu-content side="bottom" align="end" side-offset="6" final-focus="none">
+      <ui-menu-item value="new">New document</ui-menu-item>
+      <ui-menu-item value="open">Open a markdown file…</ui-menu-item>
+      <ui-menu-item value="download">Download as .md</ui-menu-item>
+      <ui-menu-item value="copy">Copy markdown</ui-menu-item>
+      <ui-menu-separator></ui-menu-separator>
+      <ui-menu-item value="sample">Restore the sample</ui-menu-item>
+    </ui-menu-content>
+  </ui-menu>
+  <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="Open a markdown file" hidden />
 </header>
 
 <main class="page" id="page">
@@ -357,7 +451,15 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
         <ui-menu-group id="turn-into">
           <ui-menu-group-label>Turn into</ui-menu-group-label>
         </ui-menu-group>
-        <ui-menu-separator></ui-menu-separator>
+        <ui-menu-separator id="turn-sep"></ui-menu-separator>
+        <ui-menu-group id="table-actions" hidden>
+          <ui-menu-group-label>Table</ui-menu-group-label>
+          <ui-menu-item value="row">Add row below</ui-menu-item>
+          <ui-menu-item value="col">Add column to the right</ui-menu-item>
+          <ui-menu-item value="delrow">Delete row</ui-menu-item>
+          <ui-menu-item value="delcol">Delete column</ui-menu-item>
+        </ui-menu-group>
+        <ui-menu-separator id="table-sep" hidden></ui-menu-separator>
         <ui-menu-item value="up">Move up</ui-menu-item>
         <ui-menu-item value="down">Move down</ui-menu-item>
         <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
@@ -365,6 +467,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
       </ui-menu-content>
     </ui-menu>
   </div>
+  <div id="drop" hidden></div>
 </main>
 
 <div id="bubble" hidden>
@@ -390,6 +493,7 @@ const slash = $("#slash")
 const bubble = $("#bubble")
 const handle = $("#handle")
 const linkForm = $("#linkform")
+const page = $("#page")
 const ZW = "​"
 
 const TYPES = [
@@ -403,8 +507,27 @@ const TYPES = [
   { id: "quote", label: "Quote", hint: "Capture a quote", tile: "”", keys: "blockquote" },
   { id: "code", label: "Code", hint: "Code snippet", tile: "&lt;/&gt;", keys: "snippet,pre" },
   { id: "divider", label: "Divider", hint: "Separate sections", tile: "—", keys: "hr,rule,line" },
+  {
+    id: "table",
+    label: "Table",
+    hint: "Rows and columns",
+    tile: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 6.5h13M6 2.5v11"/></svg>`,
+    keys: "grid,rows,columns",
+  },
+  {
+    id: "image",
+    label: "Image",
+    hint: "Embed from a link",
+    tile: `<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.2" cy="6" r="1.2"/><path d="m2 12 3.8-3.6 2.6 2.4 2.2-2 3.6 3.4"/></svg>`,
+    keys: "img,picture,photo",
+  },
 ]
 const LISTS = ["bullet", "number", "todo"]
+const ATOMS = ["divider", "image"]
+const EMBEDS = ["table", "image"]
+const TEXT_TYPES = ["p", "h1", "h2", "h3", "h4", "h5", "h6", "bullet", "number", "todo", "quote"]
+const TURN_KEYS = ["p", "h1", "h2", "h3", "todo", "bullet", "number", "quote", "code"]
+const MAX_INDENT = 6
 
 $("#slash-list").innerHTML = TYPES.map(
   (t) => `
@@ -415,7 +538,9 @@ $("#slash-list").innerHTML = TYPES.map(
 ).join("")
 $("#turn-into").insertAdjacentHTML(
   "beforeend",
-  TYPES.map((t) => `<ui-menu-item value="turn:${t.id}">${t.label}</ui-menu-item>`).join("")
+  TYPES.filter((t) => !EMBEDS.includes(t.id))
+    .map((t) => `<ui-menu-item value="turn:${t.id}">${t.label}</ui-menu-item>`)
+    .join("")
 )
 
 /* ---------- Blocks, caret and text offsets ---------- */
@@ -428,9 +553,15 @@ const blockOf = (node) => {
   return block?.parentElement === editor ? block : null
 }
 
+const indentOf = (block) => Number(block?.dataset.indent) || 0
+function setIndent(block, depth) {
+  if (depth > 0) block.dataset.indent = depth
+  else delete block.dataset.indent
+}
+
 function setType(block, type) {
   block.dataset.type = type
-  const level = { h1: 1, h2: 2, h3: 3 }[type]
+  const level = Number(type.match(/^h([1-6])$/)?.[1])
   block.removeAttribute("role")
   block.removeAttribute("aria-level")
   if (level) {
@@ -441,9 +572,19 @@ function setType(block, type) {
     block.textContent = ""
     block.contentEditable = "false"
     block.setAttribute("role", "separator")
-  } else block.removeAttribute("contenteditable")
+  } else if (EMBEDS.includes(type)) block.contentEditable = "false"
+  else block.removeAttribute("contenteditable")
   if (type === "todo") block.dataset.checked ??= "false"
   else delete block.dataset.checked
+  if (!LISTS.includes(type)) {
+    delete block.dataset.indent
+    delete block.dataset.n
+  }
+  if (type !== "code") delete block.dataset.lang
+  if (type !== "image") {
+    delete block.dataset.src
+    delete block.dataset.alt
+  }
   if (type === "code") {
     block.textContent = textOf(block)
     block.spellcheck = false
@@ -456,6 +597,218 @@ function makeBlock(type = "p", html = "") {
   block.innerHTML = html
   setType(block, type)
   return block
+}
+
+/* ---------- Tables and images ---------- */
+
+/* A table is one block that is not editable itself; each cell is its own editing host,
+   so the caret and native editing stay inside a cell. */
+function newCell(tag, align) {
+  const cell = document.createElement(tag)
+  cell.contentEditable = "true"
+  if (align) cell.dataset.align = align
+  return cell
+}
+
+function makeTable(rows, aligns = []) {
+  const block = makeBlock()
+  const table = document.createElement("table")
+  const head = table.createTHead().insertRow()
+  const body = table.createTBody()
+  const width = rows[0].length
+  rows.forEach((cells, index) => {
+    const row = index ? body.insertRow() : head
+    for (let i = 0; i < width; i++) {
+      const cell = newCell(index ? "td" : "th", aligns[i])
+      cell.innerHTML = cells[i] ?? ""
+      row.append(cell)
+    }
+  })
+  block.append(table)
+  setType(block, "table")
+  return block
+}
+
+const cellOf = (node) => (node?.nodeType === 1 ? node : node?.parentElement)?.closest("th, td") ?? null
+
+function focusCell(cell, atStart = false) {
+  if (!cell) return
+  lastCell = cell
+  cell.focus({ preventScroll: true })
+  const range = document.createRange()
+  range.selectNodeContents(cell)
+  range.collapse(atStart)
+  const selection = getSelection()
+  selection.removeAllRanges()
+  selection.addRange(range)
+  cell.scrollIntoView({ block: "nearest", inline: "nearest" })
+}
+
+function addRow(block, after) {
+  const head = block.querySelector("tr")
+  const row = document.createElement("tr")
+  for (const th of head.children) row.append(newCell("td", th.dataset.align))
+  if (after === head) block.querySelector("tbody").prepend(row)
+  else if (after) after.after(row)
+  else block.querySelector("tbody").append(row)
+  return row
+}
+
+/* step is -1, 1, or "down"; walking past the last cell adds a row. */
+function moveCell(from, step) {
+  const block = blockOf(from)
+  if (!from || !block) return
+  const cells = [...block.querySelectorAll("th, td")]
+  const columns = block.querySelector("tr").children.length
+  let target = cells[cells.indexOf(from) + (step === "down" ? columns : step)]
+  if (!target && step !== -1) target = addRow(block).children[step === "down" ? from.cellIndex : 0]
+  focusCell(target)
+  changed()
+}
+
+function tableAction(block, action) {
+  const picked = cellOf(getSelection().anchorNode) ?? lastCell
+  const cell = picked?.isConnected && block.contains(picked) ? picked : null
+  const rows = [...block.querySelectorAll("tr")]
+  const row = cell?.parentElement ?? rows.at(-1)
+  const column = cell ? cell.cellIndex : rows[0].children.length - 1
+  if (action === "row") return addRow(block, row).children[column]
+  if (action === "col") {
+    rows.forEach((tr, index) => tr.children[column].after(newCell(index ? "td" : "th")))
+    return row.children[column + 1]
+  }
+  if (action === "delrow") {
+    if (rows.length < 3 || row === rows[0]) return cell
+    const near = rows[rows.indexOf(row) + 1] ?? rows[rows.indexOf(row) - 1]
+    row.remove()
+    return near.children[column]
+  }
+  if (action === "delcol") {
+    if (rows[0].children.length < 2) return cell
+    rows.forEach((tr) => tr.children[column].remove())
+    return row.children[Math.min(column, row.children.length - 1)]
+  }
+  return null
+}
+
+const safeImage = (url) => /^https?:\/\//i.test(url) || !/^[a-z][\w+.-]*:/i.test(url)
+
+function fillImage(block, src = "", alt = "") {
+  block.textContent = ""
+  if (src && safeImage(src)) {
+    block.dataset.src = src
+    block.dataset.alt = alt
+    const image = document.createElement("img")
+    image.src = src
+    image.alt = alt
+    image.draggable = false
+    block.append(image)
+  } else {
+    delete block.dataset.src
+    const input = document.createElement("input")
+    input.type = "text"
+    input.placeholder = "Paste an image link, then press Enter"
+    input.setAttribute("aria-label", "Image address")
+    input.autocomplete = "off"
+    input.spellcheck = false
+    block.append(input)
+  }
+}
+
+function makeImage(src, alt) {
+  const block = makeBlock()
+  setType(block, "image")
+  fillImage(block, src, alt)
+  return block
+}
+
+function imageKey(event) {
+  const block = blockOf(event.target)
+  if (typeOf(block) !== "image") return
+  const empty = !event.target.value.trim()
+  if (event.key === "Enter") {
+    event.preventDefault()
+    let url = event.target.value.trim()
+    if (/^(www\.|[\w-]+(\.[\w-]+)+\/)/i.test(url)) url = "https://" + url
+    if (url && safeImage(url)) {
+      fillImage(block, url)
+      normalize()
+      setCaret(block.nextElementSibling, 0)
+      changed()
+    } else if (url) event.target.select()
+  }
+  if (event.key === "Escape" || (empty && (event.key === "Enter" || event.key === "Backspace"))) {
+    event.preventDefault()
+    block.textContent = ""
+    setType(block, "p")
+    setCaret(block, 0)
+    changed()
+  }
+}
+
+/* ---------- Lists: nesting and numbering ---------- */
+
+/* A list item and the deeper items that follow it move together. */
+function subtree(block) {
+  const group = [block]
+  if (!LISTS.includes(typeOf(block))) return group
+  const depth = indentOf(block)
+  let next = block.nextElementSibling
+  while (next && LISTS.includes(typeOf(next)) && indentOf(next) > depth) {
+    group.push(next)
+    next = next.nextElementSibling
+  }
+  return group
+}
+
+function shiftIndent(block, delta) {
+  const depth = indentOf(block)
+  if (delta < 0 && !depth) return false
+  if (delta > 0) {
+    const previous = block.previousElementSibling
+    if (!LISTS.includes(typeOf(previous)) || indentOf(previous) < depth || depth >= MAX_INDENT) return false
+  }
+  subtree(block).forEach((item) => setIndent(item, Math.min(MAX_INDENT, indentOf(item) + delta)))
+  return true
+}
+
+/* Keeps nesting valid (an item is at most one level deeper than the one above) and numbers each run. */
+function renumber() {
+  let counts = []
+  let kinds = []
+  let limit = 0
+  for (const block of editor.children) {
+    const type = typeOf(block)
+    if (!LISTS.includes(type)) {
+      counts = []
+      kinds = []
+      limit = 0
+      continue
+    }
+    const depth = Math.min(indentOf(block), limit)
+    if (depth !== indentOf(block)) setIndent(block, depth)
+    counts.length = kinds.length = depth + 1
+    if (type === "number") {
+      counts[depth] = kinds[depth] === "number" ? counts[depth] + 1 : 1
+      if (block.dataset.n !== String(counts[depth])) block.dataset.n = counts[depth]
+    } else delete block.dataset.n
+    kinds[depth] = type
+    limit = Math.min(MAX_INDENT, depth + 1)
+  }
+}
+
+function moveBlock(block, direction) {
+  const group = subtree(block)
+  if (direction < 0) {
+    const target = block.previousElementSibling
+    if (!target) return false
+    target.before(...group)
+  } else {
+    const target = group.at(-1).nextElementSibling
+    if (!target) return false
+    subtree(target).at(-1).after(...group)
+  }
+  return true
 }
 
 function caret() {
@@ -494,14 +847,17 @@ function rangeIn(block, start, end = start) {
 }
 
 function select(range) {
-  editor.focus({ preventScroll: true })
+  const start = range.startContainer
+  const host = cellOf(start) ?? editor
+  host.focus({ preventScroll: true })
   const selection = getSelection()
   selection.removeAllRanges()
   selection.addRange(range)
 }
 
 function setCaret(block, offset = Infinity) {
-  if (typeOf(block) === "divider") block = block.nextElementSibling ?? block
+  if (ATOMS.includes(typeOf(block))) block = block.nextElementSibling ?? block
+  if (typeOf(block) === "table" && !block.textContent) return focusCell(block.querySelector("th, td"))
   select(rangeIn(block, Math.min(offset, block.textContent.length)))
 }
 
@@ -520,6 +876,20 @@ function insertAtCaret(text) {
   info.range.insertNode(document.createTextNode(text))
   info.block.normalize()
   setCaret(info.block, offset + text.length)
+}
+
+/* html must already be sanitized: it comes from inlineOf or inlineHtml. */
+function insertInline(html) {
+  const info = caretInfo()
+  if (!info) return
+  info.range.deleteContents()
+  const offset = textOffset(info.block, info.range.startContainer, info.range.startOffset)
+  const template = document.createElement("template")
+  template.innerHTML = html
+  const length = template.content.textContent.length
+  info.range.insertNode(template.content)
+  info.block.normalize()
+  setCaret(info.block, offset + length)
 }
 
 /* A line break at the very end of a block needs a second one to show the new line. */
@@ -541,7 +911,8 @@ function dropEmptyInline(block) {
 }
 
 function merge(into, from) {
-  if (typeOf(from) === "divider") return from.remove()
+  if (ATOMS.includes(typeOf(from))) return from.remove()
+  if (typeOf(from) === "table") return
   if (typeOf(into) === "code") into.append(textOf(from))
   else into.append(...from.childNodes)
   from.remove()
@@ -556,6 +927,10 @@ function deleteAcross() {
   const first = touched[0]
   const last = touched.at(-1)
   if (!first || first === last) return false
+  if (typeOf(first) === "table" || typeOf(last) === "table") {
+    getSelection().collapseToStart()
+    return true
+  }
   const offset = first.contains(range.startContainer)
     ? textOffset(first, range.startContainer, range.startOffset)
     : 0
@@ -584,21 +959,30 @@ function normalize() {
     editor.append(makeBlock())
     if (document.activeElement === editor) setCaret(editor.firstElementChild, 0)
   }
-  if (["code", "divider"].includes(typeOf(editor.lastElementChild))) editor.append(makeBlock())
+  if (["code", "divider", "table", "image"].includes(typeOf(editor.lastElementChild))) editor.append(makeBlock())
+  renumber()
 }
 
 function applyType(block, type) {
-  if (type !== "divider") {
+  if (type !== "divider" && !EMBEDS.includes(type)) {
     setType(block, type)
     return setCaret(block)
   }
-  if (textOf(block)) {
-    const divider = makeBlock("divider")
-    block.after(divider)
-    block = divider
-  } else setType(block, "divider")
-  if (!block.nextElementSibling) block.after(makeBlock())
-  setCaret(block.nextElementSibling, 0)
+  let target = block
+  if (textOf(block) || EMBEDS.includes(typeOf(block))) {
+    target = makeBlock()
+    block.after(target)
+  }
+  if (type === "divider") setType(target, "divider")
+  else {
+    const embed = type === "table" ? makeTable([["", ""], ["", ""], ["", ""]]) : makeImage()
+    target.replaceWith(embed)
+    target = embed
+  }
+  if (!target.nextElementSibling) target.after(makeBlock())
+  if (type === "table") focusCell(target.querySelector("th"))
+  else if (type === "image") target.querySelector("input").focus()
+  else setCaret(target.nextElementSibling, 0)
 }
 
 /* ---------- History ---------- */
@@ -628,6 +1012,7 @@ function commit(typing = false) {
   }
   history.time = now
   history.typing = typing
+  scheduleSave()
 }
 
 function travel(step) {
@@ -639,6 +1024,7 @@ function travel(step) {
   const block = editor.children[state.caret?.block ?? 0]
   if (block) setCaret(block, state.caret?.offset ?? 0)
   refresh()
+  scheduleSave()
 }
 
 function changed(typing = false) {
@@ -648,12 +1034,20 @@ function changed(typing = false) {
   emit({ type: "selection" })
 }
 
+let words = 0
+let note = ""
+
+function showCount() {
+  $("#count").textContent = `${words} ${words === 1 ? "word" : "words"}` + (note ? ` · ${note}` : "")
+}
+
 function refresh() {
   const heading = editor.querySelector('[data-type="h1"]')
   const title = (heading && textOf(heading).trim()) || "Untitled"
   $("#doc-title").textContent = document.title = title
-  const words = editor.textContent.replaceAll(ZW, "").trim().split(/\s+/).filter(Boolean).length
-  $("#count").textContent = `${words} ${words === 1 ? "word" : "words"}`
+  const text = [...editor.querySelectorAll('.block:not([data-type="table"]), th, td')].map(textOf).join("\n")
+  words = text.trim().split(/\s+/).filter(Boolean).length
+  showCount()
 }
 
 /* ---------- Markdown out ---------- */
@@ -685,26 +1079,41 @@ function inlineMarkdown(parent) {
   return out
 }
 
+function tableMarkdown(block) {
+  const rows = [...block.querySelectorAll("tr")].map((tr) =>
+    [...tr.children].map((cell) => inlineMarkdown(cell).replace(/\s*\n\s*/g, " ").replace(/\|/g, "\\|").trim())
+  )
+  const rule = [...block.querySelectorAll("th")].map(
+    (th) => ({ left: ":---", center: ":---:", right: "---:" })[th.dataset.align] ?? "---"
+  )
+  const line = (cells) => "| " + cells.join(" | ") + " |"
+  return [line(rows[0]), line(rule), ...rows.slice(1).map(line)].join("\n")
+}
+
 function toMarkdown() {
-  const blocks = [...editor.children]
+  const blocks = [...editor.children].filter((block) => typeOf(block) !== "image" || block.dataset.src)
   while (blocks.length && typeOf(blocks.at(-1)) === "p" && !textOf(blocks.at(-1)).trim()) blocks.pop()
   let out = ""
-  let number = 0
   blocks.forEach((block, index) => {
     const type = typeOf(block)
-    const text = (type === "code" ? textOf(block) : inlineMarkdown(block)).replace(/\n$/, "")
-    number = type === "number" ? number + 1 : 0
+    const heading = type.match(/^h([1-6])$/)
+    const pad = "    ".repeat(indentOf(block))
+    const text = type === "code" ? textOf(block).replace(/\n$/, "") : EMBEDS.includes(type) ? "" : inlineMarkdown(block).replace(/\n$/, "")
+    const item = text.replace(/\n/g, "\n" + pad + "  ")
     let line
-    if (type === "h1") line = "# " + text
-    else if (type === "h2") line = "## " + text
-    else if (type === "h3") line = "### " + text
-    else if (type === "bullet") line = "- " + text
-    else if (type === "number") line = number + ". " + text
-    else if (type === "todo") line = (block.dataset.checked === "true" ? "- [x] " : "- [ ] ") + text
+    if (heading) line = "#".repeat(heading[1]) + " " + text.replace(/\n/g, " ")
+    else if (type === "bullet") line = pad + "- " + item
+    else if (type === "number") line = pad + (block.dataset.n ?? 1) + ". " + item
+    else if (type === "todo") line = pad + (block.dataset.checked === "true" ? "- [x] " : "- [ ] ") + item
     else if (type === "quote") line = text.replace(/^/gm, "> ")
-    else if (type === "code") line = "```\n" + text + "\n```"
-    else if (type === "divider") line = "---"
-    else line = text.replace(/^(#{1,6} |[-+>] |\d+[.)] )/, "\\$1")
+    else if (type === "code") {
+      const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+      const fence = "`".repeat(Math.max(3, longest + 1))
+      line = fence + (block.dataset.lang ?? "") + "\n" + text + "\n" + fence
+    } else if (type === "divider") line = "---"
+    else if (type === "table") line = tableMarkdown(block)
+    else if (type === "image") line = `![${(block.dataset.alt ?? "").replace(/[\[\]]/g, "")}](${block.dataset.src})`
+    else line = text.replace(/^(#{1,6} |[-+>] |\d+[.)] )/, "\\$1").replace(/^([-_])(?=\1{2,}\s*$)/, "\\$1")
     if (index) out += LISTS.includes(type) && LISTS.includes(typeOf(blocks[index - 1])) ? "\n" : "\n\n"
     out += line
   })
@@ -722,7 +1131,7 @@ function inlineHtml(text) {
   const keep = (html) => `\u0001${kept.push(html) - 1}\u0001`
   return escapeHtml(text)
     .replace(/`([^`\n]+)`/g, (_, code) => keep(`<code>${code}</code>`))
-    .replace(/\\([\\`*_{}[\]()#+\-.!>~])/g, (_, char) => keep(char))
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, (_, char) => keep(char))
     .replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (all, label, url) =>
       safeUrl(url) ? keep(`<a href="${url}">`) + label + "</a>" : all
     )
@@ -734,40 +1143,222 @@ function inlineHtml(text) {
     .replace(/\u0001(\d+)\u0001/g, (_, index) => kept[index])
 }
 
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+
+function splitRow(line) {
+  let row = line.trim()
+  if (row.startsWith("|")) row = row.slice(1)
+  if (/(?<!\\)\|$/.test(row)) row = row.slice(0, -1)
+  return row.split(/(?<!\\)\|/).map((cell) => cell.trim())
+}
+
 function parseMarkdown(markdown) {
   const blocks = []
   const lines = markdown.replace(/\r/g, "").split("\n")
   let open = null
+  let depths = []
   const add = (type, text, joinable = false) => {
     const block = makeBlock(type, type === "code" ? escapeHtml(text) : inlineHtml(text))
     blocks.push(block)
     open = joinable ? { type, text, block } : null
+    if (!LISTS.includes(type)) depths = []
+    return block
+  }
+  /* Nesting follows how far a list line is indented relative to the items above it. */
+  const item = (type, line, text) => {
+    const width = line.match(/^\s*/)[0].replace(/\t/g, "    ").length
+    while (depths.length && width < depths.at(-1)) depths.pop()
+    if (!depths.length || width > depths.at(-1) + 1) depths.push(width)
+    const block = add(type, text, true)
+    setIndent(block, Math.min(depths.length - 1, MAX_INDENT))
     return block
   }
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     let m
-    if (/^\s*```/.test(line)) {
+    if ((m = line.match(/^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/))) {
+      const close = new RegExp("^\\s*" + m[1][0] + "{" + m[1].length + ",}\\s*$")
       const code = []
-      while (++i < lines.length && !/^\s*```\s*$/.test(lines[i])) code.push(lines[i])
-      add("code", code.join("\n"))
+      while (++i < lines.length && !close.test(lines[i])) code.push(lines[i])
+      const block = add("code", code.join("\n"))
+      if (m[2]) block.dataset.lang = m[2].slice(0, 24)
     } else if (!line.trim()) open = null
-    else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) add("h" + Math.min(m[1].length, 3), m[2].replace(/\s+#+\s*$/, ""))
+    else if ((m = line.match(/^(#{1,6})\s+(.*)$/))) add("h" + m[1].length, m[2].replace(/\s+#+\s*$/, ""))
     else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) add("divider", "")
-    else if ((m = line.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/))) add("todo", m[2]).dataset.checked = String(m[1] !== " ")
-    else if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) add("bullet", m[1])
-    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) add("number", m[1])
+    else if (
+      line.includes("|") &&
+      TABLE_RULE.test(lines[i + 1] ?? "") &&
+      lines[i + 1].includes("-") &&
+      splitRow(line).length === splitRow(lines[i + 1]).length
+    ) {
+      const aligns = splitRow(lines[++i]).map((rule) =>
+        rule.startsWith(":") && rule.endsWith(":") ? "center" : rule.endsWith(":") ? "right" : rule.startsWith(":") ? "left" : ""
+      )
+      const rows = [splitRow(line)]
+      while (i + 1 < lines.length && lines[i + 1].trim() && lines[i + 1].includes("|")) rows.push(splitRow(lines[++i]))
+      blocks.push(makeTable(rows.map((row) => row.map(inlineHtml)), aligns))
+      open = null
+      depths = []
+    } else if ((m = line.match(/^\s*!\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)\s*$/)) && safeImage(m[2])) {
+      blocks.push(makeImage(m[2], m[1]))
+      open = null
+      depths = []
+    } else if ((m = line.match(/^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/))) item("todo", line, m[2]).dataset.checked = String(m[1] !== " ")
+    else if ((m = line.match(/^\s*[-*+]\s+(.*)$/))) item("bullet", line, m[1])
+    else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) item("number", line, m[1])
     else {
       const quote = line.match(/^>\s?(.*)$/)
       const type = quote ? "quote" : "p"
       const text = quote ? quote[1] : line.trim()
-      if (open?.type === type) {
+      /* A plain line straight after a list item continues that item. */
+      if (open && (open.type === type || (!quote && LISTS.includes(open.type)))) {
         open.text += "\n" + text
         open.block.innerHTML = inlineHtml(open.text)
       } else add(type, text, true)
     }
   }
   return blocks
+}
+
+/* ---------- Rich paste: clipboard HTML to blocks ---------- */
+
+const BLOCK_TAGS = "ADDRESS ARTICLE ASIDE BLOCKQUOTE DD DIV DL DT FIGCAPTION FIGURE FOOTER H1 H2 H3 H4 H5 H6 HEADER HR IMG LI MAIN NAV OL P PRE SECTION TABLE UL".split(" ")
+const SKIP_TAGS = /^(SCRIPT|STYLE|HEAD|META|LINK|TITLE|TEMPLATE|NOSCRIPT|SVG|BUTTON|INPUT|TEXTAREA|SELECT|IFRAME|OBJECT)$/i
+
+/* Rebuilds inline formatting from scratch, so nothing from the pasted markup survives except
+   text, bold, italic, strikethrough, code and absolute links. */
+function inlineOf(parent, styled) {
+  let out = ""
+  for (const node of parent.childNodes) {
+    if (node.nodeType === 3) {
+      out += escapeHtml(node.data.replace(/\s+/g, " "))
+      continue
+    }
+    if (node.nodeType !== 1) continue
+    const tag = node.tagName
+    if (tag === "BR") {
+      out += "\n"
+      continue
+    }
+    if (SKIP_TAGS.test(tag) || tag === "IMG") continue
+    if (/^(CODE|KBD|SAMP|TT)$/.test(tag)) {
+      const code = node.textContent
+      if (code.trim()) out += `<code>${escapeHtml(code)}</code>`
+      continue
+    }
+    if (/^(P|DIV|LI|TR|H[1-6])$/.test(tag) && out && !out.endsWith("\n")) out += "\n"
+    let inner = inlineOf(node, styled)
+    if (!inner.trim()) {
+      out += inner
+      continue
+    }
+    const style = styled ? (node.getAttribute("style") ?? "") : ""
+    const weight = style.match(/font-weight:\s*(\w+)/)?.[1]
+    const light = weight === "normal" || Number(weight) < 600
+    if ((/^(B|STRONG)$/.test(tag) && !light) || weight === "bold" || Number(weight) >= 600) inner = `<strong>${inner}</strong>`
+    if (/^(I|EM)$/.test(tag) || /font-style:\s*italic/.test(style)) inner = `<em>${inner}</em>`
+    if (/^(S|DEL|STRIKE)$/.test(tag) || /line-through/.test(style)) inner = `<s>${inner}</s>`
+    if (tag === "A") {
+      const href = node.getAttribute("href") ?? ""
+      if (/^(https?:|mailto:)/i.test(href)) inner = `<a href="${escapeHtml(href)}">${inner}</a>`
+    }
+    out += inner
+  }
+  return out
+}
+
+/* Returns blocks when the clipboard HTML carries real structure, otherwise null so the
+   plain-text path (which understands markdown source) handles the paste. */
+function htmlToBlocks(html) {
+  const body = new DOMParser().parseFromString(html, "text/html").body
+  const styled = !!body.querySelector('[id^="docs-internal-guid"]')
+  const blocks = []
+  let pending = ""
+  const flush = () => {
+    const rest = pending.replace(/^\s+|\s+$/g, "")
+    pending = ""
+    if (rest) blocks.push(makeBlock("p", rest))
+  }
+  const text = (el, type) => {
+    const block = makeBlock(type, inlineOf(el, styled).replace(/^\s+|\s+$/g, ""))
+    blocks.push(block)
+    return block
+  }
+  const code = (el, lang) => {
+    const block = makeBlock("code", escapeHtml(el.textContent.replace(/\n$/, "")))
+    if (lang) block.dataset.lang = lang.slice(0, 24)
+    blocks.push(block)
+  }
+  const list = (el, depth) => {
+    for (const li of el.children) {
+      if (/^(UL|OL)$/.test(li.tagName)) list(li, depth + 1)
+      if (li.tagName !== "LI") continue
+      const box = li.querySelector(":scope > input[type=checkbox], :scope > p > input[type=checkbox]")
+      const own = li.cloneNode(true)
+      own.querySelectorAll("ul, ol").forEach((nested) => nested.remove())
+      const block = text(own, box ? "todo" : el.tagName === "OL" ? "number" : "bullet")
+      if (box) block.dataset.checked = String(box.hasAttribute("checked"))
+      setIndent(block, Math.min(depth, MAX_INDENT))
+      for (const nested of li.children) if (/^(UL|OL)$/.test(nested.tagName)) list(nested, depth + 1)
+    }
+  }
+  const walk = (parent) => {
+    for (const node of parent.childNodes) {
+      if (node.nodeType === 3) {
+        pending += escapeHtml(node.data.replace(/\s+/g, " "))
+        continue
+      }
+      if (node.nodeType !== 1) continue
+      const tag = node.tagName
+      const kind = node.matches(".block[data-type]") ? node.dataset.type : null
+      if (kind === "code" || tag === "PRE") {
+        flush()
+        const marked = node.querySelector("code[class*='language-']")?.className ?? node.className
+        code(node, kind ? node.dataset.lang : String(marked).match(/language-([\w+#.-]+)/)?.[1])
+      } else if (kind === "divider" || tag === "HR") {
+        flush()
+        blocks.push(makeBlock("divider"))
+      } else if (kind === "image" || tag === "IMG") {
+        const src = (kind ? node.dataset.src : node.getAttribute("src")) ?? ""
+        if (kind ? safeImage(src) && src : /^https?:\/\//i.test(src)) {
+          flush()
+          blocks.push(makeImage(src, (kind ? node.dataset.alt : node.getAttribute("alt")) ?? ""))
+        }
+      } else if (TEXT_TYPES.includes(kind)) {
+        flush()
+        const block = text(node, kind)
+        if (kind === "todo") block.dataset.checked = String(node.dataset.checked === "true")
+        if (LISTS.includes(kind)) setIndent(block, Math.min(Number(node.dataset.indent) || 0, MAX_INDENT))
+      } else if (/^H[1-6]$/.test(tag)) {
+        flush()
+        text(node, tag.toLowerCase())
+      } else if (tag === "UL" || tag === "OL") {
+        flush()
+        list(node, 0)
+      } else if (tag === "BLOCKQUOTE") {
+        flush()
+        text(node, "quote")
+      } else if (tag === "TABLE") {
+        flush()
+        const rows = [...node.querySelectorAll("tr")]
+          .map((tr) => [...tr.children].map((cell) => inlineOf(cell, styled).replace(/\s*\n\s*/g, " ").trim()))
+          .filter((row) => row.length)
+        if (rows.length) {
+          const width = Math.max(...rows.map((row) => row.length))
+          blocks.push(makeTable(rows.map((row) => Array.from({ length: width }, (_, i) => row[i] ?? ""))))
+        }
+      } else if (SKIP_TAGS.test(tag)) continue
+      else if (BLOCK_TAGS.includes(tag) || node.querySelector(BLOCK_TAGS.join(","))) {
+        flush()
+        walk(node)
+        flush()
+      } else if (tag === "BR") pending += "\n"
+      else pending += inlineOf({ childNodes: [node] }, styled)
+    }
+  }
+  walk(body)
+  flush()
+  return blocks.some((block) => typeOf(block) !== "p" || block.firstElementChild) ? blocks : null
 }
 
 /* ---------- Typing: markdown shortcuts ---------- */
@@ -783,7 +1374,7 @@ function blockShortcut(typed) {
   else if (before === "```") type = "code"
   else if (typed === " ") {
     const key = before.slice(0, -1)
-    type = { "#": "h1", "##": "h2", "###": "h3", "-": "bullet", "*": "bullet", "+": "bullet", ">": "quote", "[]": "todo", "[ ]": "todo", "[x]": "todo" }[key]
+    type = { "#": "h1", "##": "h2", "###": "h3", "####": "h4", "#####": "h5", "######": "h6", "-": "bullet", "*": "bullet", "+": "bullet", ">": "quote", "[]": "todo", "[ ]": "todo", "[x]": "todo" }[key]
     if (/^\d+[.)]$/.test(key)) type = "number"
     checked = key === "[x]"
   }
@@ -839,6 +1430,7 @@ function splitBlock() {
   if (type === "code") return insertNewline()
   range.deleteContents()
   const list = LISTS.includes(type)
+  if (!textOf(block) && list && shiftIndent(block, -1)) return
   if (!textOf(block) && (list || type === "quote")) return applyType(block, "p")
   const offset = textOffset(block, range.startContainer, range.startOffset)
   if (offset === 0 && textOf(block) && !list) {
@@ -849,6 +1441,7 @@ function splitBlock() {
   tail.selectNodeContents(block)
   tail.setStart(range.startContainer, range.startOffset)
   const next = makeBlock(list ? type : "p")
+  if (list) setIndent(next, indentOf(block))
   next.append(tail.extractContents())
   block.after(next)
   dropEmptyInline(block)
@@ -860,10 +1453,12 @@ function splitBlock() {
 
 function backspaceAtStart(info) {
   const { block } = info
+  if (LISTS.includes(typeOf(block)) && shiftIndent(block, -1)) return
   if (typeOf(block) !== "p") return applyType(block, "p"), setCaret(block, 0)
   const previous = block.previousElementSibling
   if (!previous) return
-  if (typeOf(previous) === "divider") return previous.remove()
+  if (ATOMS.includes(typeOf(previous))) return previous.remove()
+  if (typeOf(previous) === "table") return focusCell([...previous.querySelectorAll("th, td")].at(-1))
   const offset = previous.textContent.length
   merge(previous, block)
   setCaret(previous, offset)
@@ -872,6 +1467,7 @@ function backspaceAtStart(info) {
 function deleteAtEnd(info) {
   const next = info.block.nextElementSibling
   if (!next) return
+  if (typeOf(next) === "table") return focusCell(next.querySelector("th, td"), true)
   merge(info.block, next)
   setCaret(info.block, info.offset)
 }
@@ -879,6 +1475,7 @@ function deleteAtEnd(info) {
 let before = { block: null, text: "" }
 
 editor.addEventListener("beforeinput", (event) => {
+  if (event.target.tagName === "INPUT") return
   const type = event.inputType
   const info = caretInfo()
   before = { block: info?.block ?? null, text: info?.block.textContent ?? "" }
@@ -887,6 +1484,13 @@ editor.addEventListener("beforeinput", (event) => {
     return travel(type === "historyUndo" ? -1 : 1)
   }
   if (type.startsWith("format") && typeOf(info?.block) === "code") return event.preventDefault()
+  if (typeOf(info?.block) === "table") {
+    if (type === "insertParagraph" || type === "insertLineBreak") {
+      event.preventDefault()
+      if (type === "insertParagraph") moveCell(cellOf(info.range.startContainer), "down")
+    }
+    return
+  }
   if (type === "insertParagraph" || type === "insertLineBreak") {
     event.preventDefault()
     if (type === "insertLineBreak") deleteAcross(), insertNewline()
@@ -913,29 +1517,112 @@ editor.addEventListener("beforeinput", (event) => {
 })
 
 editor.addEventListener("input", (event) => {
+  if (event.target.tagName === "INPUT") return
   emitInput(event)
   const typing = event.inputType === "insertText" && !event.isComposing
   if (typing) blockShortcut(event.data) || inlineShortcut()
   changed(typing || event.inputType === "deleteContentBackward")
 })
 
-editor.addEventListener("keydown", (event) => {
-  if (event.defaultPrevented) return
-  const info = caretInfo()
-  const key = event.key.toLowerCase()
-  if (key === "tab" && typeOf(info?.block) === "code") {
+function tabKey(event, info, type) {
+  if (type === "code") {
     event.preventDefault()
     insertAtCaret("  ")
     return changed(true)
   }
-  if (!(event.metaKey || event.ctrlKey) || event.altKey) return
+  if (type === "table") {
+    event.preventDefault()
+    return moveCell(cellOf(info.range.startContainer), event.shiftKey ? -1 : 1)
+  }
+  /* Shift Tab on a top-level item is left alone so keyboard focus can still leave the editor. */
+  if (!LISTS.includes(type) || (event.shiftKey && !indentOf(info.block))) return
+  event.preventDefault()
+  if (shiftIndent(info.block, event.shiftKey ? -1 : 1)) changed()
+}
+
+function onEdgeLine(block, range, down) {
+  const box = block.getBoundingClientRect()
+  const rects = range.getClientRects()
+  const rect = rects[rects.length - 1]
+  const line = parseFloat(getComputedStyle(block).lineHeight) || 24
+  if (!rect?.height) return box.height < line * 2.2
+  return down ? box.bottom - rect.bottom < line : rect.top - box.top < line
+}
+
+/* Arrow keys cannot cross between a table's cells, or into a table, on their own. */
+function arrowKey(info, type, direction) {
+  const { block, range } = info
+  const vertical = direction === "up" || direction === "down"
+  if (type !== "table") {
+    if (!vertical || !range.collapsed) return false
+    const near = direction === "up" ? block.previousElementSibling : block.nextElementSibling
+    if (typeOf(near) !== "table" || !onEdgeLine(block, range, direction === "down")) return false
+    const rows = near.querySelectorAll("tr")
+    focusCell((direction === "up" ? rows[rows.length - 1] : rows[0]).firstElementChild)
+    return true
+  }
+  const cell = cellOf(range.startContainer)
+  if (!cell) return false
+  if (vertical) {
+    const rows = [...block.querySelectorAll("tr")]
+    const next = rows[rows.indexOf(cell.parentElement) + (direction === "up" ? -1 : 1)]
+    if (next) focusCell(next.children[cell.cellIndex] ?? next.lastElementChild)
+    else {
+      let out = block
+      do out = direction === "up" ? out.previousElementSibling : out.nextElementSibling
+      while (out && ATOMS.includes(typeOf(out)))
+      if (typeOf(out) === "table") focusCell(out.querySelector("th, td"))
+      else if (out) setCaret(out, direction === "up" ? Infinity : 0)
+    }
+    return true
+  }
+  if (!range.collapsed) return false
+  const cells = [...block.querySelectorAll("th, td")]
+  const at = textOffset(cell, range.startContainer, range.startOffset)
+  const index = cells.indexOf(cell)
+  const next = direction === "left" && at === 0 ? cells[index - 1] : direction === "right" && at === cell.textContent.length ? cells[index + 1] : null
+  if (!next) return false
+  focusCell(next, direction === "right")
+  return true
+}
+
+editor.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented) return
+  if (event.target.tagName === "INPUT") return imageKey(event)
+  const info = caretInfo()
+  const key = event.key.toLowerCase()
+  const type = typeOf(info?.block)
+  const mod = event.metaKey || event.ctrlKey
+  if (info && !mod && !event.altKey) {
+    if (key === "tab") return tabKey(event, info, type)
+    if (key.startsWith("arrow") && !event.shiftKey && arrowKey(info, type, key.slice(5))) return event.preventDefault()
+  }
+  if (!mod) return
   const run = (action) => (event.preventDefault(), action())
+  if (event.altKey) {
+    const turn = TURN_KEYS[event.code.match(/^Digit(\d)$/)?.[1]]
+    if (turn && info && !EMBEDS.includes(type))
+      run(() => {
+        applyType(info.block, turn)
+        setCaret(info.block, info.offset)
+        changed()
+      })
+    return
+  }
   if (key === "z") run(() => travel(event.shiftKey ? 1 : -1))
   else if (key === "y") run(() => travel(1))
   else if (key === "e") run(() => format("code"))
   else if (key === "k") run(() => format("link"))
+  else if (key === "/") run(openBlockMenu)
   else if (key === "s" && event.shiftKey) run(() => format("strike"))
-  else if (key === "enter" && typeOf(info?.block) === "todo")
+  else if (event.shiftKey && (key === "arrowup" || key === "arrowdown") && info)
+    run(() => {
+      if (!moveBlock(info.block, key === "arrowup" ? -1 : 1)) return
+      setCaret(info.block, info.offset)
+      info.block.scrollIntoView({ block: "nearest" })
+      changed()
+    })
+  else if (key === "enter" && type === "todo")
     run(() => {
       info.block.dataset.checked = String(info.block.dataset.checked !== "true")
       changed()
@@ -943,19 +1630,29 @@ editor.addEventListener("keydown", (event) => {
 })
 
 editor.addEventListener("paste", (event) => {
+  if (event.target.tagName === "INPUT") return
   event.preventDefault()
   const text = event.clipboardData.getData("text/plain").replace(/\r/g, "")
-  if (!text) return
+  const html = event.clipboardData.getData("text/html")
+  if (!text && !html) return
   deleteAcross()
   const info = caretInfo()
   if (!info) return
-  if (!text.includes("\n") || typeOf(info.block) === "code") insertAtCaret(text)
+  const type = typeOf(info.block)
+  if (type === "table") {
+    insertAtCaret(text.replace(/\s*\n\s*/g, " "))
+    return changed()
+  }
+  const rich = html && type !== "code" ? htmlToBlocks(html) : null
+  if (rich?.length === 1 && typeOf(rich[0]) === "p") insertInline(rich[0].innerHTML)
+  else if (!rich && (!text.includes("\n") || type === "code")) insertAtCaret(text)
   else {
     info.range.deleteContents()
-    const blocks = parseMarkdown(text)
+    const blocks = rich ?? parseMarkdown(text)
     if (!blocks.length) return
     if (textOf(info.block)) info.block.after(...blocks)
     else info.block.replaceWith(...blocks)
+    normalize()
     setCaret(blocks.at(-1))
   }
   changed()
@@ -1005,7 +1702,7 @@ const adapter = {
   element: editor,
   textBefore(length) {
     const info = document.activeElement === editor && caretInfo()
-    if (!info || typeOf(info.block) === "code") return null
+    if (!info || ["code", "table"].includes(typeOf(info.block))) return null
     const end = textOffset(info.block, info.range.endContainer, info.range.endOffset)
     const start = Math.max(0, end - length)
     return { text: info.block.textContent.slice(start, end), offset: start }
@@ -1063,7 +1760,7 @@ customElements.whenDefined("ui-trigger-menu").then(() => {
 slash.addEventListener("itemselect", (event) => {
   event.preventDefault()
   const info = caretInfo()
-  if (!info) return
+  if (!info || typeOf(info.block) === "table") return
   const start = info.block.textContent.lastIndexOf("/", info.offset - 1)
   if (start >= 0) {
     rangeIn(info.block, start, info.offset).deleteContents()
@@ -1188,6 +1885,8 @@ bubble.addEventListener("mousedown", (event) => {
 })
 bubble.addEventListener("pressedchange", (event) => format(event.target.getAttribute("value")), { capture: true })
 
+let lastCell = null
+
 document.addEventListener("selectionchange", () => {
   const info = caretInfo()
   if (info) {
@@ -1196,6 +1895,9 @@ document.addEventListener("selectionchange", () => {
       info.block.classList.add("is-current")
       current = info.block
     }
+    lastCell = cellOf(info.range.startContainer) ?? lastCell
+    /* The handle follows the caret as well as the mouse, so touch and keyboard users can reach it. */
+    if (!menuOpen && !drag) placeHandle(info.block)
     emit({ type: "selection" })
   }
   showBubble()
@@ -1214,48 +1916,162 @@ const blockMenu = $("#block-menu")
 let handleBlock = null
 let menuOpen = false
 
-$("#page").addEventListener("mousemove", (event) => {
-  if (menuOpen || editor.hidden || handle.contains(event.target)) return
+function placeHandle(block) {
+  handleBlock = block
+  const type = typeOf(block)
+  const style = getComputedStyle(block)
+  const line = parseFloat(style.lineHeight) || 24
+  handle.style.top = block.offsetTop + parseFloat(style.paddingTop) + (type === "divider" ? -2 : (line - 24) / 2) + "px"
+  handle.hidden = false
+  const embed = EMBEDS.includes(type)
+  const table = type === "table"
+  $("#turn-into").hidden = $("#turn-sep").hidden = embed
+  $("#table-actions").hidden = $("#table-sep").hidden = !table
+  $("#turn-into").querySelectorAll("ui-menu-item").forEach((item) => item.toggleAttribute("disabled", embed))
+  $("#table-actions").querySelectorAll("ui-menu-item").forEach((item) => item.toggleAttribute("disabled", !table))
+}
+
+page.addEventListener("mousemove", (event) => {
+  if (menuOpen || drag || editor.hidden || handle.contains(event.target)) return
   const block =
     blockOf(event.target) ??
     [...editor.children].find((el) => {
       const box = el.getBoundingClientRect()
       return event.clientY >= box.top && event.clientY <= box.bottom
     })
-  if (!block) return
-  handleBlock = block
-  const style = getComputedStyle(block)
-  const line = parseFloat(style.lineHeight) || 24
-  handle.style.top = block.offsetTop + parseFloat(style.paddingTop) + (typeOf(block) === "divider" ? -2 : (line - 24) / 2) + "px"
-  handle.hidden = false
+  if (block) placeHandle(block)
 })
-$("#page").addEventListener("mouseleave", () => {
-  if (!menuOpen) handle.hidden = true
+page.addEventListener("mouseleave", () => {
+  if (!menuOpen && !drag) handle.hidden = true
 })
+
+/* Drag to reorder. The menu would open as soon as the grip is pressed, so the press is kept
+   from it; a press that never moves still ends in a click, and the click opens the menu. */
+const dropLine = $("#drop")
+let drag = null
+let swallowClick = false
+
+function endDrag() {
+  const state = drag
+  drag = null
+  if (!state?.group) return state
+  state.group.forEach((block) => block.classList.remove("dragging"))
+  document.body.classList.remove("is-dragging")
+  dropLine.hidden = true
+  swallowClick = true
+  return state
+}
+
+for (const type of ["pointerdown", "mousedown"])
+  handle.addEventListener(
+    type,
+    (event) => {
+      if (event.button !== 0 || menuOpen || !handleBlock?.isConnected) return
+      event.stopPropagation()
+      if (type !== "pointerdown") return
+      swallowClick = false
+      drag = { id: event.pointerId, y: event.clientY, block: handleBlock, group: null, before: null }
+      try {
+        handle.querySelector(".grip").setPointerCapture(event.pointerId)
+      } catch {}
+    },
+    true
+  )
+
+handle.addEventListener("pointermove", (event) => {
+  if (!drag || event.pointerId !== drag.id) return
+  if (!drag.group) {
+    if (Math.abs(event.clientY - drag.y) < 5) return
+    drag.group = subtree(drag.block)
+    drag.group.forEach((block) => block.classList.add("dragging"))
+    document.body.classList.add("is-dragging")
+    bubble.hidden = true
+  }
+  const others = [...editor.children].filter((block) => !drag.group.includes(block))
+  if (!others.length) return
+  drag.before = others.find((block) => {
+    const box = block.getBoundingClientRect()
+    return event.clientY < box.top + box.height / 2
+  }) ?? null
+  const box = (drag.before ?? others.at(-1)).getBoundingClientRect()
+  dropLine.style.top = (drag.before ? box.top : box.bottom) - page.getBoundingClientRect().top + "px"
+  dropLine.hidden = false
+  if (event.clientY < 70) scrollBy(0, -14)
+  else if (event.clientY > innerHeight - 50) scrollBy(0, 14)
+})
+
+handle.addEventListener("pointerup", (event) => {
+  if (!drag || event.pointerId !== drag.id) return
+  const state = endDrag()
+  if (!state.group) return
+  if (state.before) state.before.before(...state.group)
+  else editor.append(...state.group)
+  changed()
+  placeHandle(state.block)
+})
+handle.addEventListener("pointercancel", endDrag)
+handle.addEventListener(
+  "click",
+  (event) => {
+    if (!swallowClick) return
+    swallowClick = false
+    event.stopPropagation()
+    event.preventDefault()
+  },
+  true
+)
+addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Escape" || !drag?.group) return
+    event.preventDefault()
+    endDrag()
+  },
+  true
+)
+
+let restore = null
+
+function openBlockMenu() {
+  const info = caretInfo()
+  if (!info) return
+  placeHandle(info.block)
+  restore = info.range.cloneRange()
+  blockMenu.open = true
+}
 
 blockMenu.addEventListener("openchange", (event) => {
   menuOpen = event.detail.value
-  if (menuOpen) bubble.hidden = true
+  if (menuOpen) return void (bubble.hidden = true)
+  /* Opened from the keyboard and dismissed without choosing: put the caret back. */
+  setTimeout(() => {
+    const range = restore
+    restore = null
+    if (range?.startContainer.isConnected && !menuOpen) select(range)
+  })
 })
 blockMenu.addEventListener("action", (event) => {
   const block = handleBlock
   const action = String(event.detail.value)
+  restore = null
   if (!block?.isConnected) return
   let focus = block
   if (action.startsWith("turn:")) applyType(block, action.slice(5))
-  else if (action === "up") block.previousElementSibling?.before(block)
-  else if (action === "down") block.nextElementSibling?.after(block)
+  else if (action === "up") moveBlock(block, -1)
+  else if (action === "down") moveBlock(block, 1)
   else if (action === "duplicate") {
     focus = block.cloneNode(true)
+    focus.classList.remove("is-current")
     block.after(focus)
   } else if (action === "delete") {
     focus = block.nextElementSibling ?? block.previousElementSibling
     block.remove()
-  }
+  } else focus = tableAction(block, action) ?? block
   normalize()
   handle.hidden = true
   setTimeout(() => {
-    setCaret(focus?.isConnected ? focus : editor.firstElementChild)
+    if (focus?.isConnected && focus.matches("th, td")) focusCell(focus)
+    else setCaret(focus?.isConnected ? focus : editor.firstElementChild)
     changed()
   })
 })
@@ -1293,37 +2109,135 @@ $("#copy").addEventListener("click", async (event) => {
   setTimeout(() => (button.textContent = "Copy markdown"), 1600)
 })
 
+/* ---------- Saving, files ---------- */
+
+const STORE = "markdown-editor:doc"
+let ready = false
+let saveTimer = 0
+
+function save() {
+  clearTimeout(saveTimer)
+  saveTimer = 0
+  try {
+    localStorage.setItem(STORE, editor.hidden ? source.value : toMarkdown())
+    note = "Saved"
+  } catch {
+    note = "Not saved"
+  }
+  showCount()
+}
+
+function scheduleSave() {
+  if (!ready) return
+  clearTimeout(saveTimer)
+  saveTimer = setTimeout(save, 400)
+}
+
+source.addEventListener("input", scheduleSave)
+addEventListener("pagehide", () => saveTimer && save())
+document.addEventListener("visibilitychange", () => document.hidden && saveTimer && save())
+
+/* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. */
+function loadMarkdown(markdown) {
+  if (editor.hidden) source.value = markdown
+  else {
+    editor.replaceChildren(...parseMarkdown(markdown))
+    normalize()
+    commit()
+    refresh()
+    setCaret(editor.firstElementChild, 0)
+    scrollTo(0, 0)
+  }
+  save()
+}
+
+async function openFile(file) {
+  if (!file) return
+  if (file.size > 2_000_000) {
+    note = "That file is too large to open"
+    return showCount()
+  }
+  loadMarkdown((await file.text()).replace(/^\uFEFF/, ""))
+}
+
+function download() {
+  const markdown = editor.hidden ? source.value : toMarkdown()
+  const name = $("#doc-title").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "untitled"
+  const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }))
+  const link = Object.assign(document.createElement("a"), { href: url, download: name + ".md" })
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+const filePicker = $("#file")
+filePicker.addEventListener("change", () => {
+  openFile(filePicker.files[0])
+  filePicker.value = ""
+})
+
+$("#file-menu").addEventListener("action", (event) => {
+  const action = String(event.detail.value)
+  if (action === "open") return filePicker.click()
+  if (action === "copy") return $("#copy").click()
+  setTimeout(() => {
+    if (action === "new") loadMarkdown("")
+    else if (action === "sample") loadMarkdown(SAMPLE)
+    else if (action === "download") download()
+  })
+})
+
+const hasFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes("Files")
+addEventListener("dragover", (event) => hasFiles(event) && event.preventDefault())
+addEventListener("drop", (event) => {
+  if (!hasFiles(event)) return
+  event.preventDefault()
+  const file = event.dataTransfer.files[0]
+  if (file && (/\.(md|markdown|txt)$/i.test(file.name) || file.type.startsWith("text/"))) openFile(file)
+})
+
 /* ---------- Starting document ---------- */
 
-editor.append(
-  ...parseMarkdown(`# Weekly planning
+const SAMPLE = `# Weekly planning
 
-A block editor that reads and writes **markdown**. Type \`/\` on an empty line for the block menu, or use the shortcuts you already know.
+A block editor that reads and writes **markdown**. Type \`/\` on an empty line for the block menu, or use the shortcuts you already know. Your draft is saved in this browser.
 
 ## This week
 
 - [x] Draft the launch outline
 - [ ] Review it with *design*
+    - [ ] Collect the open questions
 - [ ] Publish the [changelog](https://example.com/changelog)
 
 ## Notes
 
 > Select any text to format it or add a link.
 
-1. Hover a block and use the handle on the left to move, duplicate or convert it.
-2. Switch to Markdown in the top bar to edit the source directly.
+1. Drag the handle on the left to reorder a block, or click it to convert, duplicate or delete.
+2. Press Tab in a list to nest an item.
+3. Switch to Markdown in the top bar to edit the source directly.
 
-\`\`\`
+| Milestone | Owner | Status |
+| --- | --- | --- |
+| Outline | Design | Done |
+| Changelog | Docs | In review |
+
+\`\`\`sh
 npm run build
 \`\`\`
 
 ---
 
-`)
-)
+`
+
+let stored = null
+try {
+  stored = localStorage.getItem(STORE)
+} catch {}
+editor.append(...parseMarkdown(stored ?? SAMPLE))
 normalize()
 commit()
 refresh()
+ready = true
 </script>
 </body>
 </html>
