@@ -30,6 +30,7 @@
   --hover: light-dark(rgb(0 0 0 / 0.05), rgb(255 255 255 / 0.06));
   --code-bg: light-dark(rgb(135 131 120 / 0.15), rgb(135 131 120 / 0.25));
   --code-fg: light-dark(#c4423a, #ff7369);
+  --agent: light-dark(#b4500f, #e8975a);
 }
 
 * { box-sizing: border-box; }
@@ -367,12 +368,111 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 }
 #linkform button { background: var(--accent); color: #fff; }
 
+/* X-ray: every block shows its own markdown source underneath */
+#editor.xray .block[data-md] {
+  outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+#editor.xray .block[data-md]::after {
+  content: attr(data-md);
+  display: inline-block;
+  position: static;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  opacity: 1;
+  font: 400 12px/1.5 var(--ui-font-mono, ui-monospace, monospace);
+  letter-spacing: 0;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#editor.xray .block[data-type="divider"] { height: auto; padding: 21px 0 3px; }
+
+/* Draft replay, toast, agent presence */
+body.is-loading #editor { visibility: hidden; }
+#replay {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 6px 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow, 0 6px 24px rgb(0 0 0 / 0.18));
+  font-size: 14px;
+}
+#replay input { flex: 1; min-width: 60px; accent-color: var(--accent); }
+#replay-play { min-width: 58px; }
+#replay-step { color: var(--ui-muted-foreground); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 78px;
+  z-index: 13;
+  max-width: min(520px, calc(100vw - 24px));
+  padding: 8px 12px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: var(--ui-foreground);
+  color: var(--ui-background);
+  font-size: 13px;
+  text-align: center;
+}
+#agent-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--agent) 16%, transparent);
+  color: var(--agent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#presence {
+  position: absolute;
+  left: 48px;
+  right: 32px;
+  border-left: 3px solid var(--agent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--agent) 9%, transparent);
+  pointer-events: none;
+  transition: top 0.15s, height 0.15s;
+}
+#presence span {
+  position: absolute;
+  top: -17px;
+  right: 0;
+  padding: 0 6px;
+  border-radius: 4px 4px 0 0;
+  background: var(--agent);
+  color: #fff;
+  font-size: 11px;
+  line-height: 17px;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { #presence { transition: none; } }
+
 @media (max-width: 600px) {
   .page { padding: 32px 18px 0 34px; }
   #handle { left: 6px; }
   .top .count { visibility: hidden; }
   #shortcuts, #copy { display: none; }
   #drop { left: 34px; right: 18px; }
+  .top .count { display: none; }
+  .top .doc-title { flex: 1; }
+  #presence { left: 28px; right: 12px; }
+  #agent-chip { display: none; }
 }
 </style>
 </head>
@@ -381,10 +481,12 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 <header class="top">
   <span class="doc-title" id="doc-title">Untitled</span>
   <span class="count" id="count"></span>
+  <span id="agent-chip" hidden>Agent access on</span>
 
   <ui-segmented-control id="view" aria-label="View" default-value="write">
     <ui-segmented-control-indicator></ui-segmented-control-indicator>
     <ui-segmented-control-item value="write">Write</ui-segmented-control-item>
+    <ui-segmented-control-item value="xray">X-ray</ui-segmented-control-item>
     <ui-segmented-control-item value="markdown">Markdown</ui-segmented-control-item>
   </ui-segmented-control>
 
@@ -408,6 +510,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
         <dt><kbd>Tab</kbd> <kbd>Shift Tab</kbd></dt><dd>Nest or un-nest a list item, or move between table cells</dd>
         <dt><kbd>Ctrl/⌘ Shift ↑</kbd> <kbd>↓</kbd></dt><dd>Move the block up or down</dd>
         <dt><kbd>Ctrl/⌘ /</kbd></dt><dd>Open block actions from the keyboard</dd>
+        <dt>Hold <kbd>Alt/⌥</kbd></dt><dd>Peek at the markdown behind every block</dd>
         <dt><kbd>Ctrl/⌘ Alt 0</kbd> to <kbd>8</kbd></dt><dd>Turn into text, headings 1 to 3, to-do, bullet, number, quote or code</dd>
       </dl>
     </ui-popover-content>
@@ -422,8 +525,15 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
       <ui-menu-item value="open">Open a markdown file…</ui-menu-item>
       <ui-menu-item value="download">Download as .md</ui-menu-item>
       <ui-menu-item value="copy">Copy markdown</ui-menu-item>
+      <ui-menu-item value="share">Copy a link to this document</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
-      <ui-menu-item value="sample">Restore the sample</ui-menu-item>
+      <ui-menu-item value="replay">Replay this draft</ui-menu-item>
+      <ui-menu-item value="previous">Bring back the previous document</ui-menu-item>
+      <ui-menu-item value="sample">Open the sample</ui-menu-item>
+      <ui-menu-separator></ui-menu-separator>
+      <ui-menu-item value="agent" id="agent-item">Allow an agent to connect</ui-menu-item>
+      <ui-menu-separator></ui-menu-separator>
+      <ui-menu-item value="why">Why I built this</ui-menu-item>
     </ui-menu-content>
   </ui-menu>
   <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="Open a markdown file" hidden />
@@ -468,6 +578,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
     </ui-menu>
   </div>
   <div id="drop" hidden></div>
+  <div id="presence" hidden><span></span></div>
 </main>
 
 <div id="bubble" hidden>
@@ -484,6 +595,15 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
     <button type="submit" class="ghost">Apply</button>
   </form>
 </div>
+
+<div id="replay" role="region" aria-label="Draft replay" hidden>
+  <button type="button" class="ghost" id="replay-play">Pause</button>
+  <input type="range" id="replay-range" min="0" max="0" step="1" value="0" aria-label="Moment in the draft" />
+  <span id="replay-step"></span>
+  <button type="button" class="ghost" id="replay-keep">Restore</button>
+  <button type="button" class="ghost" id="replay-done">Done</button>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script type="module">
 const $ = (selector) => document.querySelector(selector)
@@ -991,8 +1111,15 @@ const history = { stack: [], index: -1, time: 0, typing: false }
 
 function snapshot() {
   const info = caretInfo()
+  let html = editor.innerHTML
+  if (editor.querySelector("[data-md]")) {
+    /* X-ray captions are derived, so they stay out of the history. */
+    const clone = editor.cloneNode(true)
+    clone.querySelectorAll("[data-md]").forEach((block) => block.removeAttribute("data-md"))
+    html = clone.innerHTML
+  }
   return {
-    html: editor.innerHTML,
+    html,
     caret: info && { block: [...editor.children].indexOf(info.block), offset: info.offset },
   }
 }
@@ -1048,6 +1175,8 @@ function refresh() {
   const text = [...editor.querySelectorAll('.block:not([data-type="table"]), th, td')].map(textOf).join("\n")
   words = text.trim().split(/\s+/).filter(Boolean).length
   showCount()
+  updateXray()
+  placePresence()
 }
 
 /* ---------- Markdown out ---------- */
@@ -1090,35 +1219,87 @@ function tableMarkdown(block) {
   return [line(rows[0]), line(rule), ...rows.slice(1).map(line)].join("\n")
 }
 
-function toMarkdown() {
-  const blocks = [...editor.children].filter((block) => typeOf(block) !== "image" || block.dataset.src)
+function blockLine(block) {
+  const type = typeOf(block)
+  const heading = type.match(/^h([1-6])$/)
+  const pad = "    ".repeat(indentOf(block))
+  const text = type === "code" ? textOf(block).replace(/\n$/, "") : EMBEDS.includes(type) ? "" : inlineMarkdown(block).replace(/\n$/, "")
+  const item = text.replace(/\n/g, "\n" + pad + "  ")
+  if (heading) return "#".repeat(heading[1]) + " " + text.replace(/\n/g, " ")
+  if (type === "bullet") return pad + "- " + item
+  if (type === "number") return pad + (block.dataset.n ?? 1) + ". " + item
+  if (type === "todo") return pad + (block.dataset.checked === "true" ? "- [x] " : "- [ ] ") + item
+  if (type === "quote") return text.replace(/^/gm, "> ")
+  if (type === "code") {
+    const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
+    const fence = "`".repeat(Math.max(3, longest + 1))
+    return fence + (block.dataset.lang ?? "") + "\n" + text + "\n" + fence
+  }
+  if (type === "divider") return "---"
+  if (type === "table") return tableMarkdown(block)
+  if (type === "image") return block.dataset.src ? `![${(block.dataset.alt ?? "").replace(/[\[\]]/g, "")}](${block.dataset.src})` : ""
+  return text.replace(/^(#{1,6} |[-+>] |\d+[.)] )/, "\\$1").replace(/^([-_])(?=\1{2,}\s*$)/, "\\$1")
+}
+
+function toMarkdown(all = [...editor.children]) {
+  const blocks = all.filter((block) => typeOf(block) !== "image" || block.dataset.src)
   while (blocks.length && typeOf(blocks.at(-1)) === "p" && !textOf(blocks.at(-1)).trim()) blocks.pop()
   let out = ""
   blocks.forEach((block, index) => {
-    const type = typeOf(block)
-    const heading = type.match(/^h([1-6])$/)
-    const pad = "    ".repeat(indentOf(block))
-    const text = type === "code" ? textOf(block).replace(/\n$/, "") : EMBEDS.includes(type) ? "" : inlineMarkdown(block).replace(/\n$/, "")
-    const item = text.replace(/\n/g, "\n" + pad + "  ")
-    let line
-    if (heading) line = "#".repeat(heading[1]) + " " + text.replace(/\n/g, " ")
-    else if (type === "bullet") line = pad + "- " + item
-    else if (type === "number") line = pad + (block.dataset.n ?? 1) + ". " + item
-    else if (type === "todo") line = pad + (block.dataset.checked === "true" ? "- [x] " : "- [ ] ") + item
-    else if (type === "quote") line = text.replace(/^/gm, "> ")
-    else if (type === "code") {
-      const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length))
-      const fence = "`".repeat(Math.max(3, longest + 1))
-      line = fence + (block.dataset.lang ?? "") + "\n" + text + "\n" + fence
-    } else if (type === "divider") line = "---"
-    else if (type === "table") line = tableMarkdown(block)
-    else if (type === "image") line = `![${(block.dataset.alt ?? "").replace(/[\[\]]/g, "")}](${block.dataset.src})`
-    else line = text.replace(/^(#{1,6} |[-+>] |\d+[.)] )/, "\\$1").replace(/^([-_])(?=\1{2,}\s*$)/, "\\$1")
-    if (index) out += LISTS.includes(type) && LISTS.includes(typeOf(blocks[index - 1])) ? "\n" : "\n\n"
-    out += line
+    if (index) out += LISTS.includes(typeOf(block)) && LISTS.includes(typeOf(blocks[index - 1])) ? "\n" : "\n\n"
+    out += blockLine(block)
   })
   return out + "\n"
 }
+
+/* ---------- X-ray ---------- */
+
+let xray = false
+let peek = false
+let peekTimer = 0
+
+function updateXray() {
+  const on = (xray || peek) && !editor.hidden
+  editor.classList.toggle("xray", on)
+  for (const block of editor.children) {
+    const shown = on && (textOf(block).trim() || ["divider", "table", "image"].includes(typeOf(block)))
+    const markdown = shown ? blockLine(block) : ""
+    if (!markdown) delete block.dataset.md
+    else if (block.dataset.md !== markdown) block.dataset.md = markdown
+  }
+}
+
+function endPeek() {
+  clearTimeout(peekTimer)
+  peekTimer = 0
+  if (!peek) return
+  peek = false
+  updateXray()
+}
+
+/* Holding Alt/Option alone for a moment peeks; any other key means it was a shortcut. */
+addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key !== "Alt") return endPeek()
+    if (event.repeat || event.ctrlKey || event.metaKey || event.shiftKey || editor.hidden || xray) return
+    peekTimer = setTimeout(() => {
+      peek = true
+      updateXray()
+    }, 400)
+  },
+  true
+)
+addEventListener(
+  "keyup",
+  (event) => {
+    if (event.key !== "Alt") return
+    if (peek) event.preventDefault()
+    endPeek()
+  },
+  true
+)
+addEventListener("blur", endPeek)
 
 /* ---------- Markdown in ---------- */
 
@@ -1932,7 +2113,7 @@ function placeHandle(block) {
 }
 
 page.addEventListener("mousemove", (event) => {
-  if (menuOpen || drag || editor.hidden || handle.contains(event.target)) return
+  if (menuOpen || drag || replaying || editor.hidden || handle.contains(event.target)) return
   const block =
     blockOf(event.target) ??
     [...editor.children].find((el) => {
@@ -2080,19 +2261,29 @@ blockMenu.addEventListener("action", (event) => {
 
 function setView(view) {
   const markdown = view === "markdown"
-  if (markdown === editor.hidden) return
-  if (markdown) source.value = toMarkdown()
-  else {
-    editor.replaceChildren(...parseMarkdown(source.value))
-    normalize()
-    commit()
-    refresh()
+  xray = view === "xray"
+  if (markdown !== editor.hidden) {
+    if (markdown) source.value = toMarkdown()
+    else {
+      editor.replaceChildren(...parseMarkdown(source.value))
+      normalize()
+      commit()
+      refresh()
+    }
+    editor.hidden = markdown
+    source.hidden = !markdown
+    bubble.hidden = handle.hidden = true
+    if (markdown) source.focus()
+    else setCaret(editor.firstElementChild, 0)
   }
-  editor.hidden = markdown
-  source.hidden = !markdown
-  bubble.hidden = handle.hidden = true
-  if (markdown) source.focus()
-  else setCaret(editor.firstElementChild, 0)
+  updateXray()
+}
+
+/* For code that changes the view itself: keeps the control in the top bar in step. */
+function showView(view) {
+  const control = $("#view")
+  if ("value" in control) control.value = view
+  setView(view)
 }
 
 $("#view").addEventListener("valuechange", (event) => setView(event.detail.value))
@@ -2127,8 +2318,15 @@ function save() {
   showCount()
 }
 
+const changeListeners = new Set()
+
 function scheduleSave() {
   if (!ready) return
+  changeListeners.forEach((listener) => {
+    try {
+      listener()
+    } catch {}
+  })
   clearTimeout(saveTimer)
   saveTimer = setTimeout(save, 400)
 }
@@ -2138,7 +2336,29 @@ addEventListener("pagehide", () => saveTimer && save())
 document.addEventListener("visibilitychange", () => document.hidden && saveTimer && save())
 
 /* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. */
+const BACKUP = "markdown-editor:previous"
+const currentMarkdown = () => (editor.hidden ? source.value : toMarkdown())
+
+let toastTimer = 0
+function say(message) {
+  const toast = $("#toast")
+  toast.textContent = message
+  toast.hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.hidden = true), 4500)
+}
+
+/* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. The old
+   one is also kept in storage, because undo does not survive a reload. Returns true if kept. */
 function loadMarkdown(markdown) {
+  const previous = currentMarkdown()
+  let kept = false
+  if (previous.trim() && previous.trim() !== markdown.trim() && previous !== sampleText) {
+    try {
+      localStorage.setItem(BACKUP, previous)
+      kept = true
+    } catch {}
+  }
   if (editor.hidden) source.value = markdown
   else {
     editor.replaceChildren(...parseMarkdown(markdown))
@@ -2149,6 +2369,16 @@ function loadMarkdown(markdown) {
     scrollTo(0, 0)
   }
   save()
+  return kept
+}
+
+function restorePrevious() {
+  let previous = null
+  try {
+    previous = localStorage.getItem(BACKUP)
+  } catch {}
+  if (previous === null) return say("There is no previous document to bring back.")
+  loadMarkdown(previous)
 }
 
 async function openFile(file) {
@@ -2179,11 +2409,343 @@ $("#file-menu").addEventListener("action", (event) => {
   const action = String(event.detail.value)
   if (action === "open") return filePicker.click()
   if (action === "copy") return $("#copy").click()
+  if (action === "share") return shareLink()
   setTimeout(() => {
     if (action === "new") loadMarkdown("")
     else if (action === "sample") loadMarkdown(SAMPLE)
     else if (action === "download") download()
+    else if (action === "replay") startReplay()
+    else if (action === "previous") restorePrevious()
+    else if (action === "agent") setAgentAccess(!agentAccess)
+    else if (action === "why") openWhy()
   })
+})
+
+/* ---------- The document is the URL ---------- */
+
+const toBase64 = (bytes) => {
+  let binary = ""
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+}
+const fromBase64 = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))
+const LINK_LIMIT = 1_000_000
+
+/* "1." is deflate, "0." is plain UTF-8 for browsers without CompressionStream. */
+async function pack(text) {
+  const bytes = new TextEncoder().encode(text)
+  if (!("CompressionStream" in window)) return "0." + toBase64(bytes)
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))
+  return "1." + toBase64(new Uint8Array(await new Response(stream).arrayBuffer()))
+}
+
+async function unpack(packed) {
+  const kind = packed.slice(0, 2)
+  let bytes = fromBase64(packed.slice(2))
+  if (kind === "1.") {
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader()
+    const parts = []
+    let size = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.length
+      if (size > LINK_LIMIT) {
+        reader.cancel()
+        throw new Error("too large")
+      }
+      parts.push(value)
+    }
+    bytes = new Uint8Array(await new Blob(parts).arrayBuffer())
+  } else if (kind !== "0.") throw new Error("unknown link format")
+  return new TextDecoder().decode(bytes)
+}
+
+async function shareLink() {
+  const making = pack(currentMarkdown()).then((packed) => location.origin + location.pathname + "#d=" + packed)
+  try {
+    /* A promise inside ClipboardItem keeps the copy tied to the click in browsers that insist on it. */
+    await navigator.clipboard.write([
+      new ClipboardItem({ "text/plain": making.then((url) => new Blob([url], { type: "text/plain" })) }),
+    ])
+  } catch {
+    try {
+      await navigator.clipboard.writeText(await making)
+    } catch {
+      window.history.replaceState(null, "", await making)
+      return say("Could not copy, so the link is in the address bar.")
+    }
+  }
+  const length = (await making).length
+  say(length > 6000 ? `Link copied. At ${length.toLocaleString()} characters, some apps may cut it short.` : "Link copied. The whole document is inside it.")
+}
+
+/* ---------- The site edits itself: open one of the site's own essays ---------- */
+
+async function articleMarkdown(path) {
+  const url = new URL(path, location.href)
+  if (url.origin !== location.origin || !/^\/writing\/[\w-]+\.html$/.test(url.pathname)) throw new Error("not an essay")
+  const response = await fetch(url.pathname)
+  if (!response.ok) throw new Error("not found")
+  const article = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("article")
+  if (!article) throw new Error("no article")
+  for (const [selector, name] of [["img[src]", "src"], ["a[href]", "href"]])
+    article.querySelectorAll(selector).forEach((el) => el.setAttribute(name, new URL(el.getAttribute(name), url).href))
+  return toMarkdown(htmlToBlocks(article.innerHTML) ?? [makeBlock("p", escapeHtml(article.textContent.trim()))])
+}
+
+async function openExternal() {
+  const open = new URLSearchParams(location.search).get("open")
+  let markdown
+  try {
+    markdown = location.hash.startsWith("#d=") ? await unpack(location.hash.slice(3)) : await articleMarkdown(open)
+  } catch {
+    return say("That link could not be opened.")
+  } finally {
+    window.history.replaceState(null, "", location.pathname)
+  }
+  const kept = loadMarkdown(markdown)
+  say((open ? "Opened from " + open.replace(/^.*\//, "") : "Opened from a shared link") + (kept ? ". Your own document is under File." : "."))
+}
+
+const WHY_STUB = `# Why I built this
+
+> Placeholder. This essay has not been written yet.
+`
+
+async function openWhy() {
+  let text = WHY_STUB
+  try {
+    const response = await fetch("markdown-editor-why.txt", { cache: "no-cache" })
+    if (response.ok) text = await response.text()
+  } catch {}
+  loadMarkdown(text)
+}
+
+/* ---------- Draft replay ---------- */
+
+const replayBar = $("#replay")
+const replayRange = $("#replay-range")
+let replaying = null
+
+function showFrame(index) {
+  const state = history.stack[index]
+  if (!state) return
+  editor.innerHTML = state.html
+  replayRange.value = index
+  $("#replay-step").textContent = `${index + 1} of ${history.stack.length}`
+  refresh()
+  editor.children[state.caret?.block ?? 0]?.scrollIntoView({ block: "nearest" })
+}
+
+function pauseReplay() {
+  if (!replaying) return
+  clearTimeout(replaying.timer)
+  replaying.timer = 0
+  $("#replay-play").textContent = "Play"
+}
+
+function playReplay() {
+  const last = history.stack.length - 1
+  const delay = Math.max(40, Math.min(350, 12000 / history.stack.length))
+  if (Number(replayRange.value) >= last) showFrame(0)
+  $("#replay-play").textContent = "Pause"
+  const tick = () => {
+    const next = Number(replayRange.value) + 1
+    if (next > last) return pauseReplay()
+    showFrame(next)
+    replaying.timer = setTimeout(tick, delay)
+  }
+  replaying.timer = setTimeout(tick, delay)
+}
+
+function startReplay() {
+  if (replaying) return
+  if (editor.hidden) showView("write")
+  if (history.stack.length < 2) return say("Nothing to replay yet. Write something first.")
+  replaying = { timer: 0 }
+  editor.inert = true
+  handle.hidden = bubble.hidden = true
+  replayRange.max = history.stack.length - 1
+  replayBar.hidden = false
+  showFrame(0)
+  playReplay()
+  $("#replay-play").focus()
+}
+
+/* keep: make the frame on screen the newest version, without losing anything after it. */
+function endReplay(keep) {
+  if (!replaying) return
+  pauseReplay()
+  const index = Number(replayRange.value)
+  replaying = null
+  editor.inert = false
+  replayBar.hidden = true
+  const state = history.stack[keep ? index : history.index]
+  editor.innerHTML = state.html
+  if (keep) {
+    history.index = history.stack.length - 1
+    history.typing = false
+  }
+  setCaret(editor.children[state.caret?.block ?? 0] ?? editor.firstElementChild, state.caret?.offset ?? 0)
+  changed()
+}
+
+$("#replay-play").addEventListener("click", () => (replaying.timer ? pauseReplay() : playReplay()))
+$("#replay-keep").addEventListener("click", () => endReplay(true))
+$("#replay-done").addEventListener("click", () => endReplay(false))
+replayRange.addEventListener("input", () => {
+  pauseReplay()
+  showFrame(Number(replayRange.value))
+})
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && replaying) endReplay(false)
+})
+
+/* ---------- Open API: a second caret for an agent ---------- */
+
+const API_HELP = `markdownEditor, version 1. Indexes are zero-based positions in getBlocks().
+  getMarkdown()                  the whole document as markdown
+  setMarkdown(markdown)          replace the document (the old one is kept under File)
+  getBlocks()                    [{ index, type, text, markdown, indent, checked }]
+  insertBlocks(index, markdown)  parse markdown and insert it before index; returns how many blocks
+  replaceBlock(index, markdown)  swap one block for the parsed markdown
+  removeBlock(index)
+  moveBlock(from, to)
+  presence(name, index)          show a labelled marker on a block; presence(null) clears it
+  onChange(callback)             page scripts only; returns a function that unsubscribes
+From another window, after the person turns on File > Allow an agent to connect:
+  editorWindow.postMessage({ source: "markdown-editor-agent", id: 1, method: "getBlocks", args: [] }, "*")
+  replies arrive as { source: "markdown-editor", id, result } or { source: "markdown-editor", id, error }`
+
+let presence = null
+let presenceTimer = 0
+
+function placePresence() {
+  const marker = $("#presence")
+  if (!presence?.block.isConnected || editor.hidden) return void (marker.hidden = true)
+  marker.style.top = presence.block.offsetTop + "px"
+  marker.style.height = presence.block.offsetHeight + "px"
+  marker.firstElementChild.textContent = presence.name
+  marker.hidden = false
+}
+
+function blockAt(index) {
+  const block = Number.isInteger(index) ? editor.children[index] : null
+  if (!block) throw new RangeError(`There is no block at index ${index}`)
+  return block
+}
+
+function parsed(markdown) {
+  if (typeof markdown !== "string" || markdown.length > 500_000) throw new TypeError("markdown must be a string under 500,000 characters")
+  return parseMarkdown(markdown)
+}
+
+/* Every change goes through the same path as typing: it is undoable, saved, and replayable. */
+function prepare() {
+  if (replaying) endReplay(false)
+  if (editor.hidden) showView("write")
+}
+
+const api = Object.freeze({
+  version: 1,
+  help: () => API_HELP,
+  getMarkdown: () => currentMarkdown(),
+  setMarkdown(markdown) {
+    parsed(markdown)
+    prepare()
+    loadMarkdown(markdown)
+    return true
+  },
+  getBlocks() {
+    prepare()
+    return [...editor.children].map((block, index) => ({
+      index,
+      type: typeOf(block),
+      text: typeOf(block) === "table" ? [...block.querySelectorAll("th, td")].map(textOf).join("\t") : textOf(block),
+      markdown: blockLine(block),
+      indent: indentOf(block),
+      checked: typeOf(block) === "todo" ? block.dataset.checked === "true" : null,
+    }))
+  },
+  insertBlocks(index, markdown) {
+    const blocks = parsed(markdown)
+    prepare()
+    if (!Number.isInteger(index) || index < 0) throw new RangeError("index must be a whole number, zero or more")
+    if (!blocks.length) return 0
+    const before = editor.children[index]
+    if (before) before.before(...blocks)
+    else editor.append(...blocks)
+    changed()
+    return blocks.length
+  },
+  replaceBlock(index, markdown) {
+    const blocks = parsed(markdown)
+    prepare()
+    blockAt(index).replaceWith(...blocks)
+    changed()
+    return blocks.length
+  },
+  removeBlock(index) {
+    prepare()
+    blockAt(index).remove()
+    changed()
+    return true
+  },
+  moveBlock(from, to) {
+    prepare()
+    const block = blockAt(from)
+    if (!Number.isInteger(to) || to < 0) throw new RangeError("to must be a whole number, zero or more")
+    block.remove()
+    const before = editor.children[to]
+    if (before) before.before(block)
+    else editor.append(block)
+    changed()
+    return true
+  },
+  presence(name, index) {
+    clearTimeout(presenceTimer)
+    if (name == null) presence = null
+    else {
+      prepare()
+      presence = { name: String(name).slice(0, 40), block: blockAt(index) }
+      presence.block.scrollIntoView({ block: "nearest" })
+      presenceTimer = setTimeout(() => api.presence(null), 10000)
+    }
+    placePresence()
+    return true
+  },
+  onChange(callback) {
+    changeListeners.add(callback)
+    return () => changeListeners.delete(callback)
+  },
+})
+window.markdownEditor = api
+
+/* Other windows can only reach the document while the person has switched this on. It is
+   off again after a reload, and it cannot be switched on from a link. */
+let agentAccess = false
+
+function setAgentAccess(on) {
+  agentAccess = on
+  $("#agent-chip").hidden = !on
+  $("#agent-item").textContent = on ? "Stop agent connections" : "Allow an agent to connect"
+  if (!on) api.presence(null)
+  say(on ? "Agent access is on: other windows can read and change this document until you reload or turn it off." : "Agent access is off.")
+}
+
+addEventListener("message", (event) => {
+  const message = event.data
+  if (message?.source !== "markdown-editor-agent" || typeof message.method !== "string") return
+  const reply = (body) =>
+    event.source?.postMessage({ source: "markdown-editor", id: message.id, ...body }, event.origin === "null" ? "*" : event.origin)
+  if (!agentAccess) return reply({ error: "Agent access is off. The person using the editor can turn it on under File." })
+  if (!Object.hasOwn(api, message.method) || ["onChange", "version"].includes(message.method)) return reply({ error: "Unknown method: " + message.method })
+  try {
+    reply({ result: api[message.method](...(Array.isArray(message.args) ? message.args : [])) })
+  } catch (error) {
+    reply({ error: String(error?.message ?? error) })
+  }
 })
 
 const hasFiles = (event) => [...(event.dataTransfer?.types ?? [])].includes("Files")
@@ -2233,11 +2795,19 @@ let stored = null
 try {
   stored = localStorage.getItem(STORE)
 } catch {}
-editor.append(...parseMarkdown(stored ?? SAMPLE))
+const external = location.hash.startsWith("#d=") || new URLSearchParams(location.search).has("open")
+if (external) document.body.classList.add("is-loading")
+editor.append(...parseMarkdown(SAMPLE))
 normalize()
+const sampleText = toMarkdown()
+if (stored !== null) {
+  editor.replaceChildren(...parseMarkdown(stored))
+  normalize()
+}
 commit()
 refresh()
 ready = true
+if (external) openExternal().finally(() => document.body.classList.remove("is-loading"))
 </script>
 </body>
 </html>
