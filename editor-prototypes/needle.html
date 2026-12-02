@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Editor prototype</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+#rose { display: block; width: 190px; margin: 0 auto 6px; }
+#rose .ring { fill: none; stroke: var(--line); stroke-width: 1.5; }
+#rose .stated { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 3 4; }
+#rose .heading { stroke: var(--agent); stroke-width: 3.5; stroke-linecap: round; transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1); transform-origin: 100px 100px; }
+#rose text { fill: var(--muted); font-size: 11px; text-anchor: middle; }
+.legend { display: flex; justify-content: center; gap: 14px; margin-bottom: 18px; color: var(--muted); font-size: 12px; }
+.legend i { display: inline-block; width: 16px; height: 0; margin-right: 5px; vertical-align: middle; border-top: 3px solid var(--agent); }
+.legend i.s { border-top: 2px dashed var(--muted); }
+#strip { display: flex; align-items: flex-end; gap: 4px; height: 70px; margin-bottom: 4px; }
+#strip button { flex: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px 3px 0 0; background: var(--line); }
+#strip button.on { background: var(--agent); }
+.axis { display: flex; justify-content: space-between; margin-bottom: 16px; color: var(--muted); font-size: 11px; }
+#log { margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); }
+.draft p.tangent { box-shadow: -3px 0 0 var(--warn); }
+.wording { display: block; width: 100%; height: auto; margin: 6px 0 0 !important; padding: 7px 10px; text-align: left; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside>
+    <svg id="rose" viewBox="0 0 200 200" role="img" aria-label="Compass: your stated point, and where the draft is heading">
+      <circle class="ring" cx="100" cy="100" r="82" />
+      <text x="100" y="12">your point</text>
+      <line class="stated" x1="100" y1="100" x2="100" y2="24" />
+      <line class="heading" id="heading" x1="100" y1="100" x2="100" y2="30" />
+      <circle cx="100" cy="100" r="4" fill="var(--fg)" />
+    </svg>
+    <div class="legend"><span><i class="s"></i>The point you set</span><span><i></i>Where the draft is heading</span></div>
+    <div id="strip" aria-label="How closely each paragraph serves your point"></div>
+    <div class="axis"><span>¶1</span><span>how closely each paragraph serves your point</span><span>¶8</span></div>
+    <button class="btn primary" id="read">Read it through</button>
+    <ul id="log"></ul>
+  </aside>
+  <article class="draft"></article>
+  <aside>
+    <div class="ask" id="ask" hidden>
+      <span class="label">For your point</span>
+      <p>Paragraphs 5 and 6 are about candour, not about time. Has this become a piece about trust?</p>
+      <button class="btn primary" id="yes">Yes, that is the piece now</button><button class="btn" id="no">No, I wandered</button>
+    </div>
+    <div class="ask" id="offer" hidden>
+      <span class="label">A point to choose, or write your own</span>
+      <div id="wordings"></div>
+    </div>
+    <p class="rule" id="rule">A piece often finds its real subject halfway through. The editor watches for the draft pulling away from the compass, and when it does, it asks once. It never decides whether a better theme is emerging or the writer has drifted. Only the writer can tell.</p>
+  </aside>
+</main>
+<script type="module">
+import { frame, $, el } from "./proto.js"
+const paragraphs = frame({ name: "Needle", job: "Compass drift, shown as an instrument" })
+/* Recorded: how closely each paragraph serves the point (0 to 1), for the point as set and for the
+   point the draft seems to be reaching for. */
+const SERVES = {
+  set: [0.6, 0.55, 0.8, 0.5, 0.35, 0.15, 0.95, 0.6],
+  trust: [0.5, 0.7, 0.6, 0.3, 0.95, 0.95, 0.8, 0.5],
+}
+const WORDINGS = ["A written update gets us the truth, and the hour back", "People tell the truth in writing, so we should ask for it there"]
+let scores = SERVES.set
+let at = -1
+let asked = false
+const strip = $("#strip")
+const bars = paragraphs.map((p, i) => {
+  const bar = el("button", { title: "Paragraph " + (i + 1) })
+  bar.setAttribute("aria-label", "Paragraph " + (i + 1))
+  bar.addEventListener("click", () => go(i))
+  strip.append(bar)
+  p.addEventListener("mouseenter", () => go(i, true))
+  return bar
+})
+function draw() {
+  bars.forEach((bar, i) => { bar.style.height = 8 + scores[i] * 62 + "px"; bar.classList.toggle("on", i === at) })
+  /* The needle swings with the last two paragraphs read, so one stray paragraph does not move it far. */
+  const recent = at < 0 ? 1 : (scores[at] + (scores[at - 1] ?? scores[at])) / 2
+  $("#heading").style.transform = "rotate(" + Math.round((1 - recent) * 115) + "deg)"
+  paragraphs.forEach((p, i) => p.classList.toggle("lit", i === at))
+}
+function go(i, quiet) {
+  at = i
+  draw()
+  if (!quiet) paragraphs[i].scrollIntoView({ behavior: "smooth", block: "center" })
+  if (i >= 5 && !asked && scores === SERVES.set) { asked = true; $("#ask").hidden = false }
+}
+$("#read").addEventListener("click", async (event) => {
+  event.currentTarget.disabled = true
+  for (let i = 0; i < paragraphs.length; i++) { go(i); await new Promise((done) => setTimeout(done, 1100)) }
+  event.currentTarget.disabled = false
+})
+const log = (text) => $("#log").append(el("li", { textContent: text }))
+$("#no").addEventListener("click", () => {
+  $("#ask").hidden = true
+  paragraphs[4].classList.add("tangent"); paragraphs[5].classList.add("tangent")
+  log("¶5–6 marked as a tangent. They are still yours to keep or cut.")
+})
+$("#yes").addEventListener("click", () => { $("#ask").hidden = true; $("#offer").hidden = false })
+for (const wording of WORDINGS) {
+  const pick = el("button", { className: "btn wording", textContent: wording })
+  pick.addEventListener("click", () => {
+    log("Compass changed at ¶6. Was: “" + $("#c-point").textContent + "”")
+    $("#c-point").textContent = wording
+    scores = SERVES.trust
+    $("#offer").hidden = true
+    $("#rule").textContent = "The compass moved; the text did not. Measured against the new point, paragraph 4 (the statistic) is now the one pulling away."
+    draw()
+  })
+  $("#wordings").append(pick)
+}
+draw()
+</script>
+</body>
+</html>

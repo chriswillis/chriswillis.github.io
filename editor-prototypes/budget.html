@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Editor prototype</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+.targets { display: flex; gap: 6px; margin-bottom: 14px; }
+.targets .btn { margin: 0; flex: 1; height: auto; padding: 6px 4px; font-size: 12.5px; line-height: 1.3; }
+.targets .btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#hard { width: 100%; accent-color: var(--accent); }
+#meter { position: relative; height: 8px; margin: 16px 0 6px; border-radius: 4px; background: var(--soft); }
+#meter span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--bad); transition: width 0.25s, background-color 0.25s; }
+#meter.fits span { background: var(--ok); }
+#meter i { position: absolute; top: -4px; width: 2px; height: 16px; background: var(--fg); }
+#numbers { font-variant-numeric: tabular-nums; }
+#verdict { margin: 4px 0 14px; color: var(--muted); }
+.draft s { text-decoration: line-through; opacity: 0.32; transition: opacity 0.2s; }
+.draft p.kept { box-shadow: -3px 0 0 var(--accent); }
+.cuts { margin: 0; padding: 0; list-style: none; }
+.cuts li { display: flex; gap: 8px; margin-bottom: 10px; opacity: 0.35; }
+.cuts li.on { opacity: 1; }
+.cuts input { margin-top: 3px; accent-color: var(--accent); }
+.cuts small { display: block; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside>
+    <span class="label">Fit this piece into</span>
+    <div class="targets" id="targets"></div>
+    <label for="hard" style="color:var(--muted)">How hard to cut</label>
+    <input type="range" id="hard" min="0" max="7" value="0" step="1" />
+    <div id="meter"><span></span><i></i></div>
+    <div id="numbers"></div>
+    <p id="verdict"></p>
+    <button class="btn primary" id="apply" disabled>Make these cuts</button>
+  </aside>
+  <article class="draft"></article>
+  <aside>
+    <span class="label">What it would cut, least costly first</span>
+    <ol class="cuts" id="cuts"></ol>
+    <p class="rule" id="rule">The editor ranks what the point can best do without, and shows the cost of each cut. It never rewrites to save words. Untick any cut to refuse it. The link length is real: it is the same compression the editor's Share link uses.</p>
+  </aside>
+</main>
+<script type="module">
+import { frame, $, el, words, sentences, linkLength, COMPASS, TITLE } from "./proto.js"
+const paragraphs = frame({ name: "Budget", job: "Cutting to length, against a real limit" })
+/* Recorded: sentences in the order the point can best spare them, as [paragraph, sentence], with the
+   reason. Sentence -1 means the whole paragraph. Paragraph 7 is the point and is never offered. */
+const CUTS = [
+  [3, -1, "An unsourced number. Your point stands without it."],
+  [7, -1, "It repeats your opening line."],
+  [5, -1, "It says what the story in paragraph 5 already shows."],
+  [1, 1, "Colour. The paragraph's claim is in its last two sentences."],
+  [4, 2, "A wind-up to the sentence that follows it."],
+  [1, 0, "Your standing to say this is clear without it."],
+  [2, -1, "Your longest sentence. Paragraph 7 makes the case in fewer words."],
+]
+const TARGETS = [["Text message", 918], ["Email, every mail app", 2000]]
+let target = 0
+const refused = new Set()
+paragraphs[6].classList.add("kept")
+paragraphs[6].title = "Protected: this is your point"
+/* Split every paragraph into sentence elements so each can be struck on its own. */
+const units = paragraphs.map((p) => {
+  const parts = sentences(p.textContent).map((text) => el("span", { textContent: text + " " }))
+  p.replaceChildren(...parts)
+  return parts
+})
+const unitsOf = ([p, s]) => (s < 0 ? units[p] : [units[p][s]])
+const isCut = (index) => index < Number($("#hard").value) && !refused.has(index)
+
+TARGETS.forEach(([name, limit], index) => {
+  const pick = el("button", { className: "btn" }, name, el("br"), limit.toLocaleString() + " characters")
+  pick.setAttribute("aria-pressed", String(index === target))
+  pick.addEventListener("click", () => { target = index; $("#targets").querySelectorAll("button").forEach((b, i) => b.setAttribute("aria-pressed", String(i === index))); update() })
+  $("#targets").append(pick)
+})
+const rows = CUTS.map(([p, s, why], index) => {
+  const box = el("input", { type: "checkbox", checked: true, id: "cut" + index })
+  box.addEventListener("change", () => { box.checked ? refused.delete(index) : refused.add(index); update() })
+  const saved = unitsOf([p, s]).reduce((sum, unit) => sum + words(unit.textContent), 0)
+  const row = el("li", {}, box, el("label", { htmlFor: "cut" + index }, "¶" + (p + 1) + (s < 0 ? "" : ", sentence " + (s + 1)) + " · " + saved + " words", el("small", { textContent: why })))
+  $("#cuts").append(row)
+  return row
+})
+
+async function update() {
+  const struck = new Set(CUTS.flatMap((cut, index) => (isCut(index) ? unitsOf(cut) : [])))
+  units.flat().forEach((unit) => {
+    const now = unit.tagName === "S"
+    if (struck.has(unit) !== now) { const swap = el(struck.has(unit) ? "s" : "span", { textContent: unit.textContent }); unit.replaceWith(swap); units.forEach((list) => { const at = list.indexOf(unit); if (at >= 0) list[at] = swap }) }
+  })
+  rows.forEach((row, index) => row.classList.toggle("on", index < Number($("#hard").value)))
+  const kept = units.map((list) => list.filter((unit) => unit.tagName !== "S").map((unit) => unit.textContent.trim()).join(" ")).filter(Boolean)
+  const markdown = "---\nintent: " + COMPASS.intent + "\naudience: " + COMPASS.audience + "\npoint: " + COMPASS.point + "\n---\n\n# " + TITLE + "\n\n" + kept.join("\n\n") + "\n"
+  const length = await linkLength(markdown)
+  const limit = TARGETS[target][1]
+  const scale = 2400
+  $("#meter").classList.toggle("fits", length <= limit)
+  $("#meter span").style.width = Math.min(100, (length / scale) * 100) + "%"
+  $("#meter i").style.left = (limit / scale) * 100 + "%"
+  $("#numbers").textContent = length.toLocaleString() + " characters in the link · " + words(kept.join(" ")) + " words left"
+  $("#verdict").textContent = length <= limit ? "Fits " + ["a text message", "an email"][target] + " with " + (limit - length).toLocaleString() + " to spare." : (length - limit).toLocaleString() + " over. " + (Number($("#hard").value) === CUTS.length ? "Cutting alone will not get there. The compass alone costs about 200 characters." : "Slide further, or send it another way.")
+  $("#apply").disabled = !struck.size
+}
+$("#hard").addEventListener("input", update)
+$("#apply").addEventListener("click", () => {
+  const gone = units.flat().filter((unit) => unit.tagName === "S")
+  const count = gone.reduce((sum, unit) => sum + words(unit.textContent), 0)
+  gone.forEach((unit) => unit.remove())
+  paragraphs.forEach((p) => { if (!p.textContent.trim()) p.remove() })
+  $("#hard").disabled = true
+  $("#apply").disabled = true
+  $("#cuts").querySelectorAll("input").forEach((box) => (box.disabled = true))
+  $("#rule").textContent = "You cut " + count + " words. Nothing was rewritten."
+})
+update()
+</script>
+</body>
+</html>

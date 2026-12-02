@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Editor prototype</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+.spine { position: sticky; top: 110px; margin: 0; padding: 0; list-style: none; }
+.spine li { position: relative; margin: 0 0 6px; padding: 7px 10px 7px 14px; border-left: 3px solid var(--line); border-radius: 0 6px 6px 0; cursor: pointer; }
+.spine li:hover, .spine li.lit { background: var(--soft); }
+.spine li[data-role="Point"] { border-left-color: var(--accent); }
+.spine li[data-role="Point"] .label { color: var(--accent); }
+.spine li.moved { border-left-style: dashed; }
+.spine li.query { border-left-color: var(--warn); }
+.spine small { color: var(--muted); }
+#where { margin: 0 0 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside>
+    <p id="where"></p>
+    <ol class="spine" id="spine"></ol>
+  </aside>
+  <article class="draft"></article>
+  <aside>
+    <div class="ask">
+      <span class="label">For your reader</span>
+      <p>Your readers like this meeting. They read seven paragraphs before they learn what you are asking of them. Would they read the evidence differently if the proposal came second?</p>
+      <button class="btn primary" id="preview">Preview that order</button><button class="btn" id="keep" hidden>Keep this order</button>
+    </div>
+    <div class="ask" id="stat" hidden>
+      <span class="label recalled">Structure</span>
+      <p>In the new order, paragraph 5 (the statistic) sits between your argument and your story. It is the only paragraph that neither one needs. Does it belong?</p>
+    </div>
+    <p class="rule" id="result">The editor reads each paragraph, names the job it is doing, and asks about the order. It can propose a sequence. It cannot move anything: the buttons are yours.</p>
+  </aside>
+</main>
+<script type="module">
+import { frame, $, el } from "./proto.js"
+const paragraphs = frame({ name: "Spine", job: "Structure, shown as a map beside the text" })
+/* Recorded: the role and gist of each paragraph, and one proposed order. */
+const ROLES = [
+  ["Scene", "The meeting, as it happens."],
+  ["Witness", "Three years of watching it. The format is the problem, not the people."],
+  ["Claim", "A status meeting is the costliest way to move information."],
+  ["Statistic", "A national cost figure."],
+  ["Story", "A team that wrote instead, and became more honest."],
+  ["Turn", "Writing builds trust."],
+  ["Point", "The six-week trial."],
+  ["Echo", "Back to Monday morning."],
+]
+const PROPOSED = [0, 6, 1, 2, 3, 4, 5, 7]
+let order = ROLES.map((_, i) => i)
+let previewing = false
+const draft = $(".draft")
+const spine = $("#spine")
+
+function draw() {
+  spine.replaceChildren(...order.map((i, at) => {
+    const item = el("li", { tabIndex: 0 }, el("span", { className: "label", textContent: ROLES[i][0] }), ROLES[i][1], el("small", { textContent: "  ¶" + (at + 1) }))
+    item.dataset.role = ROLES[i][0]
+    item.classList.toggle("moved", previewing && i === 6)
+    item.classList.toggle("query", previewing && i === 3)
+    const light = (on) => { paragraphs[i].classList.toggle("lit", on); item.classList.toggle("lit", on) }
+    item.addEventListener("mouseenter", () => light(true))
+    item.addEventListener("mouseleave", () => light(false))
+    item.addEventListener("focus", () => light(true))
+    item.addEventListener("blur", () => light(false))
+    item.addEventListener("click", () => paragraphs[i].scrollIntoView({ behavior: "smooth", block: "center" }))
+    return item
+  }))
+  order.forEach((i) => draft.append(paragraphs[i]))
+  $("#where").textContent = "A reader meets your point in paragraph " + (order.indexOf(6) + 1) + " of " + order.length + "."
+}
+$("#preview").addEventListener("click", () => {
+  previewing = !previewing
+  order = previewing ? PROPOSED : ROLES.map((_, i) => i)
+  $("#preview").textContent = previewing ? "Back to my order" : "Preview that order"
+  $("#preview").classList.toggle("primary", !previewing)
+  $("#keep").hidden = $("#stat").hidden = !previewing
+  draw()
+})
+$("#keep").addEventListener("click", () => {
+  $("#preview").hidden = $("#keep").hidden = true
+  $("#result").textContent = "You moved one paragraph. No words changed."
+})
+draw()
+</script>
+</body>
+</html>

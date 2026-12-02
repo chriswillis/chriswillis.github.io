@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Editor prototype</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+#print { display: block; width: 100%; height: auto; margin-bottom: 4px; overflow: visible; }
+#print rect { fill: var(--line); }
+#print circle { fill: var(--accent); cursor: pointer; }
+#print circle.far { fill: var(--agent); }
+#print text { fill: var(--muted); font-size: 10px; }
+.habits { margin: 14px 0 0; padding-left: 18px; color: var(--muted); }
+.tabs { display: flex; gap: 6px; margin: 8px 0; }
+.tabs .btn { margin: 0; height: 26px; font-size: 12.5px; }
+.tabs .btn[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.wording { display: block; width: 100%; height: auto; margin: 6px 0 0 !important; padding: 8px 10px; text-align: left; line-height: 1.4; }
+.wording:disabled { cursor: default; opacity: 0.6; border-style: dashed; }
+.wording small { display: block; margin-top: 4px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside>
+    <span class="label own">Your sentence lengths, from 14 documents (demo)</span>
+    <svg id="print" viewBox="0 0 300 150" role="img" aria-label="Histogram of your usual sentence lengths, with this draft's sentences as dots"></svg>
+    <p style="margin:0;color:var(--muted)">Bars are your habit. Dots are this draft's sentences. <span id="count"></span></p>
+    <span class="label own" style="margin-top:16px">Other habits it measured</span>
+    <ul class="habits">
+      <li>You open one sentence in five with a time or a place.</li>
+      <li>You end most paragraphs on a sentence of under eight words.</li>
+      <li>You almost never use a semicolon.</li>
+    </ul>
+  </aside>
+  <article class="draft"></article>
+  <aside>
+    <div class="ask" id="ask">
+      <span class="label">For your reader</span>
+      <p id="question"></p>
+      <div class="tabs"><button class="btn" id="tab-you" aria-pressed="true">In your voice</button><button class="btn" id="tab-any" aria-pressed="false">A generic rewrite</button></div>
+      <div id="wordings"></div>
+      <button class="btn" id="back" hidden style="margin-top:10px">Put my sentence back</button>
+    </div>
+    <p class="rule">Style is the writer's. The editor measures it from the writer's own documents and keeps its offers inside that range. Switch to the generic rewrite to see what an editor with no memory of you would have offered.</p>
+  </aside>
+</main>
+<script type="module">
+import { frame, $, el, words, sentences } from "./proto.js"
+const paragraphs = frame({ name: "Voiceprint", job: "Voice, measured from the writer's own work" })
+/* Recorded: how many of the writer's sentences fall in each 4-word band (1–4, 5–8, …, 41+). */
+const HABIT = [9, 22, 27, 19, 11, 6, 3, 2, 1, 0, 0]
+const OFFERS = {
+  you: [
+    "A status meeting moves information from one head to eleven others. It does it at the speed of speech. Nothing is written down. A page does the job better.",
+    "The meeting exists to pass information along. It is the most expensive way we could have picked. A page of writing does it better, and the page is still there on Tuesday.",
+  ],
+  any: ["Moving forward, to optimize senior leaders' time, we should recognize that information-sharing meetings are an inefficient use of resources compared with written communication."],
+}
+const original = paragraphs[2].textContent
+const NS = "http://www.w3.org/2000/svg"
+const svg = (tag, attrs) => { const node = document.createElementNS(NS, tag); for (const key in attrs) node.setAttribute(key, attrs[key]); return node }
+const X = (n) => 10 + Math.min(n, 72) * 3.9
+
+function draw() {
+  const print = $("#print")
+  print.replaceChildren()
+  HABIT.forEach((share, band) => print.append(svg("rect", { x: X(band * 4 + 0.6), y: 110 - share * 3.6, width: 13.6, height: share * 3.6, rx: 2 })))
+  for (const n of [1, 12, 24, 36, 48, 60, 72]) print.append(Object.assign(svg("text", { x: X(n), y: 146, "text-anchor": "middle" }), { textContent: n === 72 ? "72 words" : n }))
+  const all = paragraphs.flatMap((p, i) => sentences(p.textContent).map((text) => ({ p: i, n: words(text) })))
+  const stack = {}
+  let far = 0
+  for (const each of all) {
+    const slot = Math.round(X(each.n) / 7)
+    stack[slot] = (stack[slot] ?? 0) + 1
+    const dot = svg("circle", { cx: X(each.n), cy: 128 - (stack[slot] - 1) * 7, r: 3 })
+    if (each.n > 28) { dot.classList.add("far"); far++ }
+    dot.append(Object.assign(svg("title", {}), { textContent: each.n + " words, paragraph " + (each.p + 1) }))
+    dot.addEventListener("mouseenter", () => paragraphs[each.p].classList.add("lit"))
+    dot.addEventListener("mouseleave", () => paragraphs[each.p].classList.remove("lit"))
+    dot.addEventListener("click", () => paragraphs[each.p].scrollIntoView({ behavior: "smooth", block: "center" }))
+    print.append(dot)
+  }
+  $("#count").textContent = far ? far + " sits far outside your range." : "All of them sit inside your range."
+  return far
+}
+
+function offers(kind) {
+  $("#tab-you").setAttribute("aria-pressed", String(kind === "you"))
+  $("#tab-any").setAttribute("aria-pressed", String(kind === "any"))
+  $("#wordings").replaceChildren(...OFFERS[kind].map((text) => {
+    const lengths = sentences(text).map(words)
+    const pick = el("button", { className: "btn wording", disabled: kind === "any" }, text, el("small", { textContent: (kind === "any" ? "Shown for contrast, not offered. " : "") + "Sentences of " + lengths.join(", ") + " words" }))
+    pick.addEventListener("click", () => {
+      paragraphs[2].replaceChildren(el("span", { className: "adopted", textContent: text }))
+      $("#back").hidden = false
+      $("#question").textContent = "You took this wording. It stays marked so you can see what came from an offer."
+      $("#wordings").hidden = $(".tabs").hidden = true
+      draw()
+    })
+    return pick
+  }))
+}
+$("#tab-you").addEventListener("click", () => offers("you"))
+$("#tab-any").addEventListener("click", () => offers("any"))
+$("#back").addEventListener("click", () => {
+  paragraphs[2].textContent = original
+  $("#back").hidden = true
+  $("#wordings").hidden = $(".tabs").hidden = false
+  start()
+})
+function start() {
+  draw()
+  paragraphs[2].innerHTML = '<span class="flag"></span>'
+  paragraphs[2].firstChild.textContent = original
+  $("#question").textContent = "Paragraph 3 is one sentence of " + words(original) + " words. Yours usually run about 11. Would your readers follow it at Monday-morning speed?"
+  offers("you")
+}
+start()
+</script>
+</body>
+</html>

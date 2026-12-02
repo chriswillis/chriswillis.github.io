@@ -368,7 +368,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 }
 #linkform button { background: var(--accent); color: #fff; }
 
-/* X-ray: every block shows its own markdown source underneath */
+/* "Both" view (xray in the code): every block shows its own markdown source underneath */
 #editor.xray .block[data-md] {
   outline: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 1px;
@@ -486,6 +486,108 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 #share-test:not([href]) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { #share-meter span { transition: none; } }
 
+/* Compass: the writer's intent, reader and point, always in view */
+#compass {
+  position: sticky;
+  top: 48px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 14px 6px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-background);
+  font-size: 13px;
+}
+#compass label { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+#compass label.wide { flex: 2.2; }
+#compass label span { color: var(--ui-muted-foreground); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+#compass input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+#compass input:hover { border-bottom-color: var(--ui-input); }
+#compass input:focus { border-bottom-color: var(--accent); }
+#compass input:disabled { opacity: 0.5; }
+#compass .ghost { height: 26px; font-size: 13px; }
+#compass .ghost[aria-pressed="true"] { background: var(--hover); font-weight: 600; }
+#compass-more { display: none; }
+
+/* The editor layer never touches the text. Its marks are CSS highlights over ranges. */
+::highlight(clutter) { text-decoration: underline wavy; text-decoration-color: #ad8301; }
+::highlight(long) { background-color: rgb(180 80 15 / 0.13); }
+::highlight(echo) { text-decoration: underline dotted; text-decoration-color: #2563a6; }
+::highlight(adopted) { background-color: rgb(37 99 166 / 0.14); }
+::highlight(rest) { color: rgb(25 25 25 / 0.26); }
+@media (prefers-color-scheme: dark) {
+  ::highlight(clutter) { text-decoration-color: #d0a215; }
+  ::highlight(long) { background-color: rgb(232 151 90 / 0.2); }
+  ::highlight(echo) { text-decoration-color: #6a9bcc; }
+  ::highlight(adopted) { background-color: rgb(106 155 204 / 0.24); }
+  ::highlight(rest) { color: rgb(239 239 239 / 0.26); }
+}
+#shape { position: absolute; top: 0; right: 4px; width: 30px; pointer-events: none; }
+#shape i { position: absolute; right: 0; border-radius: 2px; background: var(--ui-input); opacity: 0.7; }
+#notes {
+  position: fixed;
+  z-index: 11;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow, 0 6px 24px rgb(0 0 0 / 0.18));
+  font-size: 13px;
+  line-height: 1.45;
+}
+#notes p { margin: 6px 0; color: var(--ui-muted-foreground); }
+#notes ol { margin: 8px 0; padding: 0; list-style: none; }
+#notes li { position: relative; margin: 0 -6px; padding: 8px 30px 8px 6px; border-radius: 6px; cursor: pointer; }
+#notes li:hover, #notes li:focus-visible { background: var(--hover); outline: none; }
+#notes li + li { border-top: 1px solid var(--ui-border); }
+.note-label { display: block; color: var(--agent); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.note-label[data-basis="recalled"] { color: light-dark(#ad8301, #d0a215); }
+.note-options { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.note-options button {
+  padding: 5px 8px;
+  border: 1px solid var(--ui-input);
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.note-options button:hover { border-color: var(--accent); }
+.note-dismiss { position: absolute; top: 4px; right: 2px; width: 24px; height: 24px; padding: 0; }
+#notes a { color: inherit; text-underline-offset: 3px; }
+#notes footer { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--ui-border); color: var(--ui-muted-foreground); }
+#notes footer button { height: 26px; margin: 4px 0 0 -10px; }
+
+/* Tooltips: any element with data-tip */
+#tip {
+  position: fixed;
+  z-index: 30;
+  max-width: 260px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--ui-foreground);
+  color: var(--ui-background);
+  font-size: 12px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
 /* Draft replay, toast, agent presence */
 body.is-loading #editor { visibility: hidden; }
 #replay {
@@ -570,7 +672,12 @@ body.is-loading #editor { visibility: hidden; }
   .page { padding: 32px 18px 0 34px; }
   #handle { left: 6px; }
   .top .count { visibility: hidden; }
-  #shortcuts, #copy, #share-button { display: none; }
+  #shortcuts, #copy, #share-button, #shape { display: none; }
+  #compass { position: static; flex-wrap: wrap; gap: 2px 8px; }
+  #compass label { flex: 1 0 100%; }
+  #compass label:not(.wide) { display: none; }
+  #compass.open label { display: flex; }
+  #compass-more { display: block; }
   /* The shared-document pill gets its own row under the bar */
   .top { flex-wrap: wrap; height: auto; min-height: 48px; }
   #shared-pill { order: 10; flex-basis: 100%; justify-content: center; margin-bottom: 6px; }
@@ -585,24 +692,24 @@ body.is-loading #editor { visibility: hidden; }
 <body>
 
 <header class="top">
-  <span class="doc-title" id="doc-title">Untitled</span>
-  <span class="count" id="count"></span>
+  <span class="doc-title" id="doc-title" data-tip="Named after the first heading">Untitled</span>
+  <span class="count" id="count" data-tip="Word count, and whether this document is saved in this browser"></span>
   <span id="shared-pill" hidden>
-    <span id="shared-label">Shared document</span>
-    <button type="button" id="shared-save">Save a copy</button>
-    <button type="button" id="shared-close" aria-label="Close this document and go back to your own">×</button>
+    <span id="shared-label" data-tip="Opened from a link. It stays in this tab until you save a copy">Shared document</span>
+    <button type="button" id="shared-save" data-tip="Add it to your own documents, under File › Recent">Save a copy</button>
+    <button type="button" id="shared-close" data-tip="Close it and go back to your own document" aria-label="Close this document and go back to your own">×</button>
   </span>
-  <span id="agent-chip" hidden>Agent access on</span>
+  <span id="agent-chip" data-tip="Other windows can read and change this document. Turn it off under File" hidden>Agent access on</span>
 
   <ui-segmented-control id="view" aria-label="View" default-value="write">
     <ui-segmented-control-indicator></ui-segmented-control-indicator>
-    <ui-segmented-control-item value="write">Write</ui-segmented-control-item>
-    <ui-segmented-control-item value="xray">X-ray</ui-segmented-control-item>
-    <ui-segmented-control-item value="markdown">Markdown</ui-segmented-control-item>
+    <ui-segmented-control-item value="write" data-tip="Edit the formatted document">Write</ui-segmented-control-item>
+    <ui-segmented-control-item value="xray" data-tip="Edit with each block’s markdown shown beneath it">Both</ui-segmented-control-item>
+    <ui-segmented-control-item value="markdown" data-tip="Edit the markdown source directly">Markdown</ui-segmented-control-item>
   </ui-segmented-control>
 
   <ui-popover id="shortcuts">
-    <ui-popover-trigger><button type="button" class="ghost">Shortcuts</button></ui-popover-trigger>
+    <ui-popover-trigger><button type="button" class="ghost" data-tip="Keyboard and markdown shortcuts">Shortcuts</button></ui-popover-trigger>
     <ui-popover-content side="bottom" align="end" side-offset="6">
       <ui-popover-title>Shortcuts</ui-popover-title>
       <dl class="keys">
@@ -627,33 +734,43 @@ body.is-loading #editor { visibility: hidden; }
     </ui-popover-content>
   </ui-popover>
 
-  <button type="button" class="ghost" id="copy">Copy markdown</button>
-  <button type="button" class="ghost" id="share-button" aria-haspopup="dialog" aria-expanded="false">Share</button>
+  <button type="button" class="ghost" id="copy" data-tip="Copy the whole document as markdown">Copy markdown</button>
+  <button type="button" class="ghost" id="share-button" data-tip="Get a link that holds the whole document, and see if it is short enough to send" aria-haspopup="dialog" aria-expanded="false">Share</button>
 
   <ui-menu id="file-menu">
-    <ui-menu-trigger><button type="button" class="ghost">File</button></ui-menu-trigger>
+    <ui-menu-trigger><button type="button" class="ghost" data-tip="Documents, files, replay and more">File</button></ui-menu-trigger>
     <ui-menu-content side="bottom" align="end" side-offset="6" final-focus="none">
-      <ui-menu-item value="new">New document</ui-menu-item>
-      <ui-menu-item value="open">Open a markdown file…</ui-menu-item>
-      <ui-menu-item value="download">Download as .md</ui-menu-item>
-      <ui-menu-item value="copy">Copy markdown</ui-menu-item>
-      <ui-menu-item value="share">Share a link…</ui-menu-item>
+      <ui-menu-item value="new" data-tip="Start a blank document. Your others stay under Recent">New document</ui-menu-item>
+      <ui-menu-item value="open" data-tip="Open a .md or .txt file from this computer as a new document">Open a markdown file…</ui-menu-item>
+      <ui-menu-item value="download" data-tip="Save this document to your computer">Download as .md</ui-menu-item>
+      <ui-menu-item value="copy" data-tip="Copy the whole document as markdown">Copy markdown</ui-menu-item>
+      <ui-menu-item value="share" data-tip="A link that holds the whole document. Nothing is uploaded">Share a link…</ui-menu-item>
       <ui-menu-separator id="recent-sep" hidden></ui-menu-separator>
       <ui-menu-group id="recent" hidden>
         <ui-menu-group-label>Recent</ui-menu-group-label>
       </ui-menu-group>
       <ui-menu-separator></ui-menu-separator>
-      <ui-menu-item value="replay">Replay this draft</ui-menu-item>
-      <ui-menu-item value="sample">Open the sample</ui-menu-item>
-      <ui-menu-item value="delete" destructive>Delete this document</ui-menu-item>
+      <ui-menu-item value="replay" data-tip="Play back how this document was written since you opened it">Replay this draft</ui-menu-item>
+      <ui-menu-item value="sample" data-tip="Open the example as a new document">Open the sample</ui-menu-item>
+      <ui-menu-item value="delete" destructive data-tip="Remove it from this browser. You can undo straight after">Delete this document</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
-      <ui-menu-item value="agent" id="agent-item">Allow an agent to connect</ui-menu-item>
+      <ui-menu-item value="editor" id="editor-item" data-tip="Let an outside AI read this document and leave notes. It cannot change the text">Allow an AI editor to connect</ui-menu-item>
+      <ui-menu-item value="agent" id="agent-item" data-tip="Let another window, such as an AI agent, read and edit this document">Allow an agent to connect</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
-      <ui-menu-item value="why">Why I built this</ui-menu-item>
+      <ui-menu-item value="why" data-tip="A note from Chris about this editor">Why I built this</ui-menu-item>
     </ui-menu-content>
   </ui-menu>
   <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" aria-label="Open a markdown file" hidden />
 </header>
+
+<section id="compass" aria-label="Compass">
+  <label><span>Why</span><input id="compass-intent" placeholder="Why are you writing this?" maxlength="160" autocomplete="off" data-tip="Your intent. It travels with the document" /></label>
+  <label><span>For</span><input id="compass-audience" placeholder="Who is it for?" maxlength="160" autocomplete="off" data-tip="Your reader. The editor only checks wording once this is filled in" /></label>
+  <label class="wide"><span>Point</span><input id="compass-point" placeholder="The one sentence a reader should leave with" maxlength="240" autocomplete="off" data-tip="Your point. The editor looks for where a reader first meets it" /></label>
+  <button type="button" class="ghost" id="compass-more" aria-expanded="false" data-tip="Show or hide Why and For">Compass</button>
+  <button type="button" class="ghost" id="skeleton" aria-pressed="false" data-tip="Dim everything but headings and first sentences, to read the structure">Skeleton</button>
+  <button type="button" class="ghost" id="notes-button" aria-haspopup="dialog" aria-expanded="false" data-tip="Questions from the editor. It never changes your words">Editor</button>
+</section>
 
 <main class="page" id="page">
   <ui-trigger-menu id="slash">
@@ -669,7 +786,7 @@ body.is-loading #editor { visibility: hidden; }
   <div id="handle" hidden>
     <ui-menu id="block-menu">
       <ui-menu-trigger>
-        <button type="button" class="grip" aria-label="Block actions">
+        <button type="button" class="grip" data-tip="Drag to move. Click for actions (Ctrl/⌘ /)" aria-label="Block actions">
           <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2" cy="3" r="1.4"/><circle cx="8" cy="3" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="13" r="1.4"/><circle cx="8" cy="13" r="1.4"/></svg>
         </button>
       </ui-menu-trigger>
@@ -680,62 +797,73 @@ body.is-loading #editor { visibility: hidden; }
         <ui-menu-separator id="turn-sep"></ui-menu-separator>
         <ui-menu-group id="table-actions" hidden>
           <ui-menu-group-label>Table</ui-menu-group-label>
-          <ui-menu-item value="row">Add row below</ui-menu-item>
-          <ui-menu-item value="col">Add column to the right</ui-menu-item>
-          <ui-menu-item value="delrow">Delete row</ui-menu-item>
-          <ui-menu-item value="delcol">Delete column</ui-menu-item>
+          <ui-menu-item value="row" data-tip="Below the cell you were last in">Add row below</ui-menu-item>
+          <ui-menu-item value="col" data-tip="Right of the cell you were last in">Add column to the right</ui-menu-item>
+          <ui-menu-item value="delrow" data-tip="The row you were last in. The header row stays">Delete row</ui-menu-item>
+          <ui-menu-item value="delcol" data-tip="The column you were last in">Delete column</ui-menu-item>
         </ui-menu-group>
         <ui-menu-separator id="table-sep" hidden></ui-menu-separator>
-        <ui-menu-item value="up">Move up</ui-menu-item>
-        <ui-menu-item value="down">Move down</ui-menu-item>
-        <ui-menu-item value="duplicate">Duplicate</ui-menu-item>
-        <ui-menu-item value="delete" destructive>Delete</ui-menu-item>
+        <ui-menu-item value="up" data-tip="Ctrl/⌘ Shift ↑">Move up</ui-menu-item>
+        <ui-menu-item value="down" data-tip="Ctrl/⌘ Shift ↓">Move down</ui-menu-item>
+        <ui-menu-item value="duplicate" data-tip="Put a copy of this block below it">Duplicate</ui-menu-item>
+        <ui-menu-item value="delete" destructive data-tip="Undo with Ctrl/⌘ Z">Delete</ui-menu-item>
       </ui-menu-content>
     </ui-menu>
   </div>
   <div id="drop" hidden></div>
   <div id="presence" hidden><span></span></div>
+  <div id="shape" aria-hidden="true"></div>
 </main>
 
 <div id="bubble" hidden>
   <ui-toolbar id="format" aria-label="Formatting">
-    <ui-toggle value="bold"><button type="button" class="b" aria-label="Bold">B</button></ui-toggle>
-    <ui-toggle value="italic"><button type="button" class="i" aria-label="Italic">i</button></ui-toggle>
-    <ui-toggle value="strike"><button type="button" class="s" aria-label="Strikethrough">S</button></ui-toggle>
-    <ui-toggle value="code"><button type="button" class="c" aria-label="Inline code">&lt;/&gt;</button></ui-toggle>
+    <ui-toggle value="bold"><button type="button" class="b" data-tip="Bold (Ctrl/⌘ B)" aria-label="Bold">B</button></ui-toggle>
+    <ui-toggle value="italic"><button type="button" class="i" data-tip="Italic (Ctrl/⌘ I)" aria-label="Italic">i</button></ui-toggle>
+    <ui-toggle value="strike"><button type="button" class="s" data-tip="Strikethrough (Ctrl/⌘ Shift S)" aria-label="Strikethrough">S</button></ui-toggle>
+    <ui-toggle value="code"><button type="button" class="c" data-tip="Inline code (Ctrl/⌘ E)" aria-label="Inline code">&lt;/&gt;</button></ui-toggle>
     <ui-toolbar-separator></ui-toolbar-separator>
-    <ui-toggle value="link"><button type="button">Link</button></ui-toggle>
+    <ui-toggle value="link"><button type="button" data-tip="Add or remove a link (Ctrl/⌘ K)">Link</button></ui-toggle>
   </ui-toolbar>
   <form id="linkform" hidden>
-    <input type="text" aria-label="Link address" placeholder="Paste a link" autocomplete="off" />
-    <button type="submit" class="ghost">Apply</button>
+    <input type="text" aria-label="Link address" data-tip="Type or paste an address, then press Enter. Esc cancels" placeholder="Paste a link" autocomplete="off" />
+    <button type="submit" class="ghost" data-tip="Apply the link (Enter)">Apply</button>
   </form>
 </div>
 
 <div id="replay" role="region" aria-label="Draft replay" hidden>
-  <button type="button" class="ghost" id="replay-play">Pause</button>
-  <input type="range" id="replay-range" min="0" max="0" step="1" value="0" aria-label="Moment in the draft" />
+  <button type="button" class="ghost" id="replay-play" data-tip="Play or pause">Pause</button>
+  <input type="range" id="replay-range" data-tip="Drag to any moment in this draft" min="0" max="0" step="1" value="0" aria-label="Moment in the draft" />
   <span id="replay-step"></span>
-  <button type="button" class="ghost" id="replay-keep">Restore</button>
-  <button type="button" class="ghost" id="replay-done">Done</button>
+  <button type="button" class="ghost" id="replay-keep" data-tip="Make this moment the newest version. Later ones stay in undo">Restore</button>
+  <button type="button" class="ghost" id="replay-done" data-tip="Close and return to the latest version (Esc)">Done</button>
 </div>
 <div id="share" role="dialog" aria-label="Share a link" hidden>
-  <div class="share-head"><strong>Share a link</strong><button type="button" class="ghost" id="share-close" aria-label="Close">×</button></div>
+  <div class="share-head"><strong>Share a link</strong><button type="button" class="ghost" id="share-close" data-tip="Close (Esc)" aria-label="Close">×</button></div>
   <p>The whole document is compressed in this browser and stored inside the link. Nothing is uploaded. Anyone who has the link can read it.</p>
   <div class="share-row">
-    <input id="share-url" readonly aria-label="Share link" />
-    <button type="button" id="share-copy">Copy</button>
+    <input id="share-url" data-tip="Click to select the whole link" readonly aria-label="Share link" />
+    <button type="button" id="share-copy" data-tip="Copy the link">Copy</button>
   </div>
-  <div id="share-meter" aria-hidden="true"><span></span><i></i><i></i></div>
+  <div id="share-meter" aria-hidden="true" data-tip="Full bar is 8,192 characters. Marks at 1,530 (text message) and 2,084 (older Outlook)"><span></span><i></i><i></i></div>
   <p id="share-meta" role="status"></p>
   <ul id="share-fit"><li id="share-sms"></li><li id="share-email"></li></ul>
   <p id="share-images" hidden>Images are linked by address, not embedded, so they only show up if they are online.</p>
   <p id="share-local" hidden>This link points at this computer, so it only opens here.</p>
   <div class="share-actions">
-    <a id="share-test" target="_blank" rel="noopener">Test in a new tab</a>
-    <button type="button" class="ghost" id="share-download">Download .md instead</button>
+    <a id="share-test" data-tip="Open the link in a new tab to check it" target="_blank" rel="noopener">Test in a new tab</a>
+    <button type="button" class="ghost" id="share-download" data-tip="Save a .md file to send as an attachment">Download .md instead</button>
   </div>
 </div>
+<div id="notes" role="dialog" aria-label="Editor notes" hidden>
+  <div class="share-head"><strong>The editor asks</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
+  <p id="notes-empty">Nothing to ask right now.</p>
+  <ol id="notes-list"></ol>
+  <footer>
+    <span id="notes-style"></span><br />
+    <button type="button" class="ghost" id="lens-toggle" data-tip="Marks, questions and the margin shape. Your choice is remembered">Turn the editor off</button>
+  </footer>
+</div>
+<div id="tip" role="tooltip" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden><span></span><button type="button" hidden></button></div>
 
 <script type="module">
@@ -792,7 +920,10 @@ $("#slash-list").innerHTML = TYPES.map(
 $("#turn-into").insertAdjacentHTML(
   "beforeend",
   TYPES.filter((t) => !EMBEDS.includes(t.id))
-    .map((t) => `<ui-menu-item value="turn:${t.id}">${t.label}</ui-menu-item>`)
+    .map((t) => {
+      const key = TURN_KEYS.indexOf(t.id)
+      return `<ui-menu-item value="turn:${t.id}"${key < 0 ? "" : ` data-tip="Ctrl/⌘ Alt ${key}"`}>${t.label}</ui-menu-item>`
+    })
     .join("")
 )
 
@@ -1310,6 +1441,7 @@ function refresh() {
   showCount()
   updateXray()
   placePresence()
+  scheduleLens()
 }
 
 /* ---------- Markdown out ---------- */
@@ -1384,6 +1516,377 @@ function toMarkdown(all = [...editor.children]) {
   })
   return out + "\n"
 }
+
+/* ---------- Compass ---------- */
+
+/* The compass is the writer's: why the piece exists, who it is for, and its one point. It lives in
+   the document as front matter, so it is saved, shared and downloaded with it. Other front matter
+   keys (a Cue deck's, say) are kept as they are. */
+const COMPASS_KEYS = ["intent", "audience", "point"]
+let compass = { intent: "", audience: "", point: "", extra: [] }
+let compassLog = [] /* earlier compasses of this document, kept in this browser only */
+
+function splitDoc(markdown) {
+  const none = { intent: "", audience: "", point: "", extra: [] }
+  const head = markdown.match(/^---\n([^]*?)\n---[ \t]*(?:\n|$)/)
+  const lines = head ? head[1].split("\n").filter((line) => line.trim()) : []
+  const keyOf = (line) => line.match(/^([\w-]+):/)?.[1]
+  if (!lines.length || !lines.every(keyOf) || !lines.some((line) => COMPASS_KEYS.includes(keyOf(line)))) return { compass: none, body: markdown }
+  for (const line of lines) {
+    if (COMPASS_KEYS.includes(keyOf(line))) none[keyOf(line)] = line.slice(line.indexOf(":") + 1).trim()
+    else none.extra.push(line)
+  }
+  return { compass: none, body: markdown.slice(head[0].length).replace(/^\n+/, "") }
+}
+
+function docMarkdown() {
+  const lines = COMPASS_KEYS.filter((key) => compass[key]).map((key) => `${key}: ${compass[key]}`)
+  return (lines.length ? ["---", ...lines, ...compass.extra, "---", "", ""].join("\n") : "") + toMarkdown()
+}
+
+function renderCompass() {
+  for (const key of COMPASS_KEYS) {
+    const input = $("#compass-" + key)
+    if (input.value !== compass[key]) input.value = compass[key]
+    input.disabled = editor.hidden
+  }
+}
+
+/* Puts a whole document (compass and body) into whichever view is showing. */
+function setDoc(markdown, intoSource = editor.hidden) {
+  markdown = markdown.replace(/\r/g, "")
+  const doc = splitDoc(markdown)
+  compass = doc.compass
+  renderCompass()
+  if (intoSource) source.value = markdown
+  else editor.replaceChildren(...parseMarkdown(doc.body))
+}
+
+for (const key of COMPASS_KEYS) {
+  const input = $("#compass-" + key)
+  input.addEventListener("input", () => {
+    compass[key] = input.value.replace(/\s+/g, " ").trimStart()
+    scheduleSave()
+    scheduleLens()
+  })
+  /* When a line is finished, remember what the compass said, so its drift can be traced later. */
+  input.addEventListener("change", () => {
+    compassLog = [...compassLog, { at: Date.now(), intent: compass.intent, audience: compass.audience, point: compass.point }].slice(-50)
+    scheduleSave()
+  })
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") editor.focus()
+  })
+}
+$("#compass-more").addEventListener("click", (event) => {
+  event.currentTarget.setAttribute("aria-expanded", String($("#compass").classList.toggle("open")))
+})
+
+/* ---------- The editor: asks, never edits ---------- */
+
+/* Everything here works without a model. It reads the document, the compass and the writer's other
+   documents, and it can only do three things: mark a passage, ask a question, or point at the
+   writer's own earlier words. Nothing in this section writes to the text.
+   Rules: a wording note must serve a compass line that is filled in; at most one note per block;
+   nothing is marked or asked in the block being typed in. */
+const PROSE = ["p", "quote", "bullet", "number", "todo"]
+const STOP = new Set(
+  "a an and are as at be but by for from has have he her his i if in into is it its of on or our she so that the their them they this to was we were what when which who will with you your not no do does did can could should would about than then there here over under up down out off just very more most some any all each".split(" ")
+)
+const CLUTTER = new RegExp(
+  "\\b(" +
+    "it is important to note that|for all intents and purposes|at the end of the day|at this point in time|due to the fact that|low-hanging fruit|state-of-the-art|move the needle|core competency|needless to say|next-generation|mission-critical|with regard to|operationalize|thought leader|game-changing|moving forward|going forward|game-changer|best-in-class|cutting-edge|world-class|deliverables|stakeholders|circle back|in order to|in terms of|touch base|very unique|utilization|leveraging|seamlessly|actionable|impactful|deep dive|value-add|synergies|bandwidth|learnings|essentially|basically|literally|paradigm|holistic|seamless|leverage|synergy|utilize|utilise|empower|ideate" +
+    ")\\b",
+  "gi"
+)
+const ABBREVIATIONS = /\b(mr|mrs|ms|dr|st|vs|etc|inc|ltd|no|e\.g|i\.e|u\.s|[a-z])$/i
+const wordsIn = (text) => text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
+const sentenceKey = (text) => wordsIn(text.toLowerCase()).join(" ")
+const median = (numbers) => (numbers.length ? [...numbers].sort((a, b) => a - b)[Math.floor(numbers.length / 2)] : 0)
+
+/* Sentences of a text as { start, end, words }, with offsets into that text. */
+function sentences(text) {
+  const out = []
+  const ends = /[.!?…]+["'”’)\]]*(\s+|$)/g
+  let start = 0
+  let hit
+  while ((hit = ends.exec(text))) {
+    const next = text[ends.lastIndex] ?? ""
+    if (next && !/[\p{Lu}\p{N}"'“‘(\[]/u.test(next)) continue
+    if (ABBREVIATIONS.test(text.slice(start, hit.index))) continue
+    out.push({ start, end: hit.index + hit[0].trimEnd().length })
+    start = ends.lastIndex
+  }
+  if (text.slice(start).trim()) out.push({ start, end: text.trimEnd().length })
+  for (const each of out) each.words = wordsIn(text.slice(each.start, each.end)).length
+  return out.filter((each) => each.words)
+}
+
+/* The writer's habits, measured from their own documents: used to notice where a passage departs
+   from them, and offered to an outside AI editor so its suggestions can stay in the writer's voice. */
+let style = { documents: 0, sentences: 0, sentenceWords: 0, paragraphWords: 0 }
+let echoes = new Map() /* sentence key -> name of the other document it is in */
+
+function plainParagraphs(markdown) {
+  return splitDoc(markdown)
+    .body.replace(/^(`{3,}|~{3,})[^]*?^\1.*$/gm, "")
+    .split(/\n{2,}/)
+    .filter((part) => part.trim() && !/^\s*(#{1,6}\s|\||!\[|---\s*$)/.test(part))
+    .map((part) => part.replace(/^\s*(>|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~]/g, ""))
+}
+
+async function refreshStyle() {
+  const docs = await listDocs()
+  const lengths = []
+  const paragraphs = []
+  const seen = new Map()
+  for (const doc of docs) {
+    for (const paragraph of plainParagraphs(doc.text)) {
+      paragraphs.push(wordsIn(paragraph).length)
+      for (const each of sentences(paragraph)) {
+        lengths.push(each.words)
+        if (each.words >= 7 && (shared || doc.id !== mine?.id)) seen.set(sentenceKey(paragraph.slice(each.start, each.end)), doc.name)
+      }
+    }
+  }
+  style = { documents: docs.length, sentences: lengths.length, sentenceWords: median(lengths), paragraphWords: median(paragraphs) }
+  echoes = seen
+  scheduleLens()
+}
+
+let lensOn = true
+try {
+  lensOn = localStorage.getItem("markdown-editor:lens") !== "off"
+} catch {}
+let skeleton = false
+let notes = [] /* what the editor is asking right now */
+let aiNotes = [] /* notes left by an outside AI editor through the API */
+let adopted = [] /* wordings the writer accepted from an offer; marked so they stay visible */
+const dismissed = new Set()
+let lensBlock = null
+let lensTimer = 0
+
+function scheduleLens() {
+  clearTimeout(lensTimer)
+  lensTimer = setTimeout(updateLens, 250)
+}
+
+function pointNote(prose) {
+  const keys = [...new Set(wordsIn(compass.point.toLowerCase()).filter((word) => word.length > 3 && !STOP.has(word)).map((word) => word.replace(/(es|s)$/, "")))]
+  if (keys.length < 2) return null
+  const need = Math.max(2, Math.ceil(keys.length * 0.6))
+  let paragraph = 0
+  for (const block of prose) {
+    if (["p", "quote"].includes(typeOf(block))) paragraph++
+    const text = " " + sentenceKey(block.textContent) + " "
+    if (keys.filter((key) => text.includes(" " + key)).length < need) continue
+    if (paragraph < 4) return null
+    return { key: "point:late:" + paragraph, block, serves: "point", text: `A reader first meets your point in paragraph ${paragraph}. Is that where you want it?` }
+  }
+  return { key: "point:missing:" + compass.point, block: null, serves: "point", text: `Your point is not in the draft yet: “${compass.point}” Where should a reader meet it?` }
+}
+
+function updateLens() {
+  const marks = { clutter: [], long: [], echo: [], adopted: [], rest: [] }
+  const found = []
+  const on = lensOn && !editor.hidden && !replaying
+  const info = document.activeElement === editor ? caretInfo() : null
+  lensBlock = info?.block ?? null
+  const prose = [...editor.children].filter((block) => PROSE.includes(typeOf(block)) && textOf(block).trim())
+  const live = prose.flatMap((block) => sentences(block.textContent).map((each) => each.words))
+  const usual = style.sentences >= 20 ? style.sentenceWords : median(live)
+  const limit = Math.max(28, Math.round(usual * 1.8))
+  for (const block of editor.hidden ? [] : prose) {
+    const text = block.textContent
+    const list = sentences(text)
+    if (skeleton && ["p", "quote"].includes(typeOf(block)) && list.length > 1) marks.rest.push(rangeIn(block, list[0].end, text.length))
+    if (!on) continue
+    for (const wording of adopted) {
+      const at = text.indexOf(wording)
+      if (at >= 0) marks.adopted.push(rangeIn(block, at, at + wording.length))
+    }
+    const quiet = block === lensBlock
+    const mine_ = []
+    const echo = list.find((each) => each.words >= 7 && echoes.has(sentenceKey(text.slice(each.start, each.end))))
+    if (echo) {
+      marks.echo.push(rangeIn(block, echo.start, echo.end))
+      const name = echoes.get(sentenceKey(text.slice(echo.start, echo.end)))
+      mine_.push({ key: "echo:" + sentenceKey(text.slice(echo.start, echo.end)), block, basis: "own", text: `You wrote this sentence before, in “${name}”. Is it doing new work here?` })
+    }
+    if (compass.audience && !quiet) {
+      const long = list.find((each) => each.words > limit)
+      if (long) {
+        marks.long.push(rangeIn(block, long.start, long.end))
+        mine_.push({ key: "long:" + text.slice(long.start, long.start + 40), block, serves: "audience", text: `This sentence runs ${long.words} words${usual ? `; yours usually run about ${usual}` : ""}. Is it one idea, or two?` })
+      }
+      const hits = [...text.matchAll(CLUTTER)]
+      for (const hit of hits) marks.clutter.push(rangeIn(block, hit.index, hit.index + hit[0].length))
+      if (hits.length) mine_.push({ key: "clutter:" + hits[0][0].toLowerCase() + ":" + text.slice(0, 20), block, serves: "audience", text: `Would ${compass.audience.replace(/[.\s]+$/, "")} say “${hits[0][0]}”? Is there a plainer way to put it?` })
+    }
+    if (mine_.length && !quiet) found.push(mine_[0])
+  }
+  if (on) {
+    const blank = COMPASS_KEYS.filter((key) => !compass[key])
+    if (blank.length === 3) found.unshift({ key: "compass:blank", block: null, serves: "compass", text: "The compass is blank. Why are you writing this, and who is it for?" })
+    else if (compass.point) {
+      const late = pointNote(prose)
+      if (late) found.unshift(late)
+    }
+  }
+  if (globalThis.CSS?.highlights) {
+    for (const [name, ranges] of Object.entries(marks)) {
+      if (ranges.length) CSS.highlights.set(name, new Highlight(...ranges))
+      else CSS.highlights.delete(name)
+    }
+  }
+  aiNotes = aiNotes.filter((each) => each.block.isConnected)
+  const outside = on ? aiNotes.filter((each) => each.block !== lensBlock) : []
+  const taken = new Set(outside.map((each) => each.block))
+  notes = [...outside, ...found.filter((each) => !taken.has(each.block))].filter((each) => !dismissed.has(each.key)).slice(0, 7)
+  renderNotes()
+  drawShape(on ? prose : [])
+}
+
+/* The shape of the piece: one bar per paragraph, as long as the paragraph is. */
+function drawShape(prose) {
+  const lengths = prose.map((block) => wordsIn(block.textContent).length)
+  const most = Math.max(60, ...lengths)
+  $("#shape").replaceChildren(
+    ...prose.map((block, index) => {
+      const bar = document.createElement("i")
+      bar.style.top = block.offsetTop + 4 + "px"
+      bar.style.height = Math.max(2, block.offsetHeight - 8) + "px"
+      bar.style.width = 3 + Math.round((lengths[index] / most) * 25) + "px"
+      return bar
+    })
+  )
+}
+
+const NOTE_LABELS = { intent: "For your intent", audience: "For your reader", point: "For your point", compass: "Compass", own: "Your own words", checked: "Checked", recalled: "Recalled, not checked" }
+
+function renderNotes() {
+  const button = $("#notes-button")
+  button.textContent = !lensOn ? "Editor off" : notes.length ? `Editor · ${notes.length}` : "Editor"
+  $("#skeleton").hidden = !globalThis.CSS?.highlights
+  if ($("#notes").hidden) return
+  $("#notes-empty").hidden = notes.length > 0
+  $("#notes-empty").textContent = lensOn ? "Nothing to ask right now." : "The editor is off."
+  $("#lens-toggle").textContent = lensOn ? "Turn the editor off" : "Turn the editor on"
+  $("#notes-style").textContent = style.sentences >= 20 ? `Your habits, from ${style.documents} ${style.documents === 1 ? "document" : "documents"}: sentences of about ${style.sentenceWords} words, paragraphs of about ${style.paragraphWords}.` : "Write a little more and the editor will learn your usual sentence and paragraph length."
+  $("#notes-list").replaceChildren(
+    ...notes.map((each) => {
+      const item = document.createElement("li")
+      item.tabIndex = 0
+      const label = document.createElement("span")
+      label.className = "note-label"
+      label.textContent = NOTE_LABELS[each.serves ?? each.basis]
+      if (each.basis) label.dataset.basis = each.basis
+      const text = document.createElement("span")
+      text.textContent = each.text
+      item.append(label, text)
+      if (each.url) {
+        const link = Object.assign(document.createElement("a"), { href: each.url, target: "_blank", rel: "noopener", textContent: " Source" })
+        item.append(link)
+      }
+      if (each.options) {
+        const options = document.createElement("div")
+        options.className = "note-options"
+        for (const option of each.options) {
+          const pick = document.createElement("button")
+          pick.type = "button"
+          pick.textContent = option
+          pick.dataset.tip = "Use this wording. It stays marked as adopted"
+          pick.addEventListener("click", (event) => (event.stopPropagation(), adopt(each, option)))
+          options.append(pick)
+        }
+        item.append(options)
+      }
+      const close = document.createElement("button")
+      close.type = "button"
+      close.className = "ghost note-dismiss"
+      close.textContent = "×"
+      close.setAttribute("aria-label", "Dismiss this note")
+      close.addEventListener("click", (event) => {
+        event.stopPropagation()
+        dismissed.add(each.key)
+        aiNotes = aiNotes.filter((other) => other !== each)
+        updateLens()
+      })
+      item.append(close)
+      const go = () => each.block?.isConnected && showBlock(each.block)
+      item.addEventListener("click", go)
+      item.addEventListener("keydown", (event) => event.key === "Enter" && go())
+      return item
+    })
+  )
+}
+
+/* Shows which block a note is about, with the same marker an agent's presence uses. */
+function showBlock(block) {
+  clearTimeout(presenceTimer)
+  presence = { name: "Editor", block }
+  block.scrollIntoView({ block: "center" })
+  placePresence()
+  presenceTimer = setTimeout(() => {
+    presence = null
+    placePresence()
+  }, 2500)
+}
+
+/* The one place an offered wording reaches the text: the writer clicks it. It is an ordinary,
+   undoable edit, and the wording stays marked so the writer can see what they took. */
+function adopt(note, option) {
+  const text = note.block.isConnected ? note.block.textContent : ""
+  const at = text.indexOf(note.replaces)
+  if (at < 0) return say("That passage has changed, so the offer no longer fits.")
+  const range = rangeIn(note.block, at, at + note.replaces.length)
+  range.deleteContents()
+  range.insertNode(document.createTextNode(option))
+  dropEmptyInline(note.block)
+  note.block.normalize()
+  adopted = [...adopted, option].slice(-200)
+  aiNotes = aiNotes.filter((other) => other !== note)
+  changed()
+}
+
+function placeNotes() {
+  const box = $("#notes")
+  if (box.hidden) return
+  const anchor = $("#notes-button").getBoundingClientRect()
+  const width = Math.min(380, innerWidth - 24)
+  box.style.width = width + "px"
+  box.style.top = anchor.bottom + 8 + "px"
+  box.style.left = Math.max(12, Math.min(innerWidth - width - 12, anchor.right - width)) + "px"
+}
+
+function toggleNotes(open = $("#notes").hidden) {
+  $("#notes").hidden = !open
+  $("#notes-button").setAttribute("aria-expanded", String(open))
+  placeNotes()
+  renderNotes()
+}
+
+$("#notes-button").addEventListener("click", () => toggleNotes())
+$("#notes-close").addEventListener("click", () => toggleNotes(false))
+$("#lens-toggle").addEventListener("click", () => {
+  lensOn = !lensOn
+  try {
+    localStorage.setItem("markdown-editor:lens", lensOn ? "on" : "off")
+  } catch {}
+  updateLens()
+})
+$("#skeleton").addEventListener("click", (event) => {
+  skeleton = !skeleton
+  event.currentTarget.setAttribute("aria-pressed", String(skeleton))
+  updateLens()
+})
+addEventListener("resize", () => (placeNotes(), scheduleLens()))
+addEventListener("mousedown", (event) => {
+  if (!$("#notes").hidden && !$("#notes").contains(event.target) && !$("#notes-button").contains(event.target)) toggleNotes(false)
+})
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("#notes").hidden) toggleNotes(false)
+})
 
 /* ---------- X-ray ---------- */
 
@@ -2170,7 +2673,7 @@ function placeBubble(range) {
   const left = rect.left + rect.width / 2 - width / 2
   const top = rect.top - height - 8
   bubble.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + "px"
-  bubble.style.top = (top < 56 ? rect.bottom + 8 : top) + "px"
+  bubble.style.top = (top < 96 ? rect.bottom + 8 : top) + "px"
 }
 
 function showBubble() {
@@ -2209,6 +2712,7 @@ document.addEventListener("selectionchange", () => {
       info.block.classList.add("is-current")
       current = info.block
     }
+    if (current !== lensBlock) scheduleLens()
     lastCell = cellOf(info.range.startContainer) ?? lastCell
     /* The handle follows the caret as well as the mouse, so touch and keyboard users can reach it. */
     if (!menuOpen && !drag) placeHandle(info.block)
@@ -2396,9 +2900,9 @@ function setView(view) {
   const markdown = view === "markdown"
   xray = view === "xray"
   if (markdown !== editor.hidden) {
-    if (markdown) source.value = toMarkdown()
+    if (markdown) source.value = docMarkdown()
     else {
-      editor.replaceChildren(...parseMarkdown(source.value))
+      setDoc(source.value, false)
       normalize()
       commit()
       refresh()
@@ -2409,6 +2913,7 @@ function setView(view) {
     if (markdown) source.focus()
     else setCaret(editor.firstElementChild, 0)
   }
+  renderCompass()
   updateXray()
 }
 
@@ -2423,7 +2928,7 @@ $("#view").addEventListener("valuechange", (event) => setView(event.detail.value
 
 $("#copy").addEventListener("click", async (event) => {
   const button = event.currentTarget
-  const markdown = editor.hidden ? source.value : toMarkdown()
+  const markdown = currentMarkdown()
   try {
     await navigator.clipboard.writeText(markdown)
     button.textContent = "Copied"
@@ -2490,7 +2995,8 @@ const newId = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.rand
 const blankDoc = (text = "") => ({ id: newId(), name: docName(text), text, createdAt: Date.now(), savedAt: 0 })
 
 /* A document is named after its first heading, or failing that its first line. */
-function docName(text) {
+function docName(markdown) {
+  const text = splitDoc(markdown).body
   const line = text.match(/^#{1,6}\s+(.+?)\s*#*\s*$/m)?.[1] ?? text.split("\n").find((each) => each.trim()) ?? ""
   return line.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~>#|\\]/g, "").trim().slice(0, 80) || "Untitled"
 }
@@ -2536,7 +3042,7 @@ function save() {
     return saving
   }
   const doc = mine
-  Object.assign(doc, { text, name: docName(text), savedAt: Date.now() })
+  Object.assign(doc, { text, name: docName(text), savedAt: Date.now(), adopted: [...adopted], compassLog })
   saving = saving
     .then(() => putDoc({ ...doc }))
     .then((ok) => {
@@ -2547,7 +3053,7 @@ function save() {
       }
       if (doc === mine && !shared) note = ok ? "Saved" : "Not saved"
       showCount()
-      return refreshRecent()
+      return refreshRecent().then(refreshStyle)
     })
   return saving
 }
@@ -2575,7 +3081,7 @@ addEventListener("pagehide", () => saveTimer && save())
 document.addEventListener("visibilitychange", () => document.hidden && saveTimer && save())
 
 /* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. */
-const currentMarkdown = () => (editor.hidden ? source.value : toMarkdown())
+const currentMarkdown = () => (editor.hidden ? source.value : docMarkdown())
 
 let toastTimer = 0
 /* action: { label, run } adds one button, as in "Deleted. Undo". */
@@ -2596,9 +3102,9 @@ function say(message, action) {
 
 /* Replaces the text of the open document. One history step, so Ctrl/⌘ Z brings the old text back. */
 function loadMarkdown(markdown) {
-  if (editor.hidden) source.value = markdown
+  if (editor.hidden) setDoc(markdown)
   else {
-    editor.replaceChildren(...parseMarkdown(markdown))
+    setDoc(markdown)
     normalize()
     commit()
     refresh()
@@ -2614,9 +3120,9 @@ function show(markdown) {
   history.index = -1
   history.typing = false
   ready = false
-  if (editor.hidden) source.value = markdown
+  if (editor.hidden) setDoc(markdown)
   else {
-    editor.replaceChildren(...parseMarkdown(markdown))
+    setDoc(markdown)
     normalize()
     commit()
     refresh()
@@ -2625,6 +3131,10 @@ function show(markdown) {
   }
   ready = true
   note = ""
+  adopted = []
+  compassLog = []
+  aiNotes = []
+  dismissed.clear()
   showCount()
 }
 
@@ -2643,6 +3153,8 @@ async function openDoc(doc) {
   } catch {}
   mine = doc
   show(doc.text)
+  adopted = [...(doc.adopted ?? [])]
+  compassLog = [...(doc.compassLog ?? [])]
   showShared()
   await refreshRecent()
 }
@@ -2720,7 +3232,7 @@ async function openFile(file) {
 }
 
 function download() {
-  const markdown = editor.hidden ? source.value : toMarkdown()
+  const markdown = currentMarkdown()
   const name = $("#doc-title").textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "untitled"
   const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown" }))
   const link = Object.assign(document.createElement("a"), { href: url, download: name + ".md" })
@@ -2756,6 +3268,7 @@ $("#file-menu").addEventListener("action", (event) => {
     else if (action === "share") openShare()
     else if (action === "replay") startReplay()
     else if (action === "agent") setAgentAccess(!agentAccess)
+    else if (action === "editor") setEditorAccess(!editorAccess)
     else if (action === "why") guard(openWhy)
   })
 })
@@ -2940,6 +3453,60 @@ async function openWhy() {
   await openShared("Why I built this", text)
 }
 
+/* ---------- Tooltips ---------- */
+
+/* One floating label serves every element that carries data-tip. It appears after a short hover
+   or on keyboard focus, never on touch, and goes away on any press, scroll or Esc. */
+const tipBox = $("#tip")
+let tipFor = null
+let tipTimer = 0
+
+function hideTip() {
+  clearTimeout(tipTimer)
+  tipFor?.removeAttribute("aria-describedby")
+  tipFor = null
+  tipBox.hidden = true
+}
+
+function showTip(target) {
+  if (!target.isConnected) return
+  tipBox.textContent = target.dataset.tip
+  tipBox.hidden = false
+  target.setAttribute("aria-describedby", "tip")
+  const box = target.getBoundingClientRect()
+  const width = tipBox.offsetWidth
+  const height = tipBox.offsetHeight
+  let left = box.left + (box.width - width) / 2
+  let top = box.bottom + 6
+  if (target.closest("ui-menu-content")) {
+    /* Beside a menu item, so the label never covers the menu. */
+    left = box.left - width - 8 < 8 ? box.right + 8 : box.left - width - 8
+    top = box.top + (box.height - height) / 2
+  } else if (top + height > innerHeight - 8) top = box.top - height - 6
+  tipBox.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + "px"
+  tipBox.style.top = Math.max(8, top) + "px"
+}
+
+document.addEventListener("pointerover", (event) => {
+  const target = event.pointerType === "touch" ? null : event.target.closest?.("[data-tip]")
+  if (target === tipFor) return
+  hideTip()
+  if (!target) return
+  tipFor = target
+  tipTimer = setTimeout(() => showTip(target), 450)
+})
+document.addEventListener("focusin", (event) => {
+  const target = event.target.closest?.("[data-tip]")
+  if (!target || !event.target.matches(":focus-visible")) return
+  hideTip()
+  tipFor = target
+  showTip(target)
+})
+document.addEventListener("focusout", hideTip)
+document.addEventListener("pointerdown", hideTip, true)
+document.addEventListener("keydown", (event) => event.key === "Escape" && hideTip(), true)
+addEventListener("scroll", hideTip, { passive: true })
+
 /* ---------- Draft replay ---------- */
 
 const replayBar = $("#replay")
@@ -3032,6 +3599,16 @@ const API_HELP = `markdownEditor, version 1. Indexes are zero-based positions in
   moveBlock(from, to)
   presence(name, index)          show a labelled marker on a block; presence(null) clears it
   onChange(callback)             page scripts only; returns a function that unsubscribes
+Editor methods. An AI editor may read, and may leave notes, but has no way to change the text:
+  getCompass()                   { intent, audience, point } as the writer set them
+  getStyle()                     the writer's habits: { documents, sentences, sentenceWords, paragraphWords }
+  getNotes()                     the notes showing now
+  note(index, note)              leave one note on a block (one per block; held back while the writer types there)
+      { kind: "question" | "clarify", text, serves }            serves: "intent" | "audience" | "point", and that line must be filled in
+      { kind: "offer", text, serves, replaces, options }        replaces: exact text in the block; options: up to 3 wordings the writer may click
+      { kind: "memory", text, basis, url }                      basis: "own" | "checked" (needs an https url) | "recalled"
+  clearNotes()
+File > Allow an AI editor to connect opens only the editor methods and the read methods to other windows.
 From another window, after the person turns on File > Allow an agent to connect:
   editorWindow.postMessage({ source: "markdown-editor-agent", id: 1, method: "getBlocks", args: [] }, "*")
   replies arrive as { source: "markdown-editor", id, result } or { source: "markdown-editor", id, error }`
@@ -3133,6 +3710,40 @@ const api = Object.freeze({
     placePresence()
     return true
   },
+  getCompass: () => ({ intent: compass.intent, audience: compass.audience, point: compass.point }),
+  getStyle: () => ({ ...style }),
+  getNotes: () => notes.map((each) => ({ index: [...editor.children].indexOf(each.block), kind: each.kind ?? "question", text: each.text, serves: each.serves ?? null, basis: each.basis ?? null })),
+  note(index, note) {
+    prepare()
+    const block = blockAt(index)
+    const short = (value, most) => typeof value === "string" && value.trim() && value.length <= most
+    if (!["question", "clarify", "offer", "memory"].includes(note?.kind)) throw new TypeError('kind must be "question", "clarify", "offer" or "memory"')
+    if (!short(note.text, 280)) throw new TypeError("text must be a string of up to 280 characters")
+    const made = { kind: note.kind, text: note.text.trim(), block, key: "ai:" + note.kind + ":" + note.text }
+    if (note.kind === "memory") {
+      if (!["own", "checked", "recalled"].includes(note.basis)) throw new TypeError('a memory note needs basis: "own", "checked" or "recalled"')
+      if (note.basis === "checked" && !/^https:\/\/\S+$/.test(note.url ?? "")) throw new TypeError("a checked memory needs an https url the writer can open")
+      made.basis = note.basis
+      if (note.basis === "checked") made.url = note.url
+    } else {
+      if (!COMPASS_KEYS.includes(note.serves) || !compass[note.serves]) throw new Error("A note must name the compass line it serves (intent, audience or point), and the writer must have filled that line in.")
+      made.serves = note.serves
+    }
+    if (note.kind === "offer") {
+      if (!short(note.replaces, 600) || !block.textContent.includes(note.replaces)) throw new Error("replaces must be text that is in the block exactly")
+      if (!Array.isArray(note.options) || !note.options.length || note.options.length > 3 || !note.options.every((option) => short(option, 600))) throw new TypeError("options must be 1 to 3 strings")
+      made.replaces = note.replaces
+      made.options = note.options.map((option) => option.replace(/\s+/g, " ").trim())
+    }
+    aiNotes = [...aiNotes.filter((each) => each.block !== block), made]
+    updateLens()
+    return true
+  },
+  clearNotes() {
+    aiNotes = []
+    updateLens()
+    return true
+  },
   onChange(callback) {
     changeListeners.add(callback)
     return () => changeListeners.delete(callback)
@@ -3143,10 +3754,25 @@ window.markdownEditor = api
 /* Other windows can only reach the document while the person has switched this on. It is
    off again after a reload, and it cannot be switched on from a link. */
 let agentAccess = false
+let editorAccess = false
+const EDITOR_METHODS = ["help", "getMarkdown", "getBlocks", "getCompass", "getStyle", "getNotes", "note", "clearNotes", "presence"]
+
+function setEditorAccess(on) {
+  editorAccess = on
+  $("#editor-item").textContent = on ? "Stop AI editor connections" : "Allow an AI editor to connect"
+  showAccess()
+  if (!on) api.clearNotes()
+  say(on ? "An AI editor can now read this document and leave notes. It cannot change your text." : "AI editor access is off.")
+}
+
+function showAccess() {
+  $("#agent-chip").hidden = !agentAccess && !editorAccess
+  $("#agent-chip").textContent = agentAccess ? "Agent access on" : "AI editor: notes only"
+}
 
 function setAgentAccess(on) {
   agentAccess = on
-  $("#agent-chip").hidden = !on
+  showAccess()
   $("#agent-item").textContent = on ? "Stop agent connections" : "Allow an agent to connect"
   if (!on) api.presence(null)
   say(on ? "Agent access is on: other windows can read and change this document until you reload or turn it off." : "Agent access is off.")
@@ -3157,7 +3783,8 @@ addEventListener("message", (event) => {
   if (message?.source !== "markdown-editor-agent" || typeof message.method !== "string") return
   const reply = (body) =>
     event.source?.postMessage({ source: "markdown-editor", id: message.id, ...body }, event.origin === "null" ? "*" : event.origin)
-  if (!agentAccess) return reply({ error: "Agent access is off. The person using the editor can turn it on under File." })
+  if (!agentAccess && !editorAccess) return reply({ error: "Agent access is off. The person using the editor can turn it on under File." })
+  if (!agentAccess && !EDITOR_METHODS.includes(message.method) && Object.hasOwn(api, message.method)) return reply({ error: "This connection can read and leave notes, but it cannot change the text." })
   if (!Object.hasOwn(api, message.method) || ["onChange", "version"].includes(message.method)) return reply({ error: "Unknown method: " + message.method })
   try {
     reply({ result: api[message.method](...(Array.isArray(message.args) ? message.args : [])) })
@@ -3177,9 +3804,17 @@ addEventListener("drop", (event) => {
 
 /* ---------- Starting document ---------- */
 
-const SAMPLE = `# Weekly planning
+const SAMPLE = `---
+intent: Get the team to agree on what ships this week
+audience: The launch team, skimming on Monday morning
+point: Three things ship this week, and the design review is the one at risk
+---
+
+# Weekly planning
 
 A block editor that reads and writes **markdown**. Type \`/\` on an empty line for the block menu, or use the shortcuts you already know. Your draft is saved in this browser.
+
+The strip above is the compass: why this piece exists, who it is for, and its one point. The editor beside it never changes your words. It only asks.
 
 ## This week
 
@@ -3262,6 +3897,7 @@ async function boot() {
     showShared()
   } else show(mine.text)
   await refreshRecent()
+  await refreshStyle()
 }
 
 document.body.classList.add("is-loading")
