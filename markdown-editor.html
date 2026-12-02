@@ -395,6 +395,97 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 }
 #editor.xray .block[data-type="divider"] { height: auto; padding: 21px 0 3px; }
 
+/* Documents: the Recent list in the File menu, and the pill for a document that is not yours yet */
+#file-menu ui-menu-content { max-height: min(var(--available-height, 80vh), 80vh); overflow-y: auto; }
+#recent ui-menu-item { display: flex; align-items: center; gap: 14px; }
+#recent .recent-name { flex: 1; min-width: 0; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#recent [aria-current] .recent-name { font-weight: 600; }
+#recent small { color: var(--ui-muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#shared-pill {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding-left: 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+  white-space: nowrap;
+}
+#shared-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#shared-pill button {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#shared-pill button:hover { background: var(--hover); }
+#shared-pill button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#shared-save { font-weight: 600; }
+#shared-save.is-nudge { background: var(--accent); color: #fff; }
+
+/* Share dialog: the link, and whether it is short enough to send */
+#share {
+  position: fixed;
+  z-index: 11;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow, 0 6px 24px rgb(0 0 0 / 0.18));
+  font-size: 13px;
+  line-height: 1.45;
+}
+#share p { margin: 8px 0; color: var(--ui-muted-foreground); }
+.share-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.share-row { display: flex; gap: 6px; margin-top: 10px; }
+#share-url {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-input);
+  border-radius: var(--ui-radius);
+  background: var(--ui-muted);
+  color: inherit;
+  font: 12px var(--ui-font-mono, ui-monospace, monospace);
+}
+#share-copy {
+  height: 32px;
+  min-width: 68px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+#share-copy:disabled { opacity: 0.45; cursor: default; }
+#share-url:focus-visible, #share-copy:focus-visible, #share-test:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#share-meter { position: relative; height: 6px; margin-top: 12px; border-radius: 3px; background: var(--ui-muted); }
+#share-meter span { display: block; width: 0; height: 100%; border-radius: 3px; background: light-dark(#66800b, #879a39); transition: width 0.2s; }
+#share-meter[data-level="risky"] span { background: light-dark(#ad8301, #d0a215); }
+#share-meter[data-level="no"] span { background: light-dark(#af3029, #d14d41); }
+/* Marks at 1,530 (the most a text message carries) and 2,084 (older Outlook), on a bar that ends at 8,192 */
+#share-meter i { position: absolute; top: -2px; width: 1px; height: 10px; background: var(--ui-muted-foreground); }
+#share-meter i:first-of-type { left: 18.7%; }
+#share-meter i:last-of-type { left: 25.4%; }
+#share-fit { margin: 8px 0; padding: 0; list-style: none; }
+#share-fit li { position: relative; margin: 4px 0; padding-left: 20px; }
+#share-fit li::before { content: "✓"; position: absolute; left: 0; font-weight: 700; color: light-dark(#66800b, #879a39); }
+#share-fit li[data-level="risky"]::before { content: "!"; left: 3px; color: light-dark(#ad8301, #d0a215); }
+#share-fit li[data-level="no"]::before { content: "✕"; color: light-dark(#af3029, #d14d41); }
+.share-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+#share-test { color: inherit; text-underline-offset: 3px; }
+#share-test:not([href]) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { #share-meter span { transition: none; } }
+
 /* Draft replay, toast, agent presence */
 body.is-loading #editor { visibility: hidden; }
 #replay {
@@ -430,6 +521,18 @@ body.is-loading #editor { visibility: hidden; }
   color: var(--ui-background);
   font-size: 13px;
   text-align: center;
+}
+#toast button {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 #agent-chip {
   padding: 2px 8px;
@@ -467,7 +570,10 @@ body.is-loading #editor { visibility: hidden; }
   .page { padding: 32px 18px 0 34px; }
   #handle { left: 6px; }
   .top .count { visibility: hidden; }
-  #shortcuts, #copy { display: none; }
+  #shortcuts, #copy, #share-button { display: none; }
+  /* The shared-document pill gets its own row under the bar */
+  .top { flex-wrap: wrap; height: auto; min-height: 48px; }
+  #shared-pill { order: 10; flex-basis: 100%; justify-content: center; margin-bottom: 6px; }
   #drop { left: 34px; right: 18px; }
   .top .count { display: none; }
   .top .doc-title { flex: 1; }
@@ -481,6 +587,11 @@ body.is-loading #editor { visibility: hidden; }
 <header class="top">
   <span class="doc-title" id="doc-title">Untitled</span>
   <span class="count" id="count"></span>
+  <span id="shared-pill" hidden>
+    <span id="shared-label">Shared document</span>
+    <button type="button" id="shared-save">Save a copy</button>
+    <button type="button" id="shared-close" aria-label="Close this document and go back to your own">×</button>
+  </span>
   <span id="agent-chip" hidden>Agent access on</span>
 
   <ui-segmented-control id="view" aria-label="View" default-value="write">
@@ -517,6 +628,7 @@ body.is-loading #editor { visibility: hidden; }
   </ui-popover>
 
   <button type="button" class="ghost" id="copy">Copy markdown</button>
+  <button type="button" class="ghost" id="share-button" aria-haspopup="dialog" aria-expanded="false">Share</button>
 
   <ui-menu id="file-menu">
     <ui-menu-trigger><button type="button" class="ghost">File</button></ui-menu-trigger>
@@ -525,11 +637,15 @@ body.is-loading #editor { visibility: hidden; }
       <ui-menu-item value="open">Open a markdown file…</ui-menu-item>
       <ui-menu-item value="download">Download as .md</ui-menu-item>
       <ui-menu-item value="copy">Copy markdown</ui-menu-item>
-      <ui-menu-item value="share">Copy a link to this document</ui-menu-item>
+      <ui-menu-item value="share">Share a link…</ui-menu-item>
+      <ui-menu-separator id="recent-sep" hidden></ui-menu-separator>
+      <ui-menu-group id="recent" hidden>
+        <ui-menu-group-label>Recent</ui-menu-group-label>
+      </ui-menu-group>
       <ui-menu-separator></ui-menu-separator>
       <ui-menu-item value="replay">Replay this draft</ui-menu-item>
-      <ui-menu-item value="previous">Bring back the previous document</ui-menu-item>
       <ui-menu-item value="sample">Open the sample</ui-menu-item>
+      <ui-menu-item value="delete" destructive>Delete this document</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
       <ui-menu-item value="agent" id="agent-item">Allow an agent to connect</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
@@ -603,7 +719,24 @@ body.is-loading #editor { visibility: hidden; }
   <button type="button" class="ghost" id="replay-keep">Restore</button>
   <button type="button" class="ghost" id="replay-done">Done</button>
 </div>
-<div id="toast" role="status" aria-live="polite" hidden></div>
+<div id="share" role="dialog" aria-label="Share a link" hidden>
+  <div class="share-head"><strong>Share a link</strong><button type="button" class="ghost" id="share-close" aria-label="Close">×</button></div>
+  <p>The whole document is compressed in this browser and stored inside the link. Nothing is uploaded. Anyone who has the link can read it.</p>
+  <div class="share-row">
+    <input id="share-url" readonly aria-label="Share link" />
+    <button type="button" id="share-copy">Copy</button>
+  </div>
+  <div id="share-meter" aria-hidden="true"><span></span><i></i><i></i></div>
+  <p id="share-meta" role="status"></p>
+  <ul id="share-fit"><li id="share-sms"></li><li id="share-email"></li></ul>
+  <p id="share-images" hidden>Images are linked by address, not embedded, so they only show up if they are online.</p>
+  <p id="share-local" hidden>This link points at this computer, so it only opens here.</p>
+  <div class="share-actions">
+    <a id="share-test" target="_blank" rel="noopener">Test in a new tab</a>
+    <button type="button" class="ghost" id="share-download">Download .md instead</button>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden><span></span><button type="button" hidden></button></div>
 
 <script type="module">
 const $ = (selector) => document.querySelector(selector)
@@ -2302,20 +2435,126 @@ $("#copy").addEventListener("click", async (event) => {
 
 /* ---------- Saving, files ---------- */
 
-const STORE = "markdown-editor:doc"
+/* Documents are kept the way Cue keeps decks: a library in IndexedDB, autosaved as you type and
+   listed under File > Recent. A new document never overwrites another one.
+     IndexedDB "markdown-editor" v1, store "docs": { id, name, text, createdAt, savedAt }
+     localStorage "markdown-editor:current": id of the document that was open last
+     sessionStorage "markdown-editor:shared": a document opened from a link, this tab only
+   Only ever add optional fields to a doc record, so an older copy of this page can still read it. */
+const CURRENT = "markdown-editor:current"
+const SHARED = "markdown-editor:shared"
+const LEGACY = ["markdown-editor:previous", "markdown-editor:doc"]
 let ready = false
 let saveTimer = 0
+let saving = Promise.resolve()
+let mine = null /* your own document; it joins the library at its first save */
+let shared = null /* { label, original } while a link, essay or note is open; never saved by itself */
+
+let dbPromise = null
+function db() {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open("markdown-editor", 1)
+    request.onupgradeneeded = () => request.result.createObjectStore("docs", { keyPath: "id" })
+    request.onsuccess = () => {
+      request.result.onversionchange = () => {
+        request.result.close()
+        dbPromise = null
+      }
+      resolve(request.result)
+    }
+    request.onerror = request.onblocked = () => {
+      dbPromise = null
+      reject(request.error ?? new Error("storage is blocked"))
+    }
+  })
+  return dbPromise
+}
+
+function idb(mode, run) {
+  return db().then(
+    (database) =>
+      new Promise((resolve, reject) => {
+        const tx = database.transaction("docs", mode)
+        const request = run(tx.objectStore("docs"))
+        tx.oncomplete = () => resolve(request.result)
+        tx.onerror = tx.onabort = () => reject(tx.error)
+      })
+  )
+}
+
+const listDocs = () => idb("readonly", (store) => store.getAll()).then((all) => all.sort((a, b) => b.savedAt - a.savedAt), () => [])
+const getDoc = (id) => idb("readonly", (store) => store.get(id)).catch(() => undefined)
+const putDoc = (doc) => idb("readwrite", (store) => store.put(doc)).then(() => true, () => false)
+const deleteDoc = (id) => idb("readwrite", (store) => store.delete(id)).catch(() => {})
+const newId = () => crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
+const blankDoc = (text = "") => ({ id: newId(), name: docName(text), text, createdAt: Date.now(), savedAt: 0 })
+
+/* A document is named after its first heading, or failing that its first line. */
+function docName(text) {
+  const line = text.match(/^#{1,6}\s+(.+?)\s*#*\s*$/m)?.[1] ?? text.split("\n").find((each) => each.trim()) ?? ""
+  return line.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~>#|\\]/g, "").trim().slice(0, 80) || "Untitled"
+}
+
+function ago(time) {
+  const minutes = Math.floor((Date.now() - time) / 60000)
+  const date = new Date(time)
+  if (minutes < 1) return "Just now"
+  if (minutes < 60) return minutes + " min ago"
+  if (date.toDateString() === new Date().toDateString()) return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+  if (date.toDateString() === new Date(Date.now() - 86400000).toDateString()) return "Yesterday"
+  return date.toLocaleDateString([], { month: "short", day: "numeric" })
+}
+
+async function refreshRecent() {
+  const docs = await listDocs()
+  const group = $("#recent")
+  group.querySelectorAll("ui-menu-item").forEach((item) => item.remove())
+  group.hidden = $("#recent-sep").hidden = !docs.length
+  for (const doc of docs.slice(0, 50)) {
+    const item = document.createElement("ui-menu-item")
+    item.setAttribute("value", "doc:" + doc.id)
+    if (!shared && doc.id === mine?.id) item.setAttribute("aria-current", "true")
+    const name = document.createElement("span")
+    name.className = "recent-name"
+    name.textContent = doc.name
+    const time = document.createElement("small")
+    time.textContent = ago(doc.savedAt)
+    item.append(name, time)
+    group.append(item)
+  }
+}
 
 function save() {
   clearTimeout(saveTimer)
   saveTimer = 0
-  try {
-    localStorage.setItem(STORE, editor.hidden ? source.value : toMarkdown())
-    note = "Saved"
-  } catch {
-    note = "Not saved"
+  const text = currentMarkdown()
+  if (shared) {
+    try {
+      sessionStorage.setItem(SHARED, JSON.stringify({ ...shared, text }))
+    } catch {}
+    showShared()
+    return saving
   }
-  showCount()
+  const doc = mine
+  Object.assign(doc, { text, name: docName(text), savedAt: Date.now() })
+  saving = saving
+    .then(() => putDoc({ ...doc }))
+    .then((ok) => {
+      if (ok) {
+        try {
+          localStorage.setItem(CURRENT, doc.id)
+        } catch {}
+      }
+      if (doc === mine && !shared) note = ok ? "Saved" : "Not saved"
+      showCount()
+      return refreshRecent()
+    })
+  return saving
+}
+
+async function flush() {
+  if (saveTimer) save()
+  await saving
 }
 
 const changeListeners = new Set()
@@ -2336,29 +2575,27 @@ addEventListener("pagehide", () => saveTimer && save())
 document.addEventListener("visibilitychange", () => document.hidden && saveTimer && save())
 
 /* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. */
-const BACKUP = "markdown-editor:previous"
 const currentMarkdown = () => (editor.hidden ? source.value : toMarkdown())
 
 let toastTimer = 0
-function say(message) {
+/* action: { label, run } adds one button, as in "Deleted. Undo". */
+function say(message, action) {
   const toast = $("#toast")
-  toast.textContent = message
+  const button = toast.lastElementChild
+  toast.firstElementChild.textContent = message
+  button.hidden = !action
+  button.textContent = action?.label ?? ""
+  button.onclick = () => {
+    toast.hidden = true
+    action?.run()
+  }
   toast.hidden = false
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (toast.hidden = true), 4500)
+  toastTimer = setTimeout(() => (toast.hidden = true), action ? 8000 : 4500)
 }
 
-/* Replacing the document is one history step, so Ctrl/⌘ Z brings the old one back. The old
-   one is also kept in storage, because undo does not survive a reload. Returns true if kept. */
+/* Replaces the text of the open document. One history step, so Ctrl/⌘ Z brings the old text back. */
 function loadMarkdown(markdown) {
-  const previous = currentMarkdown()
-  let kept = false
-  if (previous.trim() && previous.trim() !== markdown.trim() && previous !== sampleText) {
-    try {
-      localStorage.setItem(BACKUP, previous)
-      kept = true
-    } catch {}
-  }
   if (editor.hidden) source.value = markdown
   else {
     editor.replaceChildren(...parseMarkdown(markdown))
@@ -2369,25 +2606,117 @@ function loadMarkdown(markdown) {
     scrollTo(0, 0)
   }
   save()
-  return kept
 }
 
-function restorePrevious() {
-  let previous = null
-  try {
-    previous = localStorage.getItem(BACKUP)
-  } catch {}
-  if (previous === null) return say("There is no previous document to bring back.")
-  loadMarkdown(previous)
+/* Puts a different document on screen: fresh undo history, and nothing is saved until it is edited. */
+function show(markdown) {
+  history.stack.length = 0
+  history.index = -1
+  history.typing = false
+  ready = false
+  if (editor.hidden) source.value = markdown
+  else {
+    editor.replaceChildren(...parseMarkdown(markdown))
+    normalize()
+    commit()
+    refresh()
+    setCaret(editor.firstElementChild, 0)
+    scrollTo(0, 0)
+  }
+  ready = true
+  note = ""
+  showCount()
 }
+
+async function leave() {
+  if (replaying) endReplay(false)
+  await flush()
+}
+
+/* Open one of your own documents: from the library, or a new one that is not in it yet. */
+async function openDoc(doc) {
+  await leave()
+  shared = null
+  try {
+    sessionStorage.removeItem(SHARED)
+    if (doc.savedAt) localStorage.setItem(CURRENT, doc.id)
+  } catch {}
+  mine = doc
+  show(doc.text)
+  showShared()
+  await refreshRecent()
+}
+
+/* A document from a link, an essay or a note opens beside your own: it stays in this tab and is
+   never written to the library unless you choose "Save a copy". */
+async function openShared(label, markdown) {
+  await leave()
+  shared = { label, original: "" }
+  show(markdown)
+  shared.original = currentMarkdown()
+  try {
+    sessionStorage.setItem(SHARED, JSON.stringify({ ...shared, text: shared.original }))
+  } catch {}
+  showShared()
+  await refreshRecent()
+}
+
+const sharedEdited = () => !!shared && currentMarkdown().trim() !== shared.original.trim()
+
+function showShared() {
+  $("#shared-pill").hidden = !shared
+  $("#shared-label").textContent = shared?.label ?? ""
+  $("#shared-save").classList.toggle("is-nudge", sharedEdited())
+}
+
+/* Leaving a shared document with edits would lose them, so ask first. */
+function guard(run) {
+  if (sharedEdited()) say("Your edits to this shared document are not saved.", { label: "Leave anyway", run })
+  else run()
+}
+
+async function keepCopy() {
+  if (!shared) return
+  mine = blankDoc(currentMarkdown())
+  shared = null
+  try {
+    sessionStorage.removeItem(SHARED)
+  } catch {}
+  showShared()
+  await save()
+  say(`Saved “${mine.name}” to your documents.`)
+}
+
+async function deleteCurrent() {
+  if (shared) return guard(() => openDoc(mine))
+  await leave()
+  const doc = mine
+  if (doc.savedAt) await deleteDoc(doc.id)
+  await openDoc((await listDocs())[0] ?? blankDoc())
+  if (!doc.savedAt) return
+  say(`Deleted “${doc.name}”.`, {
+    label: "Undo",
+    run: async () => {
+      await putDoc(doc)
+      openDoc(doc)
+    },
+  })
+}
+
+$("#shared-save").addEventListener("click", keepCopy)
+$("#shared-close").addEventListener("click", () => guard(() => openDoc(mine)))
+addEventListener("beforeunload", (event) => {
+  if (sharedEdited()) event.preventDefault()
+})
 
 async function openFile(file) {
   if (!file) return
-  if (file.size > 2_000_000) {
-    note = "That file is too large to open"
-    return showCount()
-  }
-  loadMarkdown((await file.text()).replace(/^\uFEFF/, ""))
+  if (file.size > 2_000_000) return say("That file is too large to open.")
+  const text = (await file.text()).replace(/^﻿/, "")
+  guard(async () => {
+    await openDoc(blankDoc(text))
+    save()
+  })
 }
 
 function download() {
@@ -2405,19 +2734,29 @@ filePicker.addEventListener("change", () => {
   filePicker.value = ""
 })
 
+/* Keeps the times under Recent honest, but never rebuilds the list while the menu is open. */
+let fileMenuOpen = false
+$("#file-menu").addEventListener("openchange", (event) => {
+  fileMenuOpen = event.detail.value
+  if (!fileMenuOpen) refreshRecent()
+})
+setInterval(() => fileMenuOpen || document.hidden || refreshRecent(), 60000)
 $("#file-menu").addEventListener("action", (event) => {
   const action = String(event.detail.value)
   if (action === "open") return filePicker.click()
   if (action === "copy") return $("#copy").click()
-  if (action === "share") return shareLink()
-  setTimeout(() => {
-    if (action === "new") loadMarkdown("")
-    else if (action === "sample") loadMarkdown(SAMPLE)
+  setTimeout(async () => {
+    if (action.startsWith("doc:")) {
+      const doc = await getDoc(action.slice(4))
+      if (doc && (shared || doc.id !== mine.id)) guard(() => openDoc(doc))
+    } else if (action === "new") guard(() => openDoc(blankDoc()))
+    else if (action === "sample") guard(() => openDoc(blankDoc(SAMPLE)))
+    else if (action === "delete") deleteCurrent()
     else if (action === "download") download()
+    else if (action === "share") openShare()
     else if (action === "replay") startReplay()
-    else if (action === "previous") restorePrevious()
     else if (action === "agent") setAgentAccess(!agentAccess)
-    else if (action === "why") openWhy()
+    else if (action === "why") guard(openWhy)
   })
 })
 
@@ -2461,24 +2800,115 @@ async function unpack(packed) {
   return new TextDecoder().decode(bytes)
 }
 
-async function shareLink() {
-  const making = pack(currentMarkdown()).then((packed) => location.origin + location.pathname + "#d=" + packed)
-  try {
-    /* A promise inside ClipboardItem keeps the copy tied to the click in browsers that insist on it. */
-    await navigator.clipboard.write([
-      new ClipboardItem({ "text/plain": making.then((url) => new Blob([url], { type: "text/plain" })) }),
-    ])
-  } catch {
-    try {
-      await navigator.clipboard.writeText(await making)
-    } catch {
-      window.history.replaceState(null, "", await making)
-      return say("Could not copy, so the link is in the address bar.")
-    }
+/* How long a link can be and still arrive whole.
+   Text message: an SMS travels in parts of 153 characters. Six parts (918) is the usual safe
+   ceiling, and about ten parts (1,530) is the most networks carry.
+   Email: older Outlook for Windows cuts a link at 2,084 characters and current builds at 8,192.
+   Every character a link uses is in the plain SMS alphabet, so one character costs one. */
+const FIT = { smsSafe: 918, smsMost: 1530, mailSafe: 2000, mailMost: 8192 }
+
+function linkFit(length) {
+  const sms = length <= FIT.smsSafe ? "ok" : length <= FIT.smsMost ? "risky" : "no"
+  const email = length <= FIT.mailSafe ? "ok" : length <= FIT.mailMost ? "risky" : "no"
+  return {
+    sms,
+    email,
+    overall: email === "no" ? "no" : sms === "ok" ? "ok" : "risky",
+    smsText: {
+      ok: "Text message: fits. Anything you type around the link counts toward the same limit.",
+      risky: "Text message: likely to arrive, but it needs 7 to 10 SMS parts and some carriers stop sooner. Test it first.",
+      no: "Text message: too long for SMS. Chat apps that send over the internet usually take longer links.",
+    }[sms],
+    emailText: {
+      ok: "Email: short enough for every mail app.",
+      risky: "Email: fine in current mail apps. Older Outlook for Windows cuts links off at 2,084 characters.",
+      no: "Email: too long. Send the .md file instead.",
+    }[email],
   }
-  const length = (await making).length
-  say(length > 6000 ? `Link copied. At ${length.toLocaleString()} characters, some apps may cut it short.` : "Link copied. The whole document is inside it.")
 }
+
+const shareBox = $("#share")
+const shareButton = $("#share-button")
+const kilobytes = (bytes) => (bytes < 1024 ? bytes + " B" : (bytes / 1024).toFixed(1) + " KB")
+let shareUrl = ""
+let shareRun = 0
+
+async function makeLink() {
+  const run = ++shareRun
+  const markdown = currentMarkdown()
+  const raw = new TextEncoder().encode(markdown).length
+  const packed = raw > LINK_LIMIT ? "" : await pack(markdown)
+  if (run !== shareRun || shareBox.hidden) return
+  const url = location.origin + location.pathname + "#d=" + packed
+  const fit = linkFit(url.length)
+  shareUrl = packed && url.length <= 2_000_000 ? url : ""
+  $("#share-url").value = shareUrl || "Too long for a link"
+  $("#share-copy").disabled = !shareUrl
+  $("#share-copy").textContent = "Copy"
+  if (shareUrl) $("#share-test").href = shareUrl
+  else $("#share-test").removeAttribute("href")
+  $("#share-meta").textContent = shareUrl
+    ? `${url.length.toLocaleString()} characters. ${kilobytes(raw)} of markdown, compressed to ${kilobytes(Math.round(((packed.length - 2) * 3) / 4))}.`
+    : "This document is too large to fit in a link. Download the .md file and send that instead."
+  $("#share-fit").hidden = !shareUrl
+  $("#share-sms").textContent = fit.smsText
+  $("#share-sms").dataset.level = fit.sms
+  $("#share-email").textContent = fit.emailText
+  $("#share-email").dataset.level = fit.email
+  $("#share-meter").dataset.level = shareUrl ? fit.overall : "no"
+  $("#share-meter span").style.width = Math.min(100, (url.length / FIT.mailMost) * 100) + "%"
+  $("#share-images").hidden = !/!\[[^\]]*\]\(/.test(markdown)
+  $("#share-local").hidden = !(/^(localhost|127\.|\[::1\])/.test(location.hostname) || location.protocol === "file:")
+}
+
+function placeShare() {
+  if (shareBox.hidden) return
+  const width = Math.min(430, innerWidth - 24)
+  const anchor = shareButton.getBoundingClientRect()
+  shareBox.style.width = width + "px"
+  shareBox.style.top = (anchor.width ? anchor.bottom + 8 : 56) + "px"
+  shareBox.style.left = (anchor.width ? Math.max(12, Math.min(innerWidth - width - 12, anchor.right - width)) : (innerWidth - width) / 2) + "px"
+}
+
+function openShare() {
+  shareBox.hidden = false
+  shareButton.setAttribute("aria-expanded", "true")
+  placeShare()
+  $("#share-url").value = "Creating link…"
+  $("#share-copy").disabled = true
+  makeLink()
+  $("#share-url").focus()
+}
+
+function closeShare() {
+  shareBox.hidden = true
+  shareButton.setAttribute("aria-expanded", "false")
+}
+
+shareButton.addEventListener("click", () => (shareBox.hidden ? openShare() : closeShare()))
+$("#share-close").addEventListener("click", closeShare)
+$("#share-download").addEventListener("click", download)
+$("#share-url").addEventListener("focus", (event) => event.target.select())
+$("#share-copy").addEventListener("click", async () => {
+  if (!shareUrl) return
+  try {
+    await navigator.clipboard.writeText(shareUrl)
+  } catch {
+    $("#share-url").select()
+    document.execCommand("copy")
+  }
+  $("#share-copy").textContent = "Copied"
+  setTimeout(() => ($("#share-copy").textContent = "Copy"), 1600)
+})
+/* The gauge follows the document while the dialog is open. */
+changeListeners.add(() => shareBox.hidden || makeLink())
+addEventListener("resize", placeShare)
+addEventListener("mousedown", (event) => {
+  if (!shareBox.hidden && !shareBox.contains(event.target) && !shareButton.contains(event.target)) closeShare()
+})
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !shareBox.hidden) closeShare()
+})
 
 /* ---------- The site edits itself: open one of the site's own essays ---------- */
 
@@ -2494,19 +2924,7 @@ async function articleMarkdown(path) {
   return toMarkdown(htmlToBlocks(article.innerHTML) ?? [makeBlock("p", escapeHtml(article.textContent.trim()))])
 }
 
-async function openExternal() {
-  const open = new URLSearchParams(location.search).get("open")
-  let markdown
-  try {
-    markdown = location.hash.startsWith("#d=") ? await unpack(location.hash.slice(3)) : await articleMarkdown(open)
-  } catch {
-    return say("That link could not be opened.")
-  } finally {
-    window.history.replaceState(null, "", location.pathname)
-  }
-  const kept = loadMarkdown(markdown)
-  say((open ? "Opened from " + open.replace(/^.*\//, "") : "Opened from a shared link") + (kept ? ". Your own document is under File." : "."))
-}
+
 
 const WHY_STUB = `# Why I built this
 
@@ -2519,7 +2937,7 @@ async function openWhy() {
     const response = await fetch("markdown-editor-why.txt", { cache: "no-cache" })
     if (response.ok) text = await response.text()
   } catch {}
-  loadMarkdown(text)
+  await openShared("Why I built this", text)
 }
 
 /* ---------- Draft replay ---------- */
@@ -2606,7 +3024,7 @@ addEventListener("keydown", (event) => {
 
 const API_HELP = `markdownEditor, version 1. Indexes are zero-based positions in getBlocks().
   getMarkdown()                  the whole document as markdown
-  setMarkdown(markdown)          replace the document (the old one is kept under File)
+  setMarkdown(markdown)          replace the text of the open document (one undo step)
   getBlocks()                    [{ index, type, text, markdown, indent, checked }]
   insertBlocks(index, markdown)  parse markdown and insert it before index; returns how many blocks
   replaceBlock(index, markdown)  swap one block for the parsed markdown
@@ -2791,23 +3209,68 @@ npm run build
 
 `
 
-let stored = null
-try {
-  stored = localStorage.getItem(STORE)
-} catch {}
-const external = location.hash.startsWith("#d=") || new URLSearchParams(location.search).has("open")
-if (external) document.body.classList.add("is-loading")
-editor.append(...parseMarkdown(SAMPLE))
-normalize()
-const sampleText = toMarkdown()
-if (stored !== null) {
-  editor.replaceChildren(...parseMarkdown(stored))
-  normalize()
+/* Drafts from before the library existed (one document in localStorage, plus the one it replaced)
+   become library documents. The old keys are only removed once the library has them. */
+async function migrate() {
+  for (const [index, key] of LEGACY.entries()) {
+    let text = null
+    try {
+      text = localStorage.getItem(key)
+    } catch {}
+    if (text === null) continue
+    if (text.trim()) {
+      const at = Date.now() - (LEGACY.length - index) * 1000
+      const doc = { ...blankDoc(text), createdAt: at, savedAt: at }
+      if (!(await putDoc(doc))) return
+      if (key === LEGACY.at(-1)) localStorage.setItem(CURRENT, doc.id)
+    }
+    localStorage.removeItem(key)
+  }
 }
-commit()
-refresh()
-ready = true
-if (external) openExternal().finally(() => document.body.classList.remove("is-loading"))
+
+/* Your document at start: the last one open, else the most recent, else the sample. */
+async function startDoc() {
+  let id = null
+  try {
+    id = localStorage.getItem(CURRENT)
+  } catch {}
+  return (id && (await getDoc(id))) || (await listDocs())[0] || blankDoc(SAMPLE)
+}
+
+async function boot() {
+  await migrate().catch(() => {})
+  mine = await startDoc()
+  const open = new URLSearchParams(location.search).get("open")
+  const linked = location.hash.startsWith("#d=")
+  let session = null
+  try {
+    session = JSON.parse(sessionStorage.getItem(SHARED))
+  } catch {}
+  if (linked || open) {
+    try {
+      const markdown = linked ? await unpack(location.hash.slice(3)) : await articleMarkdown(open)
+      await openShared(linked ? "Shared document" : "From " + open.replace(/^.*\//, ""), markdown)
+    } catch {
+      show(mine.text)
+      say(linked ? "That link could not be opened. It may have been cut short when it was sent." : "That link could not be opened.")
+    }
+    window.history.replaceState(null, "", location.pathname)
+  } else if (typeof session?.text === "string" && typeof session.label === "string") {
+    /* A reload while a shared document was open: bring it back, edits included. */
+    shared = { label: session.label, original: typeof session.original === "string" ? session.original : session.text }
+    show(session.text)
+    showShared()
+  } else show(mine.text)
+  await refreshRecent()
+}
+
+document.body.classList.add("is-loading")
+boot()
+  .catch(() => {
+    mine ??= blankDoc(SAMPLE)
+    show(mine.text)
+  })
+  .finally(() => document.body.classList.remove("is-loading"))
 </script>
 </body>
 </html>
