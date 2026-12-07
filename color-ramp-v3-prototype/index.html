@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Color Ramp v3: consequence diffs (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* Prototype of v3 idea 3. Flexoki chrome and IBM Plex, like Color Ramp v2 and the undertone prototype. */
+:root {
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --bg: #FFFCF0; --bg-2: #F2F0E5; --ui: #E6E4D9; --ui-2: #DAD8CE; --ui-3: #CECDC3;
+  --tx-3: #B7B5AC; --tx-2: #6F6E69; --tx: #100F0F; --ac: #24837B; --bad: #AF3029; --r: .5rem;
+}
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark;
+  --bg: #100F0F; --bg-2: #1C1B1A; --ui: #282726; --ui-2: #343331; --ui-3: #403E3C; --tx-3: #575653; --tx-2: #878580; --tx: #CECDC3; --ac: #3AA99F; --bad: #D14D41; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--tx); font-family: var(--sans); font-weight: 300; font-size: .95rem; line-height: 1.5; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+main { max-width: 84rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+h1 { font-size: 1.7rem; font-weight: 400; letter-spacing: -.02em; margin: .25rem 0 0; }
+.lede, .sub { color: var(--tx-2); max-width: 52rem; }
+.lede { margin: .4rem 0 1rem; }
+.sub { font-size: .85rem; margin: .35rem 0 0; }
+.pill { font-size: .75rem; padding: .05rem .45rem; border-radius: 999px; border: 1px solid var(--ui-2); color: var(--tx-2); vertical-align: middle; }
+.top { position: sticky; top: 0; z-index: 3; background: var(--bg); border-top: 1px solid var(--ui); border-bottom: 1px solid var(--ui); }
+.ctl { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; padding: .75rem 0 .5rem; }
+.ctl label { display: flex; gap: .5rem; align-items: center; font-size: .85rem; color: var(--tx-2); }
+.ctl input[type=text] { width: 7.5rem; font-family: var(--mono); padding: .3rem .45rem; border: 1px solid var(--ui-2); border-radius: var(--r); background: var(--bg); }
+.ctl input[type=color] { width: 2rem; height: 2rem; border: 1px solid var(--ui-2); border-radius: var(--r); padding: 0; background: none; }
+.ctl select { padding: .3rem .45rem; border: 1px solid var(--ui-2); border-radius: var(--r); background: var(--bg); }
+.seg { display: inline-flex; border: 1px solid var(--ui-2); border-radius: var(--r); overflow: hidden; }
+.seg button { border: 0; background: none; padding: .3rem .7rem; font-size: .85rem; color: var(--tx-2); }
+.seg button[aria-pressed=true] { background: var(--tx); color: var(--bg); }
+#msg { color: var(--bad); font-size: .85rem; }
+/* The consequence line: what the last settled change did to the grades. */
+.news { display: flex; gap: .75rem; align-items: center; min-height: 2.6rem; padding: .35rem 0 .6rem; }
+.news p { margin: 0; font-size: .92rem; flex: 1; }
+.news p.quiet { color: var(--tx-2); }
+.news p b { font-weight: 500; }
+.tool { border: 1px solid var(--ui-2); background: var(--bg); color: var(--tx-2); border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; white-space: nowrap; }
+.tool:hover:not(:disabled) { color: var(--tx); border-color: var(--ui-3); }
+.tool:disabled { opacity: .45; cursor: default; }
+/* The stage is painted with the background being graded, so what you see is what the badges measure. */
+.stage { margin-top: 1rem; border-radius: .7rem; padding: 1rem; transition: background-color .3s; }
+.stage .rowlab { color: inherit; }
+.rampsec + .rampsec { margin-top: 1.1rem; }
+.rowlab { font-size: .78rem; margin: 0 0 .3rem; display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; opacity: .85; }
+.rowlab b { font-weight: 500; font-size: .85rem; }
+.copy { border: 1px solid currentColor; background: transparent; color: inherit; opacity: .8; border-radius: 999px; padding: .05rem .55rem; font-size: .72rem; }
+.copy:hover { opacity: 1; }
+.ramp { display: grid; gap: 2px; border-radius: var(--r); overflow: hidden; }
+.sw { position: relative; min-height: 6.2rem; padding: .35rem .4rem; font-size: .68rem; line-height: 1.25; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; font-family: var(--mono); border: 0; text-align: left; cursor: copy; transition: background-color .35s ease, color .35s ease; }
+.sw:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+.sw .hd { display: flex; gap: .3rem; align-items: baseline; font-family: var(--sans); }
+.sw .st { font-weight: 500; font-size: .75rem; }
+.sw .you { font-size: .62rem; opacity: .85; }
+.sw .you:empty { display: none; }
+.sw .ft { opacity: .9; }
+/* Always-on badge, borrowed from Supa Palette. Dashed = within rounding distance of a threshold. */
+.badge { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0; }
+.badge .g { font-family: var(--sans); font-weight: 500; font-size: .72rem; padding: 0 .4rem; border: 1px solid currentColor; border-radius: 999px; line-height: 1.35; }
+.badge.none .g { opacity: .55; }
+.badge.edge .g { border-style: dashed; }
+.badge.held .g { font-style: italic; opacity: .75; }
+.badge .was { font-size: .6rem; opacity: .9; margin-top: .15rem; font-family: var(--sans); }
+.badge .was:empty { display: none; }
+.badge.chg .g { box-shadow: 0 0 0 2px var(--ring-in), 0 0 0 4px currentColor; animation: pop .6s ease-out; }
+@keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.28); } 100% { transform: scale(1); } }
+/* While dragging, swatches follow the pointer instead of easing; badges update but do not animate. */
+.dragging .sw, .dragging .stage { transition: none; }
+.dragging .badge.chg .g { box-shadow: none; }
+.dragging .badge .was { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .sw, .stage { transition: none; } .badge.chg .g { animation: none; } }
+.legend { font-size: .8rem; color: var(--tx-2); margin: .75rem 0 0; max-width: 60rem; }
+.legend .k { display: inline-block; font-weight: 500; font-size: .7rem; padding: 0 .35rem; border: 1px solid var(--tx-2); border-radius: 999px; margin: 0 .15rem; }
+.legend .k.d { border-style: dashed; }
+.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: .45rem .9rem; border-radius: 999px; font-size: .85rem; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.toast.on { opacity: 1; }
+footer { color: var(--tx-2); font-size: .8rem; padding-top: 2rem; }
+/* Narrow screens: each ramp becomes a vertical list, one swatch per row; the controls stop being sticky. */
+@media (max-width: 720px) {
+  .top { position: static; }
+  .ramp { grid-template-columns: 1fr !important; }
+  .sw { min-height: 2.6rem; flex-direction: row; align-items: center; gap: .6rem; }
+  .sw .hd { width: 5.5rem; }
+  .badge { flex-direction: row; gap: .35rem; align-items: center; width: 7.5rem; }
+  .badge .was { margin-top: 0; }
+  .sw .ft { margin-left: auto; text-align: right; white-space: nowrap; }
+  .sw .ft br { display: none; }
+  .sw .ft .hx::before { content: " \00B7  "; }
+}
+</style>
+</head>
+<body>
+<main id="root">
+  <h1>Color Ramp v3: consequence diffs <span class="pill">prototype</span></h1>
+  <p class="lede">Every swatch carries its contrast grade on the background below. When you change your color, palette or rule, the swatches ease to their new values, and any grade that changed is outlined and named in one line, with undo. Built on the Palette DNA engine; nothing in the engine, palettes or v2 is changed.</p>
+  <div class="top">
+    <div class="ctl">
+      <label>Your color <input id="c1" type="text" value="#9D58BA" spellcheck="false" autocomplete="off" aria-describedby="c1hint" /><input id="c1p" type="color" value="#9D58BA" aria-label="Pick your color" /></label>
+      <label>Match the style of <select id="pal"></select></label>
+      <span class="seg" role="group" aria-label="How to treat your color"><button type="button" data-mode="through">Keep it exact</button><button type="button" data-mode="fit">Blend with the palette</button></span>
+      <span class="seg" role="group" aria-label="Background"><button type="button" data-bg="light">Light</button><button type="button" data-bg="dark">Dark</button></span>
+      <label>Rule <select id="rule"><option value="both">WCAG 2 plus APCA</option><option value="wcag">WCAG 2 only</option></select></label>
+      <span id="msg" role="alert"></span>
+    </div>
+    <div class="news">
+      <p id="line" class="quiet">Change your color and the grades that move will be named here.</p>
+      <button type="button" class="tool" id="undo" disabled title="Undo the last change (Ctrl or Cmd + Z)">Undo</button>
+    </div>
+  </div>
+  <p id="c1hint" class="sub">In the color field, the up and down arrow keys nudge lightness a little (hold Shift for more).</p>
+  <div class="stage" id="stage"></div>
+  <p class="legend" id="legend"></p>
+  <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <footer>Prototype for review. Grade and diff logic: diffs.js. Engine: assets/palette-dna/engine.js. Palettes belong to their authors.</footer>
+</main>
+<script src="../assets/palette-dna/palettes.js?v=2026-11-20"></script>
+<script src="../assets/palette-dna/engine.js?v=2026-11-20"></script>
+<script src="diffs.js?v=2026-12-07"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); }, E = Engine, R = RampDiffs;
+  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', rule: 'both' };
+  try { var q = new URLSearchParams(location.search); Object.keys(S).forEach(function (k) { if (q.get(k)) S[k] = q.get(k); }); } catch (e) {}
+  if (!PALETTES.some(function (p) { return p.id === S.pal; })) S.pal = 'tailwind4';
+
+  var SETTLE_PICK = 350, SETTLE_TYPE = 900; // ms of quiet before a change counts as settled
+  var cur = null;        // last good model
+  var baseline = null;   // grades at the last settled state: { key: { g, r, lc, step, ramp } }
+  var baseAnchor = null; // { pal, step } of your color at the last settled state
+  var baseBg = null;
+  var baseCells = null, basePal = ''; // your ramp at the last settled state, for palette switches     // background of the baseline; a background switch resets it instead of diffing
+  var hist = [];         // settled states, for undo
+  var settleT = 0;
+  var bad = false;       // the color field holds something the engine cannot read
+
+  function pal() { return PALETTES.filter(function (p) { return p.id === S.pal; })[0]; }
+  function hx(l) { return E.hex(l[0], l[1], l[2]); }
+  function Y(l) { return E.Y(l[0], l[1], l[2]); }
+  function ratio(a, b) { return E.cr(Y(a), Y(b)); }
+  function lcOf(fg, bg) { return E.apca(E.apcaY(fg[0], fg[1], fg[2]), E.apcaY(bg[0], bg[1], bg[2])); }
+  function ink(l) { return ratio(l, [1, 0, 0]) > ratio(l, [0, 0, 0]) ? '#FFFFFF' : '#000000'; }
+  function cap(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9-]+/g, '-'); }
+
+  // ---------- model: the same build path as v2 (seedMap -> genAnchors), plus the palette's default neutral ----------
+  function compute() {
+    var p = pal(), lab;
+    try { lab = E.parse(S.color); } catch (e) { return { err: 'That is not a color this page can read. Try a hex value such as #9D58BA.' }; }
+    var M = E.build(p, p.neutral, p.gamut), seed = { lab: lab, map: M.seedMap(lab) };
+    var g = M.genAnchors([seed], { cap: S.mode === 'fit' });
+    if (!g || !g.length) return { err: 'This color is too close to black, white or gray to build a ramp from.' };
+    var anchor = Math.max(0, g.findIndex(function (x) { return x.anchor; }));
+    var brand = { id: 'yours', name: 'Your', title: 'Your ramp', steps: g.map(function (x) { return String(x.step); }), labs: g.map(function (x) { return [x.L, x.a, x.b]; }), anchor: anchor };
+    var ah = hx(brand.labs[anchor]).toUpperCase(), ih = hx(lab).toUpperCase();
+    brand.meta = ah === ih ? 'Your color is step ' + brand.steps[anchor] + ', kept exact.' : 'Your color became ' + ah + ' at step ' + brand.steps[anchor] + ' to blend with ' + p.name + '.';
+    var nst = (p.neutralSteps && p.neutralSteps[p.neutral]) || p.steps;
+    var neu = { id: 'neutral', name: cap(p.neutral), title: cap(p.neutral), steps: nst.map(String), labs: p.neutrals[p.neutral].map(E.parse), anchor: -1, meta: 'The default neutral in ' + p.name + '.' };
+    var bgLab = E.parse(S.bg === 'dark' ? p.poles.dark : p.poles.light);
+    var bgName = (p.poleNames && p.poleNames[S.bg]) || (S.bg === 'dark' ? 'the dark background' : 'the light background');
+    var ramps = [brand, neu], grades = {};
+    ramps.forEach(function (rp) {
+      rp.cells = rp.labs.map(function (l, k) {
+        var r = ratio(l, bgLab), lc = lcOf(l, bgLab), gr = R.grade(r, lc, S.rule), key = rp.id + '|' + rp.steps[k];
+        grades[key] = { g: gr, r: r, lc: lc, step: rp.steps[k], ramp: rp.name };
+        return { key: key, step: rp.steps[k], lab: l, hex: hx(l), ink: ink(l), r: r, lc: lc, g: gr, edge: R.edge(r, lc, S.rule) };
+      });
+    });
+    return { p: p, ramps: ramps, grades: grades, bgLab: bgLab, bgHex: hx(bgLab), bgName: bgName };
+  }
+
+  // ---------- keyed renderer: one element per ramp and per step, created once and updated in place ----------
+  var NODES = {}; // rampId -> { sec, name, meta, row, sw: { step: parts } }
+  function rampNode(rp) {
+    var n = NODES[rp.id];
+    if (n) return n;
+    var sec = document.createElement('section'); sec.className = 'rampsec'; sec.dataset.ramp = rp.id;
+    sec.innerHTML = '<div class="rowlab"><b class="nm"></b><span class="meta"></span><button type="button" class="copy" data-copy="css">Copy CSS</button><button type="button" class="copy" data-copy="theme">Copy @theme</button></div><div class="ramp" role="group"></div>';
+    $('stage').appendChild(sec);
+    n = NODES[rp.id] = { sec: sec, name: sec.querySelector('.nm'), meta: sec.querySelector('.meta'), row: sec.querySelector('.ramp'), sw: {} };
+    return n;
+  }
+  function swatchNode(n, step) {
+    var s = n.sw[step];
+    if (s) return s;
+    var el = document.createElement('button'); el.type = 'button'; el.className = 'sw'; el.dataset.step = step;
+    el.innerHTML = '<span class="hd"><span class="st"></span><span class="you"></span></span><span class="badge"><span class="g"></span><span class="was"></span></span><span class="ft"><span class="num"></span><br><span class="hx"></span></span>';
+    s = n.sw[step] = { el: el, st: el.querySelector('.st'), you: el.querySelector('.you'), badge: el.querySelector('.badge'), g: el.querySelector('.g'), was: el.querySelector('.was'), num: el.querySelector('.num'), hx: el.querySelector('.hx') };
+    return s;
+  }
+  function setText(el, t) { if (el.textContent !== t) el.textContent = t; }
+  function paint(m) {
+    var stage = $('stage'), active = document.activeElement, refocus = null;
+    stage.style.backgroundColor = m.bgHex; stage.style.color = ink(m.bgLab);
+    stage.style.setProperty('--ring-in', m.bgHex);
+    m.ramps.forEach(function (rp) {
+      var n = rampNode(rp), want = {};
+      setText(n.name, rp.title); setText(n.meta, rp.meta);
+      n.row.setAttribute('aria-label', rp.title);
+      n.row.style.gridTemplateColumns = 'repeat(' + rp.cells.length + ',minmax(0,1fr))';
+      rp.cells.forEach(function (c) { want[c.step] = 1; });
+      // Remove steps this palette does not have. If one held focus, remember its position as a share of the row
+      // (measured before anything is removed), so focus lands on the swatch in the same place.
+      var kidsBefore = Array.prototype.slice.call(n.row.children);
+      Object.keys(n.sw).forEach(function (st) {
+        if (want[st]) return;
+        var el = n.sw[st].el;
+        if (el === active || el.contains(active)) refocus = { n: n, f: kidsBefore.length > 1 ? kidsBefore.indexOf(el) / (kidsBefore.length - 1) : 0 };
+        el.remove(); delete n.sw[st];
+      });
+      // Insert in order without moving nodes that are already in place (moving a node drops its focus).
+      var cursor = n.row.firstChild;
+      rp.cells.forEach(function (c, k) {
+        var s = swatchNode(n, c.step);
+        if (s.el === cursor) cursor = cursor.nextSibling; else n.row.insertBefore(s.el, cursor);
+        s.el.style.backgroundColor = c.hex; s.el.style.color = c.ink;
+        s.el.dataset.hex = c.hex;
+        setText(s.st, c.step); setText(s.you, k === rp.anchor ? 'yours' : '');
+        var dragging = $('root').classList.contains('dragging');
+        var shown = dragging ? R.sticky(s.shown, c.r, c.lc, S.rule) : c.g;
+        s.shown = shown;
+        setText(s.g, R.label(shown));
+        s.badge.classList.toggle('held', shown !== c.g);
+        s.badge.classList.toggle('none', !shown); s.badge.classList.toggle('edge', !!c.edge);
+        setText(s.num, c.r.toFixed(2) + (S.rule === 'both' ? ' · Lc ' + Math.round(Math.abs(c.lc)) : ''));
+        setText(s.hx, c.hex);
+        var lab = rp.name + ' ' + c.step + ', ' + c.hex + ', ' + c.r.toFixed(2) + ' to 1 on ' + m.bgName + ', ' + (c.g ? 'passes ' + R.longLabel(c.g) : 'below 3 to 1') + (c.edge ? ', close to the threshold' : '') + '. Select to copy the hex.';
+        if (s.el.getAttribute('aria-label') !== lab) s.el.setAttribute('aria-label', lab);
+        s.el.title = c.edge ? 'Within rounding distance of ' + R.TIERS[c.edge.tier].label + ' (' + (c.edge.by === 'apca' ? 'APCA Lc ' + R.TIERS[c.edge.tier].lc : R.TIERS[c.edge.tier].r + ':1') + '). Copy ' + c.hex : 'Copy ' + c.hex;
+      });
+    });
+    if (refocus) { var kids = refocus.n.row.children; if (kids.length) kids[Math.round(refocus.f * (kids.length - 1))].focus(); }
+    $('legend').innerHTML = 'Badges grade each step as text on ' + m.bgName + ' (' + m.bgHex + '): <span class="k">AAA</span> 7:1, <span class="k">AA</span> 4.5:1, <span class="k">3:1</span> large text and UI' +
+      (S.rule === 'both' ? ', and with APCA on a step also needs Lc 90, 75 or 60' : '') + '. A <span class="k d">dashed</span> badge sits within rounding distance of its threshold, so an 8-bit hex or a browser’s color management can tip it. An outlined badge changed grade in your last change.';
+  }
+
+  // ---------- consequence layer ----------
+  function clearMarks() {
+    Object.keys(NODES).forEach(function (id) { var n = NODES[id]; Object.keys(n.sw).forEach(function (st) { var s = n.sw[st]; s.badge.classList.remove('chg'); setText(s.was, ''); }); });
+  }
+  function mark(changes) {
+    clearMarks();
+    changes.forEach(function (c) {
+      var parts = c.key.split('|'), n = NODES[parts[0]], s = n && n.sw[parts.slice(1).join('|')];
+      if (!s) return;
+      void s.g.offsetWidth; // restart the pop animation
+      s.badge.classList.add('chg');
+      setText(s.was, (c.lost ? '↓ was ' : '↑ was ') + R.label(c.from));
+    });
+  }
+  function say(text, quiet) {
+    var line = $('line');
+    line.textContent = text; line.className = quiet ? 'quiet' : '';
+    if (quiet) return;
+    var live = $('live'); live.textContent = '';
+    setTimeout(function () { live.textContent = text; }, 60); // re-announce even when the text repeats
+  }
+  function snap() { return JSON.stringify(S); }
+  function commit(kind) {
+    clearTimeout(settleT); settleT = 0;
+    var wasDragging = $('root').classList.contains('dragging');
+    $('root').classList.remove('dragging');
+    if (wasDragging && cur) paint(cur); // replace any held (hysteresis) badges with true grades
+    if (!cur || bad) return;
+    var next = cur.grades, br = cur.ramps[0], anchorStep = br.steps[br.anchor];
+    if (kind === 'init') { say('Change your color and the grades that move will be named here.', true); }
+    else if (baseBg !== S.bg) { clearMarks(); say('Now grading on ' + cur.bgName + '. Outlines compare against this background from here on.', false); }
+    else {
+      var changes = R.diff(baseline, next), note = '';
+      var moved = baseAnchor && baseAnchor.pal === S.pal && baseAnchor.step !== anchorStep ? 'Your color moved from step ' + baseAnchor.step + ' to ' + anchorStep + '. ' : '';
+      if (baseline) {
+        var added = Object.keys(next).filter(function (k) { return !baseline[k]; }).length;
+        if (added) {
+          // Steps can't be matched by name (e.g. Tailwind 500 vs Radix 9), so say where AA now starts instead.
+          var b1 = R.boundary(cur.ramps[0].cells, 2), b0 = baseCells ? R.boundary(baseCells, 2) : null;
+          note = cur.p.name + ' names its steps differently, so they can\u2019t be compared one to one. ' +
+            (b1 ? 'AA text on ' + cur.bgName + ' now starts at your step ' + b1.step : 'No step of your ramp passes AA on ' + cur.bgName) +
+            (b0 ? ' (was ' + b0.step + ' in ' + basePal + ').' : '.');
+        }
+      }
+      mark(changes);
+      if (changes.length) say(moved + R.describe(changes, cur.bgName, S.rule, note), false);
+      else if (moved) say(moved + 'No grade changed on ' + cur.bgName + '.', false);
+      else if (note) say(note, false);
+      else say('No grade changed on ' + cur.bgName + '.', true);
+    }
+    baseline = next; baseBg = S.bg; baseAnchor = { pal: S.pal, step: anchorStep }; baseCells = br.cells; basePal = cur.p.name;
+    var sn = snap(); if (hist[hist.length - 1] !== sn) hist.push(sn);
+    if (hist.length > 60) hist.shift();
+    $('undo').disabled = hist.length < 2;
+    try { history.replaceState(null, '', '?' + new URLSearchParams(S).toString()); } catch (e) {}
+  }
+
+  function render() {
+    var m = compute();
+    bad = !!m.err;
+    if (m.err) { $('msg').textContent = m.err; return false; }
+    $('msg').textContent = '';
+    cur = m; paint(m); syncControls();
+    return true;
+  }
+  // A continuous gesture (picker drag, typing, arrow nudges): paint now, judge the consequence once it settles.
+  function liveChange(wait) {
+    $('root').classList.add('dragging');
+    render();
+    clearTimeout(settleT); settleT = setTimeout(function () { commit('settle'); }, wait);
+  }
+  function discreteChange() { render(); commit('select'); }
+
+  function syncControls() {
+    var c1 = $('c1');
+    if (document.activeElement !== c1 && c1.value !== S.color) c1.value = S.color;
+    try { var h = hx(E.parse(S.color)); if ($('c1p').value.toUpperCase() !== h) $('c1p').value = h; } catch (e) {}
+    $('pal').value = S.pal; $('rule').value = S.rule;
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)); });
+    document.querySelectorAll('[data-bg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.bg === S.bg)); });
+  }
+
+  // ---------- nudge: arrow keys in the color field move OKLab lightness, chroma pulled into sRGB ----------
+  function nudge(dL) {
+    var l; try { l = E.parse(S.color); } catch (e) { return; }
+    var L = Math.min(0.99, Math.max(0.05, l[0] + dL)), a = l[1], b = l[2], k = 0;
+    while (!E.inG(L, a, b, 'srgb') && k < 60) { a *= 0.97; b *= 0.97; k++; }
+    S.color = hx([L, a, b]); $('c1').value = S.color;
+    liveChange(SETTLE_PICK);
+  }
+
+  // ---------- copy ----------
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 1400); }
+  function copy(text, msg) { try { navigator.clipboard.writeText(text).then(function () { toast(msg); }, function () { toast('Copying is blocked here'); }); } catch (e) { toast('Copying is blocked here'); } }
+  function payload(rp, kind) {
+    var name = rp.id === 'yours' ? 'yours' : slug(rp.title), head = '/* ' + rp.title + ', ' + cur.p.name + (rp.id === 'yours' ? ', from ' + S.color.toUpperCase() : '') + ' */\n';
+    return head + rp.cells.map(function (c) { return kind === 'css' ? '--' + name + '-' + slug(c.step) + ': ' + c.hex + ';' : '--color-' + name + '-' + slug(c.step) + ': ' + E.oklchStr(c.lab[0], c.lab[1], c.lab[2]) + ';'; }).join('\n') + '\n';
+  }
+  $('stage').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || !cur) return;
+    var sec = b.closest('.rampsec'), rp = sec && cur.ramps.filter(function (r) { return r.id === sec.dataset.ramp; })[0];
+    if (b.dataset.copy && rp) return copy(payload(rp, b.dataset.copy), 'Copied ' + rp.cells.length + (b.dataset.copy === 'css' ? ' hex values' : ' oklch values'));
+    if (b.dataset.hex) copy(b.dataset.hex, 'Copied ' + b.dataset.hex);
+  });
+
+  // ---------- undo ----------
+  function undo() {
+    if (hist.length < 2) return;
+    hist.pop(); var prev = JSON.parse(hist[hist.length - 1]);
+    Object.keys(prev).forEach(function (k) { S[k] = prev[k]; });
+    $('c1').value = S.color;
+    if (render()) commit('undo');
+  }
+  $('undo').addEventListener('click', undo);
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) { e.preventDefault(); undo(); }
+  });
+
+  // ---------- wiring ----------
+  $('pal').innerHTML = PALETTES.map(function (p) { return '<option value="' + p.id + '">' + p.name.replace(/[&<>"]/g, '') + '</option>'; }).join('');
+  $('c1').value = S.color;
+  $('c1').addEventListener('input', function () { S.color = $('c1').value.trim(); liveChange(SETTLE_TYPE); });
+  $('c1').addEventListener('change', function () { if (settleT) commit('settle'); });
+  $('c1').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 0.04 : 0.01)); }
+    if (e.key === 'Enter' && settleT) commit('settle');
+  });
+  $('c1p').addEventListener('input', function () { S.color = $('c1p').value.toUpperCase(); $('c1').value = S.color; liveChange(SETTLE_PICK); });
+  $('c1p').addEventListener('change', function () { if (settleT) commit('settle'); });
+  $('pal').addEventListener('change', function () { S.pal = $('pal').value; discreteChange(); });
+  $('rule').addEventListener('change', function () { S.rule = $('rule').value; discreteChange(); });
+  document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { S.mode = b.dataset.mode; discreteChange(); }); });
+  document.querySelectorAll('[data-bg]').forEach(function (b) { b.addEventListener('click', function () { S.bg = b.dataset.bg; discreteChange(); }); });
+
+  if (!render()) { S.color = '#9D58BA'; $('c1').value = S.color; render(); }
+  commit('init');
+})();
+</script>
+</body>
+</html>
