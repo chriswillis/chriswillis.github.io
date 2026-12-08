@@ -22,7 +22,7 @@ header.bar .job { color: var(--muted); }
 header.bar .spacer { flex: 1; }
 .recorded { padding: 2px 9px; border-radius: 999px; background: color-mix(in srgb, var(--agent) 15%, transparent); color: var(--agent); font-size: 12px; white-space: nowrap; }
 .compass { display: flex; flex-wrap: wrap; gap: 4px 22px; padding: 6px 16px 10px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.compass span { color: var(--muted); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; margin-right: 6px; }
+.compass span { color: var(--muted); font-size: 12px; margin-right: 6px; }
 .compass b { font-weight: 500; }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px) minmax(0, 1fr); gap: 28px; padding: 36px 24px 120px; }
 .stage > aside { font-size: 13.5px; line-height: 1.45; }
@@ -33,7 +33,7 @@ header.bar .spacer { flex: 1; }
 .draft p.cut { opacity: 0.3; text-decoration: line-through; }
 .draft .adopted { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 3px; }
 .draft .flag { background: color-mix(in srgb, var(--agent) 16%, transparent); border-radius: 3px; }
-.label { display: block; color: var(--agent); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.label { display: block; color: var(--agent); font-size: 12px; font-weight: 600; }
 .label.own { color: var(--accent); }
 .label.recalled { color: var(--warn); }
 .label.checked { color: var(--ok); }

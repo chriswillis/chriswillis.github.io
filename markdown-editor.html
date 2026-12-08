@@ -501,7 +501,8 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 }
 #compass label { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
 #compass label.wide { flex: 2.2; }
-#compass label span { color: var(--ui-muted-foreground); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+#compass label:focus-within, #compass label.wide:focus-within { flex: 7; }
+#compass label span { color: var(--ui-muted-foreground); font-size: 12px; }
 #compass input {
   flex: 1;
   min-width: 0;
@@ -521,6 +522,8 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 #compass .ghost { height: 26px; font-size: 13px; }
 #compass .ghost[aria-pressed="true"] { background: var(--hover); font-weight: 600; }
 #compass-more { display: none; }
+#stage { display: flex; flex: none; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
+#compass #stage .ghost { height: 24px; padding: 0 8px; border-radius: calc(var(--ui-radius) - 1px); font-size: 12px; }
 
 /* The editor layer never touches the text. Its marks are CSS highlights over ranges. */
 ::highlight(clutter) { text-decoration: underline wavy; text-decoration-color: #ad8301; }
@@ -528,15 +531,51 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 ::highlight(echo) { text-decoration: underline dotted; text-decoration-color: #2563a6; }
 ::highlight(adopted) { background-color: rgb(37 99 166 / 0.14); }
 ::highlight(rest) { color: rgb(25 25 25 / 0.26); }
+/* A note left by a model: underlined where it lands, filled while its note is pointed at. */
+::highlight(noted) { text-decoration: underline; text-decoration-color: #b4500f; }
+::highlight(pointed), ::highlight(landed) { background-color: rgb(180 80 15 / 0.2); }
+/* The reading scan: colour moves across the words that were sent, for as long as the model is reading them. The hue means nothing. */
+::highlight(scan0) { color: #b85c00; }
+::highlight(scanf0) { color: color-mix(in oklab, #b85c00 45%, #191919); }
+::highlight(scan1) { color: #c2452d; }
+::highlight(scanf1) { color: color-mix(in oklab, #c2452d 45%, #191919); }
+::highlight(scan2) { color: #c4365a; }
+::highlight(scanf2) { color: color-mix(in oklab, #c4365a 45%, #191919); }
+::highlight(scan3) { color: #b03a8c; }
+::highlight(scanf3) { color: color-mix(in oklab, #b03a8c 45%, #191919); }
+::highlight(scan4) { color: #8e44ad; }
+::highlight(scanf4) { color: color-mix(in oklab, #8e44ad 45%, #191919); }
+::highlight(scan5) { color: #6c4fc4; }
+::highlight(scanf5) { color: color-mix(in oklab, #6c4fc4 45%, #191919); }
+::highlight(scan6) { color: #4a5fd0; }
+::highlight(scanf6) { color: color-mix(in oklab, #4a5fd0 45%, #191919); }
+::highlight(scan7) { color: #2b6fc9; }
+::highlight(scanf7) { color: color-mix(in oklab, #2b6fc9 45%, #191919); }
 @media (prefers-color-scheme: dark) {
+  ::highlight(noted) { text-decoration-color: #e8975a; }
+  ::highlight(pointed), ::highlight(landed) { background-color: rgb(232 151 90 / 0.28); }
+  ::highlight(scan0) { color: #f2a65a; }
+  ::highlight(scanf0) { color: color-mix(in oklab, #f2a65a 50%, #efefef); }
+  ::highlight(scan1) { color: #f08a6b; }
+  ::highlight(scanf1) { color: color-mix(in oklab, #f08a6b 50%, #efefef); }
+  ::highlight(scan2) { color: #ee7f8e; }
+  ::highlight(scanf2) { color: color-mix(in oklab, #ee7f8e 50%, #efefef); }
+  ::highlight(scan3) { color: #e079b4; }
+  ::highlight(scanf3) { color: color-mix(in oklab, #e079b4 50%, #efefef); }
+  ::highlight(scan4) { color: #c77bd0; }
+  ::highlight(scanf4) { color: color-mix(in oklab, #c77bd0 50%, #efefef); }
+  ::highlight(scan5) { color: #a884e6; }
+  ::highlight(scanf5) { color: color-mix(in oklab, #a884e6 50%, #efefef); }
+  ::highlight(scan6) { color: #8a90f0; }
+  ::highlight(scanf6) { color: color-mix(in oklab, #8a90f0 50%, #efefef); }
+  ::highlight(scan7) { color: #6fa3f2; }
+  ::highlight(scanf7) { color: color-mix(in oklab, #6fa3f2 50%, #efefef); }
   ::highlight(clutter) { text-decoration-color: #d0a215; }
   ::highlight(long) { background-color: rgb(232 151 90 / 0.2); }
   ::highlight(echo) { text-decoration-color: #6a9bcc; }
   ::highlight(adopted) { background-color: rgb(106 155 204 / 0.24); }
   ::highlight(rest) { color: rgb(239 239 239 / 0.26); }
 }
-#shape { position: absolute; top: 0; right: 4px; width: 30px; pointer-events: none; }
-#shape i { position: absolute; right: 0; border-radius: 2px; background: var(--ui-input); opacity: 0.7; }
 #notes {
   position: fixed;
   z-index: 11;
@@ -555,7 +594,7 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 #notes li { position: relative; margin: 0 -6px; padding: 8px 30px 8px 6px; border-radius: 6px; cursor: pointer; }
 #notes li:hover, #notes li:focus-visible { background: var(--hover); outline: none; }
 #notes li + li { border-top: 1px solid var(--ui-border); }
-.note-label { display: block; color: var(--agent); font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+.note-label { display: block; color: var(--agent); font-size: 12px; font-weight: 600; }
 .note-label[data-basis="recalled"] { color: light-dark(#ad8301, #d0a215); }
 .note-options { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .note-options button {
@@ -672,9 +711,9 @@ body.is-loading #editor { visibility: hidden; }
   .page { padding: 32px 18px 0 34px; }
   #handle { left: 6px; }
   .top .count { visibility: hidden; }
-  #shortcuts, #copy, #share-button, #shape { display: none; }
+  #shortcuts, #copy, #share-button { display: none; }
   #compass { position: static; flex-wrap: wrap; gap: 2px 8px; }
-  #compass label { flex: 1 0 100%; }
+  #compass label, #compass label.wide, #compass label:focus-within, #compass label.wide:focus-within { flex: 1 0 100%; }
   #compass label:not(.wide) { display: none; }
   #compass.open label { display: flex; }
   #compass-more { display: block; }
@@ -752,6 +791,8 @@ body.is-loading #editor { visibility: hidden; }
       <ui-menu-separator></ui-menu-separator>
       <ui-menu-item value="replay" data-tip="Play back how this document was written since you opened it">Replay this draft</ui-menu-item>
       <ui-menu-item value="sample" data-tip="Open the example as a new document">Open the sample</ui-menu-item>
+      <ui-menu-item value="voice" id="voice-item" data-tip="Count this finished piece when measuring how you write">Use as a voice sample</ui-menu-item>
+      <ui-menu-item value="profile" data-tip="How you write, measured in this browser from your voice samples">Your writing profile</ui-menu-item>
       <ui-menu-item value="delete" destructive data-tip="Remove it from this browser. You can undo straight after">Delete this document</ui-menu-item>
       <ui-menu-separator></ui-menu-separator>
       <ui-menu-item value="editor" id="editor-item" data-tip="Let an outside AI read this document and leave notes. It cannot change the text">Allow an AI editor to connect</ui-menu-item>
@@ -768,7 +809,13 @@ body.is-loading #editor { visibility: hidden; }
   <label><span>For</span><input id="compass-audience" placeholder="Who is it for?" maxlength="160" autocomplete="off" data-tip="Your reader. The editor only checks wording once this is filled in" /></label>
   <label class="wide"><span>Point</span><input id="compass-point" placeholder="The one sentence a reader should leave with" maxlength="240" autocomplete="off" data-tip="Your point. The editor looks for where a reader first meets it" /></label>
   <button type="button" class="ghost" id="compass-more" aria-expanded="false" data-tip="Show or hide Why and For">Compass</button>
+  <div id="stage" role="group" aria-label="Stage of this piece">
+    <button type="button" class="ghost" data-stage="outline" aria-pressed="false" data-tip="Arranging ideas. The editor reads order and gaps, never wording">Outline</button>
+    <button type="button" class="ghost" data-stage="draft" aria-pressed="false" data-tip="Getting it down. The editor stays quiet unless the structure breaks">Draft</button>
+    <button type="button" class="ghost" data-stage="refine" aria-pressed="true" data-tip="Improving what is written. The editor reads wording too">Refine</button>
+  </div>
   <button type="button" class="ghost" id="skeleton" aria-pressed="false" data-tip="Dim everything but headings and first sentences, to read the structure">Skeleton</button>
+  <button type="button" class="ghost" id="ask-button" hidden data-tip="Testing only. Sends this draft, and the start of your five most recent documents, to your own test model. Click again to stop">Ask the editor</button>
   <button type="button" class="ghost" id="notes-button" aria-haspopup="dialog" aria-expanded="false" data-tip="Questions from the editor. It never changes your words">Editor</button>
 </section>
 
@@ -812,7 +859,6 @@ body.is-loading #editor { visibility: hidden; }
   </div>
   <div id="drop" hidden></div>
   <div id="presence" hidden><span></span></div>
-  <div id="shape" aria-hidden="true"></div>
 </main>
 
 <div id="bubble" hidden>
@@ -855,12 +901,12 @@ body.is-loading #editor { visibility: hidden; }
   </div>
 </div>
 <div id="notes" role="dialog" aria-label="Editor notes" hidden>
-  <div class="share-head"><strong>The editor asks</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
-  <p id="notes-empty">Nothing to ask right now.</p>
+  <div class="share-head"><strong>Suggestions</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
+  <p id="notes-empty">Nothing right now.</p>
   <ol id="notes-list"></ol>
   <footer>
     <span id="notes-style"></span><br />
-    <button type="button" class="ghost" id="lens-toggle" data-tip="Marks, questions and the margin shape. Your choice is remembered">Turn the editor off</button>
+    <button type="button" class="ghost" id="lens-toggle" data-tip="Marks and questions. Your choice is remembered">Turn the editor off</button>
   </footer>
 </div>
 <div id="tip" role="tooltip" hidden></div>
@@ -1578,6 +1624,25 @@ for (const key of COMPASS_KEYS) {
     if (event.key === "Enter") editor.focus()
   })
 }
+/* The stage is the writer's call: arranging ideas, getting them down, or improving what is there.
+   The editor reads for different things in each, and never changes the stage itself. It is kept
+   with the document in this browser; it is not part of the text. */
+const STAGES = ["outline", "draft", "refine"]
+let stage = "refine"
+
+function showStage(next) {
+  stage = STAGES.includes(next) ? next : "refine"
+  for (const button of document.querySelectorAll("#stage button")) button.setAttribute("aria-pressed", String(button.dataset.stage === stage))
+}
+
+$("#stage").addEventListener("click", (event) => {
+  const next = event.target.closest("button")?.dataset.stage
+  if (!next || next === stage) return
+  showStage(next)
+  scheduleSave()
+  updateLens()
+})
+
 $("#compass-more").addEventListener("click", (event) => {
   event.currentTarget.setAttribute("aria-expanded", String($("#compass").classList.toggle("open")))
 })
@@ -1588,7 +1653,7 @@ $("#compass-more").addEventListener("click", (event) => {
    documents, and it can only do three things: mark a passage, ask a question, or point at the
    writer's own earlier words. Nothing in this section writes to the text.
    Rules: a wording note must serve a compass line that is filled in; at most one note per block;
-   nothing is marked or asked in the block being typed in. */
+   nothing is marked or asked in the block being typed in; wording is only read in the Refine stage. */
 const PROSE = ["p", "quote", "bullet", "number", "todo"]
 const STOP = new Set(
   "a an and are as at be but by for from has have he her his i if in into is it its of on or our she so that the their them they this to was we were what when which who will with you your not no do does did can could should would about than then there here over under up down out off just very more most some any all each".split(" ")
@@ -1635,23 +1700,177 @@ function plainParagraphs(markdown) {
     .map((part) => part.replace(/^\s*(>|[-*+]\s+(\[[ xX]\]\s+)?|\d+[.)]\s+)/gm, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*_`~]/g, ""))
 }
 
-async function refreshStyle() {
-  const docs = await listDocs()
+/* The writer's voice, as numbers. Measured from the pieces they marked as voice samples (finished
+   work, so drafts and adopted offers do not bend it), or from every document until they mark one.
+   It describes habits; it is not a target. Nothing here leaves the browser by itself. */
+let voice = null
+const syllables = (word) => Math.max(1, (word.toLowerCase().replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "").replace(/^y/, "").match(/[aeiouy]{1,2}/g) ?? []).length)
+const per1000 = (count, words) => (words ? Math.round((count / words) * 10000) / 10 : 0)
+const shareOf = (count, total) => (total ? Math.round((count / total) * 100) : 0)
+
+function measure(texts) {
   const lengths = []
   const paragraphs = []
-  const seen = new Map()
-  for (const doc of docs) {
-    for (const paragraph of plainParagraphs(doc.text)) {
-      paragraphs.push(wordsIn(paragraph).length)
+  const pool = []
+  let prose = ""
+  let letters = 0
+  let long = 0
+  let beats = 0
+  let first = 0
+  let joined = 0
+  let questions = 0
+  let headings = 0
+  let items = 0
+  let bold = 0
+  texts.forEach((text, doc) => {
+    const body = splitDoc(text).body.replace(/^(`{3,}|~{3,})[^]*?^\1.*$/gm, "")
+    headings += (body.match(/^#{1,6}\s/gm) ?? []).length
+    items += (body.match(/^\s*([-*+]|\d+[.)])\s/gm) ?? []).length
+    bold += (body.match(/\*\*[^*\n]+\*\*/g) ?? []).length
+    for (const paragraph of plainParagraphs(text)) {
+      const words = wordsIn(paragraph)
+      paragraphs.push(words.length)
+      prose += paragraph + "\n"
+      for (const word of words) {
+        letters += word.length
+        long += word.length >= 9
+        beats += syllables(word)
+      }
       for (const each of sentences(paragraph)) {
+        const sentence = paragraph.slice(each.start, each.end).trim()
+        const opener = wordsIn(sentence)[0] ?? ""
         lengths.push(each.words)
-        if (each.words >= 7 && (shared || doc.id !== mine?.id)) seen.set(sentenceKey(paragraph.slice(each.start, each.end)), doc.name)
+        first += /^(I|We)(['’]\w+)?$/.test(opener)
+        joined += /^(And|But|So|Or|Yet)$/.test(opener)
+        questions += /\?["'”’)\]]*$/.test(sentence)
+        if (each.words >= 10 && each.words <= 28 && !sentence.includes("\n")) pool.push({ sentence, words: each.words, doc })
       }
     }
+  })
+  const words = paragraphs.reduce((sum, each) => sum + each, 0)
+  const sorted = [...lengths].sort((a, b) => a - b)
+  const middle = median(lengths)
+  const count = (pattern) => (prose.match(pattern) ?? []).length
+  /* A few sentences of typical length, one from each piece in turn. */
+  pool.sort((a, b) => Math.abs(a.words - middle) - Math.abs(b.words - middle))
+  const examples = []
+  for (let round = 0; examples.length < 6 && round < 6; round++) {
+    for (let doc = 0; doc < texts.length && examples.length < 6; doc++) {
+      const next = pool.filter((each) => each.doc === doc)[round]
+      if (next && !examples.includes(next.sentence)) examples.push(next.sentence)
+    }
   }
-  style = { documents: docs.length, sentences: lengths.length, sentenceWords: median(lengths), paragraphWords: median(paragraphs) }
+  return {
+    words,
+    sentences: lengths.length,
+    sentenceWords: middle,
+    sentenceFrom: sorted[Math.floor(sorted.length * 0.25)] ?? 0,
+    sentenceTo: sorted[Math.floor(sorted.length * 0.75)] ?? 0,
+    shortSentences: shareOf(lengths.filter((each) => each <= 8).length, lengths.length),
+    longSentences: shareOf(lengths.filter((each) => each >= 30).length, lengths.length),
+    paragraphWords: median(paragraphs),
+    firstPersonOpeners: shareOf(first, lengths.length),
+    joinedOpeners: shareOf(joined, lengths.length),
+    questions: shareOf(questions, lengths.length),
+    dashes: per1000(count(/—|\s–\s|\s--\s/g), words),
+    semicolons: per1000(count(/;/g), words),
+    colons: per1000(count(/:(?=\s)/g), words),
+    brackets: per1000(count(/\(/g), words),
+    exclamations: per1000(count(/!/g), words),
+    contractions: per1000(count(/\b\p{L}+['’](t|s|re|ve|ll|d|m)\b/giu), words),
+    firstPerson: per1000(count(/\b(I|me|my|mine|we|us|our|ours)\b/g), words),
+    secondPerson: per1000(count(/\b(you|your|yours)\b/gi), words),
+    wordLetters: words ? Math.round((letters / words) * 10) / 10 : 0,
+    longWords: shareOf(long, words),
+    grade: words && lengths.length ? Math.round((0.39 * (words / lengths.length) + 11.8 * (beats / words) - 15.59) * 10) / 10 : 0,
+    headings: per1000(headings, words),
+    listItems: per1000(items, words),
+    bold: per1000(bold, words),
+    examples,
+  }
+}
+
+async function refreshStyle() {
+  const docs = await listDocs()
+  const seen = new Map()
+  for (const doc of docs) {
+    if (!shared && doc.id === mine?.id) continue
+    for (const paragraph of plainParagraphs(doc.text)) {
+      for (const each of sentences(paragraph)) if (each.words >= 7) seen.set(sentenceKey(paragraph.slice(each.start, each.end)), doc.name)
+    }
+  }
+  const samples = docs.filter((doc) => doc.voice)
+  const basis = samples.length ? samples : docs
+  voice = measure(basis.map((doc) => doc.text))
+  voice.samples = samples.length
+  voice.sources = basis.map((doc) => ({ name: doc.name, words: wordsIn(plainParagraphs(doc.text).join(" ")).length }))
+  style = { documents: basis.length, sentences: voice.sentences, sentenceWords: voice.sentenceWords, paragraphWords: voice.paragraphWords }
   echoes = seen
   scheduleLens()
+}
+
+const VOICE_ROWS = [
+  ["Words in a typical sentence", (v) => v.sentenceWords],
+  ["Middle half of your sentences", (v) => `${v.sentenceFrom} to ${v.sentenceTo} words`],
+  ["Sentences of 8 words or fewer", (v) => v.shortSentences + "%"],
+  ["Sentences of 30 words or more", (v) => v.longSentences + "%"],
+  ["Words in a typical paragraph", (v) => v.paragraphWords],
+  ["Sentences that open with I or We", (v) => v.firstPersonOpeners + "%"],
+  ["Sentences that open with And, But or So", (v) => v.joinedOpeners + "%"],
+  ["Sentences that are questions", (v) => v.questions + "%"],
+  ["Dashes per 1,000 words", (v) => v.dashes],
+  ["Semicolons per 1,000 words", (v) => v.semicolons],
+  ["Colons per 1,000 words", (v) => v.colons],
+  ["Brackets per 1,000 words", (v) => v.brackets],
+  ["Exclamation marks per 1,000 words", (v) => v.exclamations],
+  ["Contractions per 1,000 words", (v) => v.contractions],
+  ["I, we, my, our per 1,000 words", (v) => v.firstPerson],
+  ["You, your per 1,000 words", (v) => v.secondPerson],
+  ["Letters in an average word", (v) => v.wordLetters],
+  ["Words of 9 letters or more", (v) => v.longWords + "%"],
+  ["Reading grade, roughly", (v) => v.grade],
+  ["Headings per 1,000 words", (v) => v.headings],
+  ["List items per 1,000 words", (v) => v.listItems],
+  ["Bold phrases per 1,000 words", (v) => v.bold],
+]
+
+/* The profile as a document the writer can read: what it was measured from, the numbers, and a
+   few of their own sentences. */
+function profileMarkdown(draft) {
+  const count = (number) => number.toLocaleString("en-US")
+  const from = voice.samples ? voice.samples === 1 ? "1 piece you marked as a voice sample" : `${voice.samples} pieces you marked as voice samples` : `all ${voice.sources.length} of your documents`
+  const lines = ["# Your writing profile", "", `Measured in this browser from ${from}, ${count(voice.words)} words. Nothing was sent anywhere.`, ""]
+  if (!voice.samples) lines.push("> No voice samples yet. Open a finished piece and choose File, then “Use as a voice sample”. Finished work gives a truer profile than drafts.", "")
+  if (voice.sentences < 20) return [...lines, "There is not enough writing here to measure yet.", ""].join("\n")
+  if (voice.words < 3000) lines.push("> This is thin. A few thousand words of finished writing gives steadier numbers.", "")
+  lines.push("## Measured from", "", ...voice.sources.map((each) => `- ${each.name}, ${count(each.words)} words`), "", "## The numbers", "")
+  const compare = draft && draft.measured.sentences >= 5
+  lines.push(compare ? `| Measure | You | ${draft.name} |` : "| Measure | You |", compare ? "| --- | --- | --- |" : "| --- | --- |")
+  for (const [label, read] of VOICE_ROWS) lines.push(`| ${label} | ${read(voice)} |` + (compare ? ` ${read(draft.measured)} |` : ""))
+  lines.push("")
+  if (voice.examples.length) lines.push("## Sentences that sound like you", "", "Chosen only because their length is typical for you, taking each piece in turn.", "", ...voice.examples.flatMap((each) => ["> " + each, ""]))
+  lines.push("## How this is used", "", "The editor compares a draft with these numbers. When you ask a model, it gets them with the sentences above, so the wordings it offers stay close to yours. They describe your habits, good and bad. They are not a target.", "", "This page is a report. Editing it changes nothing.", "")
+  return lines.join("\n")
+}
+
+const PROFILE_LABEL = "Your writing profile"
+
+async function openProfile() {
+  const text = currentMarkdown()
+  const draft = shared?.label === PROFILE_LABEL ? null : { name: docName(text).replace(/\|/g, " "), measured: measure([text]) }
+  await leave()
+  await refreshStyle()
+  await openShared(PROFILE_LABEL, profileMarkdown(draft))
+}
+
+async function toggleVoice() {
+  if (shared) return say("Save a copy first. Only your own documents can be voice samples.")
+  if (!mine.voice && wordsIn(splitDoc(currentMarkdown()).body).length < 100) return say("A voice sample needs at least 100 words of your finished writing.")
+  mine.voice = !mine.voice
+  await save()
+  await refreshStyle()
+  showShared()
+  say(mine.voice ? `“${mine.name}” is now a voice sample.` : "No longer a voice sample.", mine.voice ? { label: "See your profile", run: () => guard(openProfile) } : undefined)
 }
 
 let lensOn = true
@@ -1681,15 +1900,15 @@ function pointNote(prose) {
     const text = " " + sentenceKey(block.textContent) + " "
     if (keys.filter((key) => text.includes(" " + key)).length < need) continue
     if (paragraph < 4) return null
-    return { key: "point:late:" + paragraph, block, serves: "point", text: `A reader first meets your point in paragraph ${paragraph}. Is that where you want it?` }
+    return { key: "point:late:" + paragraph, block, serves: "point", text: `Your point first appears in paragraph ${paragraph}.` }
   }
-  return { key: "point:missing:" + compass.point, block: null, serves: "point", text: `Your point is not in the draft yet: “${compass.point}” Where should a reader meet it?` }
+  return { key: "point:missing:" + compass.point, block: null, serves: "point", text: "No paragraph states your point yet." }
 }
 
 function updateLens() {
   const marks = { clutter: [], long: [], echo: [], adopted: [], rest: [] }
   const found = []
-  const on = lensOn && !editor.hidden && !replaying
+  const on = lensOn && !editor.hidden && !replaying && shared?.label !== PROFILE_LABEL /* the profile is a report, not a draft */
   const info = document.activeElement === editor ? caretInfo() : null
   lensBlock = info?.block ?? null
   const prose = [...editor.children].filter((block) => PROSE.includes(typeOf(block)) && textOf(block).trim())
@@ -1707,29 +1926,31 @@ function updateLens() {
     }
     const quiet = block === lensBlock
     const mine_ = []
-    const echo = list.find((each) => each.words >= 7 && echoes.has(sentenceKey(text.slice(each.start, each.end))))
+    const echo = stage !== "draft" && list.find((each) => each.words >= 7 && echoes.has(sentenceKey(text.slice(each.start, each.end))))
     if (echo) {
       marks.echo.push(rangeIn(block, echo.start, echo.end))
       const name = echoes.get(sentenceKey(text.slice(echo.start, echo.end)))
-      mine_.push({ key: "echo:" + sentenceKey(text.slice(echo.start, echo.end)), block, basis: "own", text: `You wrote this sentence before, in “${name}”. Is it doing new work here?` })
+      mine_.push({ key: "echo:" + sentenceKey(text.slice(echo.start, echo.end)), block, basis: "own", text: `Also in “${name}”.` })
     }
-    if (compass.audience && !quiet) {
+    if (compass.audience && !quiet && stage === "refine") {
       const long = list.find((each) => each.words > limit)
       if (long) {
         marks.long.push(rangeIn(block, long.start, long.end))
-        mine_.push({ key: "long:" + text.slice(long.start, long.start + 40), block, serves: "audience", text: `This sentence runs ${long.words} words${usual ? `; yours usually run about ${usual}` : ""}. Is it one idea, or two?` })
+        mine_.push({ key: "long:" + text.slice(long.start, long.start + 40), block, serves: "audience", text: `${long.words} words${usual ? `. You average ${usual}` : ""}. One idea or two?` })
       }
       const hits = [...text.matchAll(CLUTTER)]
       for (const hit of hits) marks.clutter.push(rangeIn(block, hit.index, hit.index + hit[0].length))
-      if (hits.length) mine_.push({ key: "clutter:" + hits[0][0].toLowerCase() + ":" + text.slice(0, 20), block, serves: "audience", text: `Would ${compass.audience.replace(/[.\s]+$/, "")} say “${hits[0][0]}”? Is there a plainer way to put it?` })
+      if (hits.length) mine_.push({ key: "clutter:" + hits[0][0].toLowerCase() + ":" + text.slice(0, 20), block, serves: "audience", text: `Would ${compass.audience.replace(/[.\s]+$/, "")} say “${hits[0][0]}”?` })
     }
     if (mine_.length && !quiet) found.push(mine_[0])
   }
   if (on) {
     const blank = COMPASS_KEYS.filter((key) => !compass[key])
-    if (blank.length === 3) found.unshift({ key: "compass:blank", block: null, serves: "compass", text: "The compass is blank. Why are you writing this, and who is it for?" })
-    else if (compass.point) {
-      const late = pointNote(prose)
+    if (blank.length === 3) found.unshift({ key: "compass:blank", block: null, serves: "compass", text: "Set the compass: why, and for whom?" })
+    else if (compass.point && stage === "refine") {
+      /* Looking for the point in the text only makes sense once the piece is written. And once a
+         model has spoken about the point, the built-in check keeps quiet. */
+      const late = aiNotes.some((each) => each.serves === "point") ? null : pointNote(prose)
       if (late) found.unshift(late)
     }
   }
@@ -1742,37 +1963,54 @@ function updateLens() {
   aiNotes = aiNotes.filter((each) => each.block.isConnected)
   const outside = on ? aiNotes.filter((each) => each.block !== lensBlock) : []
   const taken = new Set(outside.map((each) => each.block))
-  notes = [...outside, ...found.filter((each) => !taken.has(each.block))].filter((each) => !dismissed.has(each.key)).slice(0, 7)
+  const place = (each) => (each.block ? [...editor.children].indexOf(each.block) : -1)
+  notes = [...outside, ...found.filter((each) => !taken.has(each.block))]
+    .filter((each) => !dismissed.has(each.key))
+    .slice(0, 7)
+    .sort((a, b) => place(a) - place(b))
+  if (globalThis.CSS?.highlights) {
+    /* Underlined only where the note names its words; a note on a whole block shows when pointed at. */
+    const named = (each) => aiNotes.includes(each) && each.block.textContent.includes(each.replaces ?? each.at ?? "\n")
+    const noted = notes.filter(named).map(noteRange).filter(Boolean)
+    if (noted.length) CSS.highlights.set("noted", new Highlight(...noted))
+    else CSS.highlights.delete("noted")
+  }
   renderNotes()
-  drawShape(on ? prose : [])
 }
 
-/* The shape of the piece: one bar per paragraph, as long as the paragraph is. */
-function drawShape(prose) {
-  const lengths = prose.map((block) => wordsIn(block.textContent).length)
-  const most = Math.max(60, ...lengths)
-  $("#shape").replaceChildren(
-    ...prose.map((block, index) => {
-      const bar = document.createElement("i")
-      bar.style.top = block.offsetTop + 4 + "px"
-      bar.style.height = Math.max(2, block.offsetHeight - 8) + "px"
-      bar.style.width = 3 + Math.round((lengths[index] / most) * 25) + "px"
-      return bar
-    })
-  )
+const NOTE_LABELS = { intent: "Intent", audience: "Reader", point: "Point", compass: "Compass", own: "You", checked: "Confirmed", recalled: "Unchecked" }
+
+/* The passage a note is about: the words it names if they are still there, otherwise its whole block. */
+function noteRange(each) {
+  if (!each?.block?.isConnected) return null
+  const text = each.block.textContent
+  const words = each.replaces ?? each.at
+  const from = words ? text.indexOf(words) : -1
+  return from >= 0 ? rangeIn(each.block, from, from + words.length) : rangeIn(each.block, 0, text.length)
 }
 
-const NOTE_LABELS = { intent: "For your intent", audience: "For your reader", point: "For your point", compass: "Compass", own: "Your own words", checked: "Checked", recalled: "Recalled, not checked" }
+/* Fills in a note's passage: "pointed" while the writer is on the note, "landed" for a moment when one arrives. */
+let landTimer = 0
+function pointTo(each, name = "pointed") {
+  if (!globalThis.CSS?.highlights) return
+  const range = noteRange(each)
+  if (range) CSS.highlights.set(name, new Highlight(range))
+  else CSS.highlights.delete(name)
+  if (name !== "landed") return
+  clearTimeout(landTimer)
+  if (range) landTimer = setTimeout(() => CSS.highlights.delete("landed"), 1400)
+}
 
 function renderNotes() {
   const button = $("#notes-button")
+  pointTo(null)
   button.textContent = !lensOn ? "Editor off" : notes.length ? `Editor · ${notes.length}` : "Editor"
   $("#skeleton").hidden = !globalThis.CSS?.highlights
   if ($("#notes").hidden) return
   $("#notes-empty").hidden = notes.length > 0
-  $("#notes-empty").textContent = lensOn ? "Nothing to ask right now." : "The editor is off."
+  $("#notes-empty").textContent = lensOn ? "Nothing right now." : "The editor is off."
   $("#lens-toggle").textContent = lensOn ? "Turn the editor off" : "Turn the editor on"
-  $("#notes-style").textContent = style.sentences >= 20 ? `Your habits, from ${style.documents} ${style.documents === 1 ? "document" : "documents"}: sentences of about ${style.sentenceWords} words, paragraphs of about ${style.paragraphWords}.` : "Write a little more and the editor will learn your usual sentence and paragraph length."
+  $("#notes-style").textContent = style.sentences >= 20 ? `From ${style.documents} ${voice?.samples ? "voice " + (style.documents === 1 ? "sample" : "samples") : style.documents === 1 ? "document" : "documents"}: about ${style.sentenceWords} words a sentence, ${style.paragraphWords} a paragraph.` : "Not enough writing yet to measure your style."
   $("#notes-list").replaceChildren(
     ...notes.map((each) => {
       const item = document.createElement("li")
@@ -1815,6 +2053,10 @@ function renderNotes() {
       item.append(close)
       const go = () => each.block?.isConnected && showBlock(each.block)
       item.addEventListener("click", go)
+      item.addEventListener("mouseenter", () => pointTo(each))
+      item.addEventListener("focus", () => pointTo(each))
+      item.addEventListener("mouseleave", () => pointTo(null))
+      item.addEventListener("blur", () => pointTo(null))
       item.addEventListener("keydown", (event) => event.key === "Enter" && go())
       return item
     })
@@ -1861,6 +2103,7 @@ function placeNotes() {
 
 function toggleNotes(open = $("#notes").hidden) {
   $("#notes").hidden = !open
+  if (!open) pointTo(null)
   $("#notes-button").setAttribute("aria-expanded", String(open))
   placeNotes()
   renderNotes()
@@ -1887,6 +2130,190 @@ addEventListener("mousedown", (event) => {
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("#notes").hidden) toggleNotes(false)
 })
+
+/* ---------- A model, for testing ---------- */
+
+/* Off for everyone unless switched on in this browser by opening the page once with ?helper=on
+   (and off again with ?helper=off). When on, "Ask the editor" sends the draft to a helper program
+   on this computer (scripts/editor-helper.mjs), which holds the model key and the editorial
+   instructions. What comes back goes through api.note(), so a model's notes obey the same rules
+   as any other: they must serve a filled-in compass line, and they cannot change the text. */
+const HELPER = "http://127.0.0.1:8787"
+const HELPER_FLAG = "markdown-editor:helper"
+
+/* ---------- The reading scan ---------- */
+
+/* While a model is reading, colour moves across the words that were sent to it. Everything about
+   it is tied to something true: it covers only the text that was sent, it lasts exactly as long as
+   the request, and each note fills in its own passage as it lands. It never touches the block being
+   typed in, and with reduced motion it is a still tint. The marks are highlights, so the text is
+   not changed. */
+const SCAN_HUES = 8
+const SCAN_BAND = 64
+const SCAN_EDGE = 12
+let scan = null
+
+function scanWords(blocks) {
+  const words = []
+  for (const block of blocks) {
+    if (!block.isConnected) continue
+    for (const hit of block.textContent.matchAll(/\S+/g)) words.push({ block, range: rangeIn(block, hit.index, hit.index + hit[0].length) })
+  }
+  return words
+}
+
+function paintScan(from, to) {
+  const sets = Array.from({ length: SCAN_HUES * 2 }, () => [])
+  const box = editor.getBoundingClientRect()
+  const last = Math.min(to, scan.words.length)
+  for (let at = Math.max(0, from); at < last; at++) {
+    const word = scan.words[at]
+    if (word.block === lensBlock || !word.range.startContainer.isConnected) continue
+    const rect = word.range.getBoundingClientRect()
+    if (!rect.width || !box.width) continue
+    const hue = Math.max(0, Math.min(SCAN_HUES - 1, Math.floor(((rect.left + rect.width / 2 - box.left) / box.width) * SCAN_HUES)))
+    const faint = scan.still || at - from < SCAN_EDGE || to - at <= SCAN_EDGE
+    sets[hue + (faint ? SCAN_HUES : 0)].push(word.range)
+  }
+  sets.forEach((ranges, at) => {
+    const name = (at < SCAN_HUES ? "scan" : "scanf") + (at % SCAN_HUES)
+    if (!ranges.length) return CSS.highlights.delete(name)
+    const mark = new Highlight(...ranges)
+    mark.priority = 5
+    CSS.highlights.set(name, mark)
+  })
+}
+
+function stepScan() {
+  const total = scan.words.length
+  /* An undo rebuilds the blocks; read the ones that are still there again. */
+  if (total && !scan.words[0].range.startContainer.isConnected) scan.words = scanWords(scan.blocks)
+  if (scan.ending) scan.tail += scan.pace * 3
+  else {
+    scan.head += scan.pace
+    scan.tail = scan.head - SCAN_BAND
+    if (scan.tail > total) scan.head = 0
+  }
+  if (scan.ending && scan.tail >= Math.min(scan.head, total)) return stopScan(true)
+  paintScan(scan.tail, scan.head)
+}
+
+function startScan(blocks) {
+  stopScan(true)
+  if (!globalThis.CSS?.highlights) return
+  const words = scanWords(blocks)
+  scan = { blocks, words, head: 0, tail: -SCAN_BAND, ending: false, timer: 0, pace: Math.max(2, Math.ceil(words.length / 120)), still: matchMedia("(prefers-reduced-motion: reduce)").matches }
+  if (scan.still) paintScan(0, words.length)
+  else scan.timer = setInterval(stepScan, 60)
+}
+
+/* Ends at once, or lets the colour run out behind the last words it reached. */
+function stopScan(now) {
+  if (!scan) return
+  if (!now && !scan.still) return void (scan.ending = true)
+  clearInterval(scan.timer)
+  scan = null
+  for (let hue = 0; hue < SCAN_HUES; hue++) CSS.highlights.delete("scan" + hue), CSS.highlights.delete("scanf" + hue)
+}
+
+let asking = null /* the request in flight, so the writer can stop it */
+
+async function askEditor() {
+  const button = $("#ask-button")
+  if (asking) return asking.abort()
+  if (editor.hidden) showView("write")
+  const all = [...editor.children]
+  const sent = all.filter((block) => (PROSE.includes(typeOf(block)) || /^h[1-6]$/.test(typeOf(block))) && textOf(block).trim())
+  if (!sent.length) return say("There is nothing to read yet.")
+  const blocks = sent.map((block) => ({ index: all.indexOf(block), type: typeOf(block), text: textOf(block) }))
+  const sentAt = new Map(blocks.map((block, at) => [block.index, sent[at]]))
+  const library = (await listDocs())
+    .filter((doc) => shared || doc.id !== mine?.id)
+    .slice(0, 5)
+    .map((doc) => ({ name: doc.name, text: splitDoc(doc.text).body.slice(0, 2500) }))
+  const request = (asking = new AbortController())
+  button.textContent = "Stop"
+  startScan(sent)
+  let model = "The model"
+  let offered = 0
+  let kept = 0
+  let failed = ""
+  /* Notes arrive one at a time. Each goes through api.note(), so it obeys the editor's rules, and
+     it is placed by the block that was sent, wherever that block is now. */
+  const take = (event) => {
+    if (event?.type === "start") {
+      model = event.model ?? model
+      api.clearNotes()
+    } else if (event?.type === "error") failed = String(event.message)
+    else if (event?.type === "note") {
+      offered++
+      const block = sentAt.get(event.note?.index)
+      try {
+        if (!block?.isConnected) throw new Error("That block is gone.")
+        api.note([...editor.children].indexOf(block), event.note)
+        kept++
+        pointTo(aiNotes.at(-1), "landed")
+      } catch {}
+    }
+  }
+  let clean = false
+  try {
+    const response = await fetch(HELPER + "/notes", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: request.signal,
+      body: JSON.stringify({ compass: api.getCompass(), style: api.getStyle(), stage, blocks, library, stream: true }),
+    })
+    if (!response.ok || !response.headers.get("content-type")?.includes("ndjson")) {
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.error ?? "The helper could not answer.")
+      take({ type: "start", model: data.model })
+      for (const note of Array.isArray(data.notes) ? data.notes : []) take({ type: "note", note })
+    } else {
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let rest = ""
+      for (;;) {
+        const { done, value } = await reader.read()
+        rest += decoder.decode(value ?? new Uint8Array(), { stream: !done })
+        const lines = rest.split("\n")
+        rest = done ? "" : lines.pop()
+        for (const line of lines) if (line.trim()) take(JSON.parse(line))
+        if (done) break
+      }
+    }
+    if (failed) throw new Error(failed)
+    const dropped = offered - kept
+    say(
+      !offered
+        ? `${model} read ${blocks.length} ${blocks.length === 1 ? "block" : "blocks"}. Nothing to raise.`
+        : `${model} left ${kept} ${kept === 1 ? "note" : "notes"}` + (dropped ? `. ${dropped} broke the editor’s rules and ${dropped === 1 ? "was" : "were"} dropped.` : ".")
+    )
+    if (kept && document.activeElement !== editor) toggleNotes(true)
+    clean = true
+  } catch (error) {
+    say(
+      error?.name === "AbortError"
+        ? "Stopped." + (kept ? ` ${kept} ${kept === 1 ? "note stays" : "notes stay"}.` : "")
+        : error instanceof TypeError
+          ? "The helper isn’t running. In Terminal: node scripts/editor-helper.mjs"
+          : String(error.message)
+    )
+  } finally {
+    if (asking === request) asking = null
+    stopScan(!clean)
+    button.textContent = "Ask the editor"
+  }
+}
+
+try {
+  const wish = new URLSearchParams(location.search).get("helper")
+  if (wish === "on") localStorage.setItem(HELPER_FLAG, "on")
+  if (wish === "off") localStorage.removeItem(HELPER_FLAG)
+  if (wish) window.history.replaceState(null, "", location.pathname + location.hash)
+  $("#ask-button").hidden = localStorage.getItem(HELPER_FLAG) !== "on"
+} catch {}
+$("#ask-button").addEventListener("click", askEditor)
 
 /* ---------- X-ray ---------- */
 
@@ -2824,6 +3251,7 @@ handle.addEventListener("pointerup", (event) => {
   if (!state.group) return
   if (state.before) state.before.before(...state.group)
   else editor.append(...state.group)
+  setCaret(state.block, 0)
   changed()
   placeHandle(state.block)
 })
@@ -2915,6 +3343,7 @@ function setView(view) {
   }
   renderCompass()
   updateXray()
+  scheduleLens()
 }
 
 /* For code that changes the view itself: keeps the control in the top bar in step. */
@@ -3042,7 +3471,7 @@ function save() {
     return saving
   }
   const doc = mine
-  Object.assign(doc, { text, name: docName(text), savedAt: Date.now(), adopted: [...adopted], compassLog })
+  Object.assign(doc, { text, name: docName(text), savedAt: Date.now(), adopted: [...adopted], compassLog, stage })
   saving = saving
     .then(() => putDoc({ ...doc }))
     .then((ok) => {
@@ -3134,8 +3563,20 @@ function show(markdown) {
   adopted = []
   compassLog = []
   aiNotes = []
+  asking?.abort()
+  showStage("refine")
   dismissed.clear()
   showCount()
+}
+
+/* Your own document, with what this browser keeps beside its text. */
+function showMine() {
+  show(mine.text)
+  adopted = [...(mine.adopted ?? [])]
+  compassLog = [...(mine.compassLog ?? [])]
+  showStage(mine.stage)
+  updateLens()
+  showShared()
 }
 
 async function leave() {
@@ -3152,9 +3593,7 @@ async function openDoc(doc) {
     if (doc.savedAt) localStorage.setItem(CURRENT, doc.id)
   } catch {}
   mine = doc
-  show(doc.text)
-  adopted = [...(doc.adopted ?? [])]
-  compassLog = [...(doc.compassLog ?? [])]
+  showMine()
   showShared()
   await refreshRecent()
 }
@@ -3179,6 +3618,7 @@ function showShared() {
   $("#shared-pill").hidden = !shared
   $("#shared-label").textContent = shared?.label ?? ""
   $("#shared-save").classList.toggle("is-nudge", sharedEdited())
+  $("#voice-item").textContent = !shared && mine?.voice ? "Stop using as a voice sample" : "Use as a voice sample"
 }
 
 /* Leaving a shared document with edits would lose them, so ask first. */
@@ -3270,6 +3710,8 @@ $("#file-menu").addEventListener("action", (event) => {
     else if (action === "agent") setAgentAccess(!agentAccess)
     else if (action === "editor") setEditorAccess(!editorAccess)
     else if (action === "why") guard(openWhy)
+    else if (action === "voice") toggleVoice()
+    else if (action === "profile") guard(openProfile)
   })
 })
 
@@ -3460,6 +3902,8 @@ async function openWhy() {
 const tipBox = $("#tip")
 let tipFor = null
 let tipTimer = 0
+let tipMuted = null /* the element just pressed: quiet until the pointer leaves it */
+let tipKeys = false /* true while the person is moving by keyboard */
 
 function hideTip() {
   clearTimeout(tipTimer)
@@ -3489,22 +3933,40 @@ function showTip(target) {
 
 document.addEventListener("pointerover", (event) => {
   const target = event.pointerType === "touch" ? null : event.target.closest?.("[data-tip]")
+  if (target !== tipMuted) tipMuted = null
   if (target === tipFor) return
   hideTip()
-  if (!target) return
+  if (!target || target === tipMuted) return
   tipFor = target
   tipTimer = setTimeout(() => showTip(target), 450)
 })
 document.addEventListener("focusin", (event) => {
   const target = event.target.closest?.("[data-tip]")
-  if (!target || !event.target.matches(":focus-visible")) return
+  if (!target || !tipKeys) return
   hideTip()
   tipFor = target
   showTip(target)
 })
-document.addEventListener("focusout", hideTip)
-document.addEventListener("pointerdown", hideTip, true)
-document.addEventListener("keydown", (event) => event.key === "Escape" && hideTip(), true)
+document.addEventListener("focusout", (event) => {
+  if (tipFor?.contains(event.target)) hideTip()
+})
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    tipKeys = false
+    tipMuted = event.target.closest?.("[data-tip]") ?? null
+    hideTip()
+  },
+  true
+)
+document.addEventListener(
+  "keydown",
+  (event) => {
+    tipKeys = true
+    if (event.key === "Escape") hideTip()
+  },
+  true
+)
 addEventListener("scroll", hideTip, { passive: true })
 
 /* ---------- Draft replay ---------- */
@@ -3601,10 +4063,12 @@ const API_HELP = `markdownEditor, version 1. Indexes are zero-based positions in
   onChange(callback)             page scripts only; returns a function that unsubscribes
 Editor methods. An AI editor may read, and may leave notes, but has no way to change the text:
   getCompass()                   { intent, audience, point } as the writer set them
-  getStyle()                     the writer's habits: { documents, sentences, sentenceWords, paragraphWords }
+  getStyle()                     the writer's habits: { documents, sentences, sentenceWords, paragraphWords, profile }
+                                 profile: measured from their voice samples (sentence spread, openers, punctuation, word choice, examples), or null
   getNotes()                     the notes showing now
   note(index, note)              leave one note on a block (one per block; held back while the writer types there)
-      { kind: "question" | "clarify", text, serves }            serves: "intent" | "audience" | "point", and that line must be filled in
+      { kind: "question" | "clarify", text, serves, at }        serves: "intent" | "audience" | "point", and that line must be filled in
+                                                                at (optional): exact words in the block that the note is about
       { kind: "offer", text, serves, replaces, options }        replaces: exact text in the block; options: up to 3 wordings the writer may click
       { kind: "memory", text, basis, url }                      basis: "own" | "checked" (needs an https url) | "recalled"
   clearNotes()
@@ -3711,7 +4175,11 @@ const api = Object.freeze({
     return true
   },
   getCompass: () => ({ intent: compass.intent, audience: compass.audience, point: compass.point }),
-  getStyle: () => ({ ...style }),
+  getStyle() {
+    if (!voice || voice.sentences < 20) return { ...style, profile: null }
+    const { sources, words, ...profile } = voice
+    return { ...style, profile }
+  },
   getNotes: () => notes.map((each) => ({ index: [...editor.children].indexOf(each.block), kind: each.kind ?? "question", text: each.text, serves: each.serves ?? null, basis: each.basis ?? null })),
   note(index, note) {
     prepare()
@@ -3720,6 +4188,8 @@ const api = Object.freeze({
     if (!["question", "clarify", "offer", "memory"].includes(note?.kind)) throw new TypeError('kind must be "question", "clarify", "offer" or "memory"')
     if (!short(note.text, 280)) throw new TypeError("text must be a string of up to 280 characters")
     const made = { kind: note.kind, text: note.text.trim(), block, key: "ai:" + note.kind + ":" + note.text }
+    /* Where in the block the note points. Words that are not there are ignored, and the note stands for the whole block. */
+    if (typeof note.at === "string" && note.at.trim() && note.at.length <= 200 && block.textContent.includes(note.at.trim())) made.at = note.at.trim()
     if (note.kind === "memory") {
       if (!["own", "checked", "recalled"].includes(note.basis)) throw new TypeError('a memory note needs basis: "own", "checked" or "recalled"')
       if (note.basis === "checked" && !/^https:\/\/\S+$/.test(note.url ?? "")) throw new TypeError("a checked memory needs an https url the writer can open")
@@ -3886,7 +4356,7 @@ async function boot() {
       const markdown = linked ? await unpack(location.hash.slice(3)) : await articleMarkdown(open)
       await openShared(linked ? "Shared document" : "From " + open.replace(/^.*\//, ""), markdown)
     } catch {
-      show(mine.text)
+      showMine()
       say(linked ? "That link could not be opened. It may have been cut short when it was sent." : "That link could not be opened.")
     }
     window.history.replaceState(null, "", location.pathname)
@@ -3895,7 +4365,7 @@ async function boot() {
     shared = { label: session.label, original: typeof session.original === "string" ? session.original : session.text }
     show(session.text)
     showShared()
-  } else show(mine.text)
+  } else showMine()
   await refreshRecent()
   await refreshStyle()
 }
@@ -3904,7 +4374,7 @@ document.body.classList.add("is-loading")
 boot()
   .catch(() => {
     mine ??= blankDoc(SAMPLE)
-    show(mine.text)
+    showMine()
   })
   .finally(() => document.body.classList.remove("is-loading"))
 </script>

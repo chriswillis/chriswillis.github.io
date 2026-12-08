@@ -44,22 +44,22 @@
 <body>
 <main class="stage">
   <aside>
-    <span class="label">What the editor is pointing at</span>
+    <span class="label">Suggestions</span>
     <ul class="counts" id="counts"></ul>
-    <span class="label own">What its memory draws on (demo)</span>
+    <span class="label own">Sources (demo)</span>
     <ul class="library">
       <li>Notes from the support year · March</li>
       <li>Offsite talk, second draft · June</li>
       <li>This draft, and its compass</li>
       <li>Two pages opened on the web</li>
     </ul>
-    <button class="btn" id="held-toggle" aria-expanded="false">Show what it held back (3)</button>
+    <button class="btn" id="held-toggle" aria-expanded="false">Held back (3)</button>
     <ul class="held" id="held" hidden>
-      <li>“No blockers” is also in yesterday’s draft.<em>Not unexpected: you wrote it yesterday.</em></li>
-      <li>“Leverage” appears in three of your other documents.<em>Not useful: it bears on no line of your compass.</em></li>
-      <li>Something about open-plan offices and meeting length.<em>Not understandable: there is no source it can name.</em></li>
+      <li>“No blockers” is also in yesterday’s draft.<em>Expected. You wrote it yesterday.</em></li>
+      <li>“Leverage” appears in three of your other documents.<em>No bearing on your compass.</em></li>
+      <li>Something about open-plan offices and meeting length.<em>No source it can name.</em></li>
     </ul>
-    <p class="rule">The editor has three verbs: ask, offer and point. This page is only “point”. A pointing joins a passage to something remembered and says how the editor knows it. It carries no opinion and no adjective, so what to do about it is still the writer’s call. One is open at a time. It is shown only if it is unexpected, useful and understandable.</p>
+    <p class="rule">Each suggestion links a passage to something remembered, and says how the editor knows it. No opinions. One open at a time.</p>
   </aside>
   <article class="draft"></article>
   <aside id="glosses"></aside>
@@ -76,14 +76,14 @@ const POINTINGS = [
   { p: 0, basis: "own", phrase: "Every Monday at nine, twelve of us", there: "Every Monday at nine, twelve of us could be doing something else.", from: "This draft, last line" },
   { p: 2, basis: "checked", phrase: "at the speed of speech", there: "Audiobooks are recommended at 150 to 160 words a minute, and slide presentations at 100 to 125.", from: "Wikipedia, “Words per minute”", url: "https://en.wikipedia.org/wiki/Words_per_minute" },
   { p: 2, basis: "recalled", phrase: "a page of writing does better", there: "Silent reading runs at about 240 words a minute.", from: "Recalled from a 2019 review",
-    check: { basis: "failed", name: "Checked: does not match", there: "The page opened gives 355 words a minute, from a 1901 study. The 240 figure is not on it.", from: "Wikipedia, “Words per minute”", url: "https://en.wikipedia.org/wiki/Words_per_minute" } },
-  { p: 3, basis: "recalled", phrase: "$37 billion a year", there: "This figure appears in many articles about meetings.", from: "Recalled. The study behind it is not known to the editor",
-    check: { basis: "failed", name: "Checked: no source found", there: "Lucid Meetings followed the citations for this figure from one post to the next and reported that they never arrive at an original study.", from: "Lucid Meetings, a review of meeting statistics", url: "https://www.lucidmeetings.com/sites/default/files/hubfs/Number-Effectiveness-Cost-LucidMeetings.pdf" } },
+    check: { basis: "failed", there: "The page opened gives 355 words a minute, from a 1901 study. The 240 figure is not on it.", from: "Wikipedia, “Words per minute”", url: "https://en.wikipedia.org/wiki/Words_per_minute" } },
+  { p: 3, basis: "recalled", phrase: "$37 billion a year", there: "This figure appears in many articles about meetings.", from: "Recalled. Study unknown",
+    check: { basis: "failed", there: "Lucid Meetings followed the citations for this figure from one post to the next and reported that they never arrive at an original study.", from: "Lucid Meetings, a review of meeting statistics", url: "https://www.lucidmeetings.com/sites/default/files/hubfs/Number-Effectiveness-Cost-LucidMeetings.pdf" } },
   { p: 4, basis: "own", phrase: "People wrote two paragraphs on Friday.", there: "Friday updates took people about ten minutes. I timed mine.", from: "Notes from the support year · March. Not in this draft" },
   { p: 5, basis: "own", phrase: "candour compounds", there: "Trust compounds. So does its absence.", from: "Offsite talk, second draft · June" },
-  { p: 6, basis: "compass", phrase: "Everyone gets the hour back, and we get a record we can search.", there: COMPASS.point, from: "Your compass: Point" },
+  { p: 6, basis: "compass", phrase: "Everyone gets the hour back, and we get a record we can search.", there: COMPASS.point, from: "Your point" },
 ]
-const NAMES = { own: "Your own words", checked: "Checked", recalled: "Recalled, not checked", compass: "This line carries your point", failed: "Checked" }
+const NAMES = { own: "You", checked: "Confirmed", recalled: "Unchecked", compass: "Compass", failed: "Not confirmed" }
 const box = $("#glosses")
 const original = paragraphs.map((p) => p.textContent)
 const escape = (text) => text.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c])
@@ -107,16 +107,16 @@ function render(point) {
   const more = el("div", { className: "more" })
   if (point.was) more.append(el("blockquote", { className: "was", textContent: point.was }))
   more.append(el("blockquote", { textContent: point.basis === "own" || point.basis === "compass" ? "“" + point.there + "”" : point.there }), el("span", { className: "from", textContent: point.from }))
-  if (point.url) more.append(el("br"), el("a", { href: point.url, target: "_blank", rel: "noopener", className: "btn", style: "display:inline-flex;align-items:center;text-decoration:none", textContent: "Open the source" }))
+  if (point.url) more.append(el("br"), el("a", { href: point.url, target: "_blank", rel: "noopener", className: "btn", style: "display:inline-flex;align-items:center;text-decoration:none", textContent: "Source" }))
   if (point.check) {
-    const check = el("button", { className: "btn", textContent: "Check it" })
+    const check = el("button", { className: "btn", textContent: "Check" })
     check.addEventListener("click", (event) => {
       event.stopPropagation()
       check.disabled = true
       check.textContent = "Checking…"
       /* The pause stands in for a live lookup. The result is the recorded one. */
       setTimeout(() => {
-        Object.assign(point, { was: point.there, trail: "Recalled, then checked. This note changed when the check came back.", ...point.check, check: null })
+        Object.assign(point, { was: point.there, trail: "Unchecked until now.", ...point.check, check: null })
         render(point)
         counts()
         place()
@@ -200,7 +200,7 @@ function follow() {
 
 function counts() {
   const live = POINTINGS.filter((point) => !point.gone)
-  const rows = [["own", "Your own words"], ["compass", "Your compass"], ["checked", "Checked, and it holds"], ["failed", "Checked, and it does not"], ["recalled", "Recalled, not checked"]]
+  const rows = [["own", "You"], ["compass", "Compass"], ["checked", "Confirmed"], ["failed", "Not confirmed"], ["recalled", "Unchecked"]]
   $("#counts").replaceChildren(...rows.map(([basis, name]) => el("li", {}, el("span", { className: "label " + (basis === "compass" ? "bearing" : basis), textContent: name }), el("b", { textContent: live.filter((point) => point.basis === basis).length }))))
 }
 
@@ -208,7 +208,7 @@ $("#held-toggle").addEventListener("click", (event) => {
   const shown = $("#held").hidden
   $("#held").hidden = !shown
   event.currentTarget.setAttribute("aria-expanded", String(shown))
-  event.currentTarget.textContent = shown ? "Hide what it held back" : "Show what it held back (3)"
+  event.currentTarget.textContent = shown ? "Hide held back" : "Held back (3)"
 })
 addEventListener("scroll", () => { pinned = false; follow() }, { passive: true })
 addEventListener("resize", place)
