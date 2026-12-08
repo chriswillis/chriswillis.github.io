@@ -4,22 +4,28 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<title>Color Ramp v3: consequence diffs (prototype, rev 3)</title>
+<title>Color Ramp v3 prototype: consequence diffs, hue compass and palette shuffle</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
-/* Prototype of v3 idea 3, revision 3. Flexoki chrome and IBM Plex, like Color Ramp v2. */
+/* Prototype of v3 idea 3, revision 3. Flexoki chrome and IBM Plex, like Color Ramp v2.
+   Secondary text (--tx-2) was Flexoki's 600/500 gray: APCA Lc 73 in light and 37 in dark, which this page's own badge calls
+   "Large text" and "Icons and UI only". It is now Lc 93 (light) and 76 (dark), with dark primary text at Lc 90.
+   The SIZES are still below what APCA's table asks for (see README, J1): that needs a decision, not a patch. */
 :root {
   --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
   --bg: #FFFCF0; --bg-2: #F2F0E5; --ui: #E6E4D9; --ui-2: #DAD8CE; --ui-3: #CECDC3;
-  --tx-3: #B7B5AC; --tx-2: #6F6E69; --tx: #100F0F; --ac: #24837B; --bad: #AF3029; --r: .5rem;
+  --tx-3: #B7B5AC; --tx-2: #403E3C; --tx: #100F0F; --ac: #24837B; --bad: #AF3029; --r: .5rem;
 }
 @media (prefers-color-scheme: dark) { :root { color-scheme: dark;
-  --bg: #100F0F; --bg-2: #1C1B1A; --ui: #282726; --ui-2: #343331; --ui-3: #403E3C; --tx-3: #575653; --tx-2: #878580; --tx: #CECDC3; --ac: #3AA99F; --bad: #D14D41; } }
+  --bg: #100F0F; --bg-2: #1C1B1A; --ui: #282726; --ui-2: #343331; --ui-3: #403E3C; --tx-3: #575653; --tx-2: #F2F0E5; --tx: #FFFCF0; --ac: #3AA99F; --bad: #D14D41; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--tx); font-family: var(--sans); font-weight: 300; font-size: 1rem; line-height: 1.5; }
+body { background: var(--bg); color: var(--tx); font-family: var(--sans); font-weight: 400; font-size: 1rem; line-height: 1.5; }
+/* Type rule (Chris, 7 Dec): notes and body text pass the APCA sizes this page shows for swatches. Everything outside a swatch
+   is 16px regular or larger: --tx needs 15px (light) and 14.5px (dark), --tx-2 needs 16px (light) and 15.5px (dark).
+   Swatch labels stay 12px by the same decision, so ramps keep up to 16 steps in a row. */
 button, select, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
@@ -28,36 +34,38 @@ main { max-width: 84rem; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 h1 { font-size: 1.7rem; font-weight: 400; letter-spacing: -.02em; margin: .25rem 0 0; }
 .lede, .sub { color: var(--tx-2); max-width: 52rem; }
 .lede { margin: .4rem 0 1rem; }
-.sub { font-size: .875rem; margin: .35rem 0 0; }
-.pill { font-size: .75rem; padding: .05rem .45rem; border-radius: 999px; border: 1px solid var(--ui-2); color: var(--tx-2); vertical-align: middle; }
+.sub { font-size: 1rem; margin: .35rem 0 0; }
+.pill { display: inline-block; white-space: nowrap; font-size: 1rem; font-weight: 400; letter-spacing: 0; padding: .05rem .45rem; border-radius: 999px; border: 1px solid var(--ui-2); color: var(--tx-2); vertical-align: middle; }
 .top { position: sticky; top: 0; z-index: 3; background: var(--bg); border-top: 1px solid var(--ui); border-bottom: 1px solid var(--ui); }
 .ctl { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; padding: .75rem 0 .5rem; }
-.ctl label { display: flex; gap: .5rem; align-items: center; font-size: .875rem; color: var(--tx-2); }
+.ctl label { max-width: 100%; min-width: 0; display: flex; gap: .5rem; align-items: center; font-size: 1rem; color: var(--tx-2); }
 .ctl input[type=text] { width: 8rem; font-family: var(--mono); padding: .3rem .45rem; border: 1px solid var(--ui-2); border-radius: var(--r); background: var(--bg); }
 .ctl input[type=text][aria-invalid=true] { border-color: var(--bad); }
 .ctl input[type=color] { width: 2.25rem; height: 2.25rem; border: 1px solid var(--ui-2); border-radius: var(--r); padding: 0; background: none; }
-.ctl select { padding: .3rem .45rem; border: 1px solid var(--ui-2); border-radius: var(--r); background: var(--bg); }
+.ctl select { max-width: 100%; min-width: 0; text-overflow: ellipsis; padding: .3rem .45rem; border: 1px solid var(--ui-2); border-radius: var(--r); background: var(--bg); }
 .seg { display: inline-flex; border: 1px solid var(--ui-2); border-radius: var(--r); overflow: hidden; }
-.seg button { border: 0; background: none; padding: .3rem .7rem; font-size: .875rem; color: var(--tx-2); }
+.seg button { border: 0; background: none; padding: .3rem .7rem; font-size: 1rem; color: var(--tx-2); }
 .seg button[aria-pressed=true] { background: var(--tx); color: var(--bg); }
-#msg { color: var(--bad); font-size: .875rem; }
+.seg button:disabled { opacity: .45; cursor: default; }
+#msg { color: var(--tx); font-size: 1rem; border-left: .25rem solid var(--bad); padding-left: .5rem; } /* red as a mark, not as the text color: the red is Lc 79 in light and 32 in dark */
+#msg:empty { display: none; }
 /* The consequence line: what the last settled change did. */
 .news { display: flex; gap: .75rem; align-items: flex-start; min-height: 2.6rem; padding: .35rem 0 .6rem; }
 .news .body { flex: 1; }
-.news p { margin: 0; font-size: .95rem; }
+.news p { margin: 0; font-size: 1rem; }
 .news p.quiet { color: var(--tx-2); }
-.news details { font-size: .875rem; color: var(--tx-2); margin-top: .2rem; }
+.news details { font-size: 1rem; color: var(--tx-2); margin-top: .2rem; }
 .news details ul { margin: .25rem 0 0; padding-left: 1.1rem; }
-.tool { border: 1px solid var(--ui-2); background: var(--bg); color: var(--tx-2); border-radius: 999px; padding: .2rem .8rem; font-size: .875rem; white-space: nowrap; }
+.tool { border: 1px solid var(--ui-2); background: var(--bg); color: var(--tx-2); border-radius: 999px; padding: .2rem .8rem; font-size: 1rem; white-space: nowrap; }
 .tool:hover:not(:disabled) { color: var(--tx); border-color: var(--ui-3); }
 .tool:disabled { opacity: .45; cursor: default; }
 /* The stage is painted with the background being measured. */
 .stage { margin-top: 1rem; border-radius: .7rem; padding: 1rem; transition: background-color .3s; }
 .rampsec + .rampsec { margin-top: 1.1rem; }
-.rowlab { font-size: .8125rem; margin: 0 0 .3rem; display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; opacity: .9; }
-.rowlab b { font-weight: 500; font-size: .875rem; }
-.copy { border: 1px solid currentColor; background: transparent; color: inherit; opacity: .85; border-radius: 999px; padding: .05rem .6rem; font-size: .75rem; }
-.copy:hover { opacity: 1; }
+.rowlab { font-size: 1rem; margin: 0 0 .3rem; display: flex; gap: .75rem; align-items: baseline; flex-wrap: wrap; }
+.rowlab b { font-weight: 500; font-size: 1rem; }
+.copy { border: 1px solid currentColor; background: transparent; color: inherit; border-radius: 999px; padding: .05rem .6rem; font-size: 1rem; }
+.copy:hover { text-decoration: underline; }
 .ramp { display: grid; gap: 2px; border-radius: var(--r); overflow: hidden; }
 .sw { position: relative; min-height: 7.4rem; padding: .4rem .45rem; font-size: .75rem; line-height: 1.3; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: .25rem; border: 0; text-align: left; cursor: copy; transition: background-color .35s ease, color .35s ease; }
 .sw:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
@@ -83,10 +91,50 @@ h1 { font-size: 1.7rem; font-weight: 400; letter-spacing: -.02em; margin: .25rem
 .dragging .badge.chg .g { box-shadow: none; }
 .dragging .badge .was { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sw, .stage, .dragging.hop .sw { transition: none; } .badge.chg .g { animation: none; } }
-.legend { font-size: .875rem; color: var(--tx-2); margin: .75rem 0 0; max-width: 62rem; }
-.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: .45rem .9rem; border-radius: 999px; font-size: .875rem; opacity: 0; pointer-events: none; transition: opacity .15s; }
+.legend { font-size: 1rem; color: var(--tx-2); margin: .75rem 0 0; max-width: 62rem; }
+/* Hue compass (idea 1): the palette's authored hues as a ring, your color in its gap, and how wide that gap is. */
+.compass { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--ui); }
+.compass .fig { aspect-ratio: 1; width: 100%; }
+.compass .fig svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.compass .fig text { font: 400 16px var(--sans); fill: var(--tx); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.compass .fig text.m { fill: var(--tx-2); }
+.compass h2 { font-size: 1.1rem; font-weight: 500; margin: 0 0 .4rem; }
+.compass p { margin: .35rem 0; max-width: 44rem; }
+.compass details p:empty { display: none; }
+.compass details p { color: var(--tx-2); }
+.compass #cmp2 b { font-weight: 500; }
+#snapbox { margin: .6rem 0 .9rem; padding: .7rem .8rem; border: 1px dashed var(--ui-3); border-radius: var(--r); max-width: 44rem; min-height: 15.25rem; transition: opacity .15s; }
+#snapbox.wait { opacity: .5; }
+#snappair { display: flex; gap: .5rem; margin-bottom: .5rem; flex-wrap: wrap; }
+#snappair .chip { display: flex; flex-direction: column; gap: .15rem; font-size: 1rem; color: var(--tx-2); }
+#snapbox #snapt2 { font-size: 1rem; margin: 0 0 .55rem; }
+#snappair[hidden] { display: none; }
+#snappair i { display: block; width: 8.5rem; height: 2.4rem; border: 1px solid var(--ui-3); border-radius: .3rem; }
+.compass details { font-size: 1rem; color: var(--tx-2); max-width: 44rem; }
+.compass details summary { cursor: pointer; width: max-content; }
+#modenote { font-size: 1rem; color: var(--tx-2); }
+#modenote:empty { display: none; }
+#snapbox p { margin: 0 0 .5rem; font-size: 1rem; }
+#snapbox .tool { color: var(--tx); }
+#snapgo { color: var(--tx); }
+#snapgo[hidden] { display: none; }
+#snapt:focus-visible { outline-offset: 4px; }
+.palpick, .ctl > * { max-width: 100%; }
+@media (max-width: 760px) { .compass { grid-template-columns: 1fr; } .compass .fig { max-width: 19.5rem; } #snapbox { min-height: 21.25rem; } }
+/* Why this ramp (ideas 6 and 7): one closed line under the ramps; sentences and one small chart. */
+#why { margin: .9rem 0 0; max-width: 46rem; color: var(--tx-2); }
+#why summary { cursor: pointer; width: max-content; max-width: 100%; }
+#why p { margin: .35rem 0; }
+#whyfig { margin-top: .6rem; }
+#whyfig:empty, #whyk:empty { display: none; }
+#whyfig svg { display: block; overflow: visible; }
+#whyfig text { font: 400 16px var(--sans); fill: var(--tx-2); }
+/* Palette shuffle (idea 2): Next and Back beside the palette menu step through the palettes. */
+.palpick { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; max-width: 100%; }
+.palpick .tool { min-width: 2.25rem; min-height: 2.25rem; color: var(--tx); }
+.toast { position: fixed; left: 50%; bottom: 1.25rem; transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: .45rem .9rem; border-radius: 999px; font-size: 1rem; opacity: 0; pointer-events: none; transition: opacity .15s; }
 .toast.on { opacity: 1; }
-footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
+footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
 /* Narrow screens: each ramp becomes a vertical list; the controls stop being sticky. */
 @media (max-width: 760px) {
   .top { position: static; }
@@ -101,13 +149,13 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
 </head>
 <body>
 <main id="root">
-  <h1>Color Ramp v3: consequence diffs <span class="pill">prototype, rev 3</span></h1>
-  <p class="lede">Each swatch says what text it can carry on the background below, measured with APCA, with the smallest size that works. When you change your color or palette, the swatches ease to their new values, what happened to your color is said first, and any other swatch that changed is outlined. Built on the Palette DNA engine; nothing in the engine, palettes or v2 is changed.</p>
+  <h1>Color Ramp v3 <span class="pill">prototype: diffs + compass + shuffle</span></h1>
+  <p class="lede">Each swatch says what text it can carry on the background below, measured with APCA, with the smallest size that works. When you change your color or palette, the swatches ease to their new values, what happened to your color is said first, and any other swatch that changed is outlined. Below the ramps, a ring shows the palette’s own hues, with yours among them and the nearest house color beside it, one click away. When your color is one of the palette’s own, you get that palette’s ramp exactly as written. Next, beside the palette menu, steps your color through all 16 palettes. Built on the Palette DNA engine; nothing in the engine, palettes or v2 is changed.</p>
   <div class="top">
     <div class="ctl">
       <label>Your color <input id="c1" type="text" value="#9D58BA" spellcheck="false" autocomplete="off" aria-describedby="c1hint msg" /><input id="c1p" type="color" value="#9D58BA" aria-label="Pick your color" /></label>
-      <label>Match the style of <select id="pal"></select></label>
-      <span class="seg" role="group" aria-label="How to treat your color"><button type="button" data-mode="through">Keep it exact</button><button type="button" data-mode="fit">Blend with the palette</button></span>
+      <span class="palpick"><label>Match the style of <select id="pal"></select></label><button type="button" class="tool" id="dprev" aria-label="Previous palette" title="Previous palette">‹ Previous</button><button type="button" class="tool" id="dnext" aria-label="Next palette" title="Next palette. Keep pressing to step through all of them.">Next ›</button></span>
+      <span class="seg" role="group" aria-label="How to treat your color"><button type="button" data-mode="through" aria-describedby="modenote">Keep it exact</button><button type="button" data-mode="fit" aria-describedby="modenote">Blend with the palette</button></span><span id="modenote"></span><button type="button" class="tool" id="ownsw" hidden></button>
       <span class="seg" role="group" aria-label="Background"><button type="button" data-bg="light">Light</button><button type="button" data-bg="dark">Dark</button></span>
       <span id="msg"></span>
     </div>
@@ -121,26 +169,40 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
   </div>
   <p id="c1hint" class="sub">Type a six-digit hex, or press Enter for other formats. In the color field, the up and down arrow keys nudge lightness (Shift for more); nudging back returns to exactly where you started.</p>
   <div class="stage" id="stage"></div>
+  <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
   <p class="legend" id="legend"></p>
+  <section class="compass" aria-labelledby="cmph">
+    <div class="fig" id="cmpfig" role="img" aria-label="Hue compass"></div>
+    <div class="txt">
+      <h2 id="cmph">The nearest house color</h2>
+      <div id="snapbox"><span id="snappair" hidden><span class="chip"><i id="snapa"></i><span id="snapal"></span></span><span class="chip"><i id="snapb"></i><span id="snapbl"></span></span></span><p id="snapt" tabindex="-1"></p><p id="snapt2" class="sub"></p><a id="snapgo" href="#ownsw" hidden>Go to that button</a><button type="button" class="tool" id="snap" hidden></button></div>
+      <details id="cmpd"><summary>How this is judged</summary><p id="cmp1"></p><p id="cmp2"></p><p id="cmp3" class="sub"></p></details>
+    </div>
+  </section>
   <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="alert" class="sr" role="alert"></div>
   <div class="toast" id="toast" role="status"></div>
-  <footer>Prototype for review. Size bands and diff logic: diffs.js. Text sizes: APCA font lookup table (apca-font-lookup.js, from Myndex's apca-w3, public beta, used under its W3 licence). Engine: assets/palette-dna/engine.js. Palettes belong to their authors.</footer>
+  <footer>Prototype for review. Size bands and diff logic: diffs.js. Compass: compass.js. Shuffle: dialects.js. Why this ramp: why.js. Text sizes: APCA font lookup table (apca-font-lookup.js, from Myndex's apca-w3, public beta, used under its W3 licence). Engine: assets/palette-dna/engine.js. Palettes belong to their authors.</footer>
 </main>
 <script src="../assets/palette-dna/palettes.js?v=2026-11-20"></script>
 <script src="../assets/palette-dna/engine.js?v=2026-11-20"></script>
 <script src="apca-font-lookup.js?v=0.1.9"></script>
-<script src="diffs.js?v=2026-12-07b"></script>
+<script src="diffs.js?v=2026-12-07c"></script>
+<script src="compass.js?v=2026-12-07"></script>
+<script src="dialects.js?v=2026-12-08b"></script>
+<script src="why.js?v=2026-12-08b"></script>
 <script>
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); }, E = Engine, R = RampDiffs;
-  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light' };
+  var $ = function (id) { return document.getElementById(id); }, E = Engine, R = RampDiffs, HC = HueCompass, D = Dialects;
+  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', snap: '' }; // snap: 'off' = show the worked-out ramp even though the color is one of the palette's own steps
   try { var q = new URLSearchParams(location.search); Object.keys(S).forEach(function (k) { if (q.get(k)) S[k] = q.get(k); }); } catch (e) {}
+  S.snap = S.snap === 'off' ? 'off' : '';
   if (!PALETTES.some(function (p) { return p.id === S.pal; })) S.pal = 'tailwind4';
   if (S.mode !== 'fit') S.mode = 'through';
   if (S.bg !== 'dark') S.bg = 'light';
-  try { E.parse(S.color); } catch (e) { S.color = '#9D58BA'; }
+  var linkNote = '';
+  try { E.parse(S.color); } catch (e) { linkNote = 'The color in this link could not be read, so the page is showing #9D58BA.'; S.color = '#9D58BA'; }
 
   var SETTLE_PICK = 350, SETTLE_TYPE = 600;
   var cur = null, baseline = null, baseBg = null, baseBrand = null, baseSteps = null, baseCells = null, basePal = '';
@@ -153,21 +215,34 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
   function ratio(a, b) { return E.cr(Y(a), Y(b)); }
   function lcOf(fg, bg) { return E.apca(E.apcaY(fg[0], fg[1], fg[2]), E.apcaY(bg[0], bg[1], bg[2])); }
   function ink(l) { return ratio(l, [1, 0, 0]) > ratio(l, [0, 0, 0]) ? '#FFFFFF' : '#000000'; }
+  function poss(n) { n = String(n).replace(/\s*\([^)]*\)$/, ''); return n + (/s$/i.test(n) ? '\u2019' : '\u2019s'); } // "Meridian Light (charts)" -> "Meridian Light\u2019s"
   function cap(s) { s = String(s); return s.charAt(0).toUpperCase() + s.slice(1); }
   function slug(s) { return String(s).toLowerCase().replace(/[^a-z0-9-]+/g, '-'); }
   function dragging() { return $('root').classList.contains('dragging'); }
   function model(p) { return MCACHE[p.id] || (MCACHE[p.id] = E.build(p, p.neutral, p.gamut)); } // depends only on the palette
 
   // ---------- model: v2's build path (seedMap -> genAnchors) plus the default neutral ----------
-  function compute() {
+  function compute(forceOwn) {
     var p = pal(), lab = E.parse(S.color), M = model(p), seed = { lab: lab, map: M.seedMap(lab) };
-    var g = M.genAnchors([seed], { cap: S.mode === 'fit' });
-    if (!g || !g.length) return { err: 'This color is too close to black, white or gray to build a ramp from. The page is still showing your last color.' };
-    var anchor = g.findIndex(function (x) { return x.anchor; });
-    if (anchor < 0) return { err: 'The engine did not mark which step is your color. The page is still showing your last color.' };
-    var brand = { id: 'yours', name: 'Your', title: 'Your ramp', steps: g.map(function (x) { return String(x.step); }), labs: g.map(function (x) { return [x.L, x.a, x.b]; }), anchor: anchor };
-    var ah = hx(brand.labs[anchor]).toUpperCase(), ih = hx(lab).toUpperCase();
-    brand.meta = ah === ih ? 'Your color is step ' + brand.steps[anchor] + ', kept exact.' : 'Your color became ' + ah + ' at step ' + brand.steps[anchor] + ' to blend with ' + p.name + '.';
+    // When your color is one of the palette's own steps, the ramp shown is that ramp as written (Chris, 7 Dec), unless switched off.
+    var hit = HC.match(E, p, S.color), own = S.snap === 'off' && !forceOwn ? null : hit, anchor, brand, noFallback = !!forceOwn;
+    var workable = true;
+    if (own) { try { var g0 = M.genAnchors([seed], { cap: S.mode === 'fit' }); workable = !!(g0 && g0.length && g0.some(function (x) { return x.anchor; })); } catch (e) { workable = false; } }
+    if (own) {
+      anchor = own.anchor;
+      brand = { id: 'yours', name: 'Your', title: 'Your ramp', steps: own.steps, labs: own.labs, anchor: anchor,
+        meta: 'This is ' + poss(p.name) + ' own ' + own.name + ' ramp, exactly as written. Your color is step ' + own.steps[anchor] + '.' };
+    } else {
+      var g = M.genAnchors([seed], { cap: S.mode === 'fit' }), why = '';
+      if (!g || !g.length) why = 'too close to black, white or gray to build a ramp from';
+      else { anchor = g.findIndex(function (x) { return x.anchor; }); if (anchor < 0) why = 'not one the engine could place on a step'; }
+      // "Use the worked-out ramp" was chosen (snap=off), but nothing can be worked out from this color: show the palette's own ramp after all.
+      if (why && hit && !noFallback) return compute(true);
+      if (why) return { err: why };
+      brand = { id: 'yours', name: 'Your', title: 'Your ramp', steps: g.map(function (x) { return String(x.step); }), labs: g.map(function (x) { return [x.L, x.a, x.b]; }), anchor: anchor };
+      var ah = hx(brand.labs[anchor]).toUpperCase(), ih = hx(lab).toUpperCase();
+      brand.meta = ah === ih ? 'Your color is step ' + brand.steps[anchor] + ', kept exact.' : 'Your color became ' + ah + ' at step ' + brand.steps[anchor] + ' to blend with ' + p.name + '.';
+    }
     var nst = (p.neutralSteps && p.neutralSteps[p.neutral]) || p.steps;
     var neu = { id: 'neutral', name: cap(p.neutral), title: cap(p.neutral), steps: nst.map(String), labs: p.neutrals[p.neutral].map(E.parse), anchor: -1, meta: 'The default neutral in ' + p.name + '.' };
     var bgLab = E.parse(S.bg === 'dark' ? p.poles.dark : p.poles.light);
@@ -182,7 +257,7 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
       });
     });
     var bc = brand.cells[anchor];
-    return { p: p, ramps: ramps, grades: grades, bgLab: bgLab, bgHex: hx(bgLab), bgName: bgName, brand: { key: bc.key, step: bc.step, band: bc.band } };
+    return { p: p, M: M, seedLab: lab, ramps: ramps, grades: grades, bgLab: bgLab, bgHex: hx(bgLab), bgName: bgName, workable: workable, own: own ? own.name : '', hit: hit ? { name: hit.name, step: hit.steps[hit.anchor], also: hit.also || [] } : null, brand: { key: bc.key, step: bc.step, band: bc.band } };
   }
 
   // ---------- keyed renderer: one element per ramp and per step, created once, updated in place ----------
@@ -263,6 +338,161 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
     $('legend').textContent = 'Each badge says what text the swatch can carry on ' + m.bgName + ' (' + m.bgHex + '), with the smallest size that works at regular weight: Body text (about 14.5–18px, with the bold size too), Large text (about 18.5–42px, headings), Icons and UI only (not for text), or too faint (borders and dividers at most). Small text needs bold: no color pair on a screen reaches 12–14px at regular weight. Sizes come from APCA’s font table, which is still a public beta; hover a swatch for the numbers. The small WCAG mark is the WCAG 2 result, kept because audits still test it. An outlined badge changed in your last change.';
   }
 
+  // ---------- hue compass (idea 1) ----------
+  var FACT = {}, RING = {}, snapHex = null, snapRamp = '', snapStep = '', snapMsg = '', snapAct = '', baseOwn = '', baseHit = '', btnKey = '', btnAt = 0;
+  function pt(deg, r) { var a = (deg - 90) * Math.PI / 180; return [(150 + r * Math.cos(a)).toFixed(1), (150 + r * Math.sin(a)).toFixed(1)]; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // ---------- why this ramp (ideas 6 and 7): sentences and one small chart, inside a closed line ----------
+  // Everything said is measured on the ramp shown, against the two palette ramps it was worked out between (why.js).
+  var whyArgs = null;
+  function paintWhy(m, o) {
+    whyArgs = [m, o];
+    var br = m.ramps[0];
+    var pn = m.p.name, T = $('whyt'), F = $('whyfig'), K = $('whyk'), ps = [];
+    if (m.own) ps = ['This is ' + poss(pn) + ' own ' + m.own + ' ramp, exactly as its authors wrote it. Nothing was worked out.'];
+    else if (!o) ps = ['This color is too close to gray to have a hue, so there is nothing to compare it with.'];
+    var A = null, B = null, meas = null;
+    if (!ps.length) {
+      var ra = m.p.ramps[o.gap.a], rb = m.p.ramps[o.gap.b]; A = ra && ra.map(E.parse); B = rb && rb.map(E.parse);
+      meas = Why.measure(br.labs, A, B);
+      var ah = hx(br.labs[br.anchor]).toUpperCase(), exact = S.mode !== 'fit' || ah === hx(m.seedLab).toUpperCase();
+      ps = Why.sentences(meas, { pal: poss(pn), a: o.gap.a, b: o.gap.b, step: br.steps[br.anchor], exact: exact, hex: ah });
+    }
+    var h = ps.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('');
+    if (T.innerHTML !== h) T.innerHTML = h;
+    if (!meas || !$('why').open) { if (!meas) { F.innerHTML = ''; setText(K, ''); } return; }
+    // The chart is drawn at its true pixel size, so its labels stay 16px at any width. It is the shape the first sketch
+    // promised: vividness (chroma) up the side, lightness along the bottom, your ramp over the two it came from.
+    var W = Math.max(260, Math.min(560, $('why').clientWidth)), H = 284, x0 = 14, x1 = W - 14, y0 = 34, y1 = H - 62, n = meas.n, labs = br.labs;
+    var ch = function (l) { return Math.hypot(l[1], l[2]); }, all = labs.concat(A, B);
+    var Lmax = Math.max.apply(null, all.map(function (l) { return l[0]; })), Lmin = Math.min.apply(null, all.map(function (l) { return l[0]; })), Cmax = Math.max(0.02, Math.max.apply(null, all.map(ch)));
+    var X = function (l) { return x0 + (x1 - x0) * (Lmax - l[0]) / Math.max(0.05, Lmax - Lmin); }, Y = function (l) { return y1 - (y1 - y0) * ch(l) / Cmax; };
+    var line = function (ls) { return ls.map(function (l, k) { return (k ? 'L' : 'M') + X(l).toFixed(1) + ',' + Y(l).toFixed(1); }).join(''); };
+    var dots = function (ls, r) { return ls.map(function (l) { return '<circle cx="' + X(l).toFixed(1) + '" cy="' + Y(l).toFixed(1) + '" r="' + r + '" fill="' + hx(l) + '" stroke="var(--bg)" stroke-width="1"/>'; }).join(''); };
+    var sv = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">';
+    sv += '<line x1="' + x0 + '" y1="' + y1 + '" x2="' + x1 + '" y2="' + y1 + '" stroke="var(--ui-3)" stroke-width="1"/>';
+    sv += '<text x="' + x0 + '" y="18">More vivid</text><text x="' + x0 + '" y="' + (H - 8) + '">Lighter</text><text x="' + x1 + '" y="' + (H - 8) + '" text-anchor="end">Darker</text>';
+    sv += '<path d="' + line(A) + '" fill="none" stroke="var(--tx-2)" stroke-width="1.5" stroke-dasharray="6 4"/>' + dots(A, 3.5);
+    sv += '<path d="' + line(B) + '" fill="none" stroke="var(--tx-2)" stroke-width="1.5" stroke-dasharray="1.5 4" stroke-linecap="round"/>' + dots(B, 3.5);
+    sv += '<path d="' + line(labs) + '" fill="none" stroke="var(--tx)" stroke-width="2"/>';
+    labs.forEach(function (l, k) { var me = k === br.anchor; sv += '<circle cx="' + X(l).toFixed(1) + '" cy="' + Y(l).toFixed(1) + '" r="' + (me ? 8 : 5) + '" fill="' + hx(l) + '" stroke="var(--tx)" stroke-width="' + (me ? 2 : 1) + '"><title>' + esc(br.steps[k]) + '</title></circle>'; });
+    var ax = X(labs[br.anchor]);
+    sv += '<line x1="' + ax.toFixed(1) + '" y1="' + (Y(labs[br.anchor]) + 9).toFixed(1) + '" x2="' + ax.toFixed(1) + '" y2="' + y1 + '" stroke="var(--tx)" stroke-width="1" stroke-dasharray="2 3"/>';
+    sv += '<text x="' + Math.min(Math.max(ax, x0 + 52), x1 - 52).toFixed(1) + '" y="' + (H - 38) + '" text-anchor="middle" style="fill:var(--tx)">yours, ' + esc(br.steps[br.anchor]) + '</text>';
+    sv += '</svg>';
+    if (F.innerHTML !== sv) F.innerHTML = sv;
+    F.setAttribute('aria-label', 'Chart of how vivid each step is against how light it is: your ramp over ' + o.gap.a + ' and ' + o.gap.b + '.');
+    setText(K, 'Each dot is a step: how vivid it is (height) against how light it is (left to right). Solid line: your ramp. Dashed: ' + o.gap.a + '. Dotted: ' + o.gap.b + '.');
+  }
+  $('why').addEventListener('toggle', function () { if (whyArgs) paintWhy(whyArgs[0], whyArgs[1]); });
+  function paintCompass(m) {
+    var id = m.p.id, f = FACT[id], pn = m.p.name;
+    if (f === undefined) { // the palette's own factor takes up to ~0.2 s, so measure it after the first paint
+      FACT[id] = null;
+      setTimeout(function () { try { FACT[id] = HC.fit(E, m.M); } catch (e) { FACT[id] = false; } if (cur && cur.p.id === id) paintCompass(cur); }, 30);
+    }
+    var ring = RING[id] || (RING[id] = HC.ring(E, m.M)), o = HC.locate(E, m.M, m.seedLab, FACT[id] ? FACT[id].factor : null, ring);
+    paintWhy(m, o);
+    if (!o) { // too close to gray to have a hue (some authored steps are): draw the ring alone and say so, never the last color's text
+      var sv = '<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="104" fill="none" stroke="var(--ui-2)" stroke-width="1"/>';
+      ring.forEach(function (r) { var q = pt(r.deg, r.interior ? 91 : 104); sv += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (r.interior ? 5.5 : 6) + '" fill="' + r.hex + '" ' + (r.interior ? 'stroke="var(--tx)" stroke-width="1.2" stroke-dasharray="2.5 2"' : 'stroke="var(--bg)" stroke-width="2"') + '><title>' + esc(r.name) + '</title></circle>'; });
+      sv += '<circle cx="150" cy="150" r="12" fill="' + cur_hex(m) + '" stroke="var(--bg)" stroke-width="3"/><circle cx="150" cy="150" r="13.5" fill="none" stroke="var(--tx)" stroke-width="1"/></svg>';
+      $('cmpfig').innerHTML = sv;
+      $('cmpfig').setAttribute('aria-label', 'Hue compass for ' + pn + ': ' + ring.length + ' authored hues in a ring. Your color is too close to gray to have a place on it.');
+      setText($('cmph'), 'The nearest ' + pn + ' color');
+      $('cmpd').hidden = false;
+      setText($('cmp1'), (m.own ? 'You are using ' + poss(pn) + ' own ' + m.own + ' ramp, exactly as written. ' : '') + 'This color (' + cur_hex(m) + ') is too close to gray to have a hue, so it sits at the center of the ring, not on it.');
+      $('cmp2').innerHTML = ''; setText($('cmp3'), '');
+      var bx = $('snapbox'), bt = $('snap');
+      if (dragging()) { bx.classList.add('wait'); return; }
+      bx.classList.remove('wait'); if (document.activeElement === bt) $('snapt').focus({ preventScroll: true });
+      bt.hidden = true; $('snappair').hidden = true; snapAct = ''; snapHex = null; setText($('snapt2'), ''); $('snapgo').hidden = true;
+      setText($('snapt'), m.own ? 'Your color is ' + m.own + ' ' + m.brand.step + ', one of ' + poss(pn) + ' own colors. The engine cannot work out a ramp from a color this close to gray, so there is no other ramp to switch to.' : 'There is no authored hue to suggest for a color this close to gray.');
+      return;
+    }
+    var R0 = 104, svg = '<svg viewBox="0 0 300 300" aria-hidden="true">';
+    // shaded gap
+    var a0 = o.gap.from, a1 = a0 + o.gap.deg, p0 = pt(a0, R0), p1 = pt(a1, R0);
+    svg += '<path d="M150,150L' + p0[0] + ',' + p0[1] + 'A' + R0 + ',' + R0 + ' 0 ' + (o.gap.deg > 180 ? 1 : 0) + ' 1 ' + p1[0] + ',' + p1[1] + 'Z" fill="' + cur_hex(m) + '" opacity=".16"/>';
+    svg += '<circle cx="150" cy="150" r="' + R0 + '" fill="none" stroke="var(--ui-2)" stroke-width="1"/>';
+    var few = ring.length <= 12, na = o.nearAll, degOf = function (r) { return r.interior && o.at[r.name] != null ? o.at[r.name] : r.deg; };
+    ring.forEach(function (r) {
+      // Interior ramps (authored, but not used to build ramps) sit just inside the ring with a dashed edge.
+      var d = degOf(r), q = pt(d, r.interior ? R0 - 13 : R0), edge = r.name === o.gap.a || r.name === o.gap.b, show = few || edge || (r.interior && na.interior && na.name === r.name), lp = pt(d, r.interior ? R0 - 34 : R0 + 22);
+      svg += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (edge ? 8 : r.interior ? 5.5 : 6) + '" fill="' + r.hex + '" ' + (r.interior ? 'stroke="var(--tx)" stroke-width="1.2" stroke-dasharray="2.5 2"' : 'stroke="var(--bg)" stroke-width="2"') + '><title>' + esc(r.name) + (r.interior ? ' (authored, not used to build ramps)' : '') + '</title></circle>';
+      if (show && !r.interior) svg += '<text class="' + (edge ? '' : 'm') + '" x="' + lp[0] + '" y="' + (+lp[1] + 4) + '" text-anchor="' + (+lp[0] > 165 ? 'start' : +lp[0] < 135 ? 'end' : 'middle') + '"' + (edge ? ' font-weight="500"' : '') + '>' + esc(r.name) + '</text>';
+    });
+    var sp = pt(o.deg, R0 * 0.72);
+    svg += '<line x1="150" y1="150" x2="' + sp[0] + '" y2="' + sp[1] + '" stroke="var(--tx)" stroke-width="1.5"/>';
+    svg += '<circle cx="' + sp[0] + '" cy="' + sp[1] + '" r="12" fill="' + cur_hex(m) + '" stroke="var(--bg)" stroke-width="3"/><circle cx="' + sp[0] + '" cy="' + sp[1] + '" r="13.5" fill="none" stroke="var(--tx)" stroke-width="1"/></svg>';
+    $('cmpfig').innerHTML = svg; fitLabels();
+    var onRamp = o.near.deg < 1, snapped = !!m.own, nInt = ring.filter(function (r) { return r.interior; }).length, h = o.house, ft = FACT[id];
+    $('cmpfig').setAttribute('aria-label', 'Hue ring for ' + pn + ': ' + ring.length + ' authored hues' + (nInt ? ', ' + nInt + ' of them not used to build ramps' : '') + '. Your hue is between ' + o.gap.a + ' and ' + o.gap.b + ', nearest to ' + na.name + '.');
+    setText($('cmph'), 'The nearest ' + pn + ' color');
+    // Where the hue sits, in words. The gap's width stays on the ring as geometry.
+    setText($('cmp1'), snapped ? 'The ramp above is ' + poss(pn) + ' own ' + m.own + ' ramp, exactly as written. The engine worked nothing out.'
+      : (onRamp ? 'Your hue is ' + poss(pn) + ' own ' + o.near.name + ' hue.' : 'Your hue falls between ' + o.gap.a + ' and ' + o.gap.b + ', closer to ' + o.near.name + '.') +
+        (!m.hit && h.ramp !== o.near.name && !(na.interior && na.name === h.ramp) ? ' That is by hue alone. ' + cap(h.ramp) + ' ' + h.step + ' sits on another hue, but it is the closer color overall, because closeness also counts lightness and vividness.' : '') +
+        (na.interior ? ' ' + poss(pn) + ' own ' + na.name + ' is closer still (the dashed dot), but the engine does not build ramps from ' + na.name + ', so it does not shape yours.' : ''));
+    // Palette fit: one plain phrase per palette, from that palette's own hold-out result. No numbers on the face.
+    var FIT = ['is very regular, so a ramp worked out between two of its hues looks like one its authors would draw.',
+      'is fairly regular, so a ramp worked out between two of its hues comes out close to what its authors would draw; the differences are usually hard to see.',
+      'is uneven, so a ramp worked out between two of its hues can be visibly off from what its authors would draw.',
+      'is irregular, or has few hues to learn from, so treat a ramp worked out between two of its hues as a rough guide.'];
+    var g = ft ? HC.grade(ft.med) : -1;
+    setText($('cmp2'), snapped ? '' : 'Your ramp is worked out from ' + o.gap.a + ' and ' + o.gap.b + '. ' + (g >= 0 ? pn + ' ' + FIT[g] : ft === false ? '' : 'Checking how regular ' + pn + ' is…'));
+    $('cmpd').hidden = false;
+    setText($('cmp3'), '');
+    if (ft && !snapped) setText($('cmp3'), 'Each of ' + poss(pn) + ' own ramps was hidden, worked out again from its neighbors, and compared with the original. The typical difference was ΔE ' + ft.med.toFixed(1) + '; ΔE 2 is about the smallest difference most people can see side by side. The grades are: under 1 very regular, under 2 fairly regular, under 4 uneven, otherwise irregular. This describes ' + poss(pn) + ' own ramps, not your color, so read it as typical and not as a promise.');
+    // The lead box: your color beside the nearest house color, in plain words, with the nudge. It keeps its place and
+    // size, and waits for a drag to settle, so it never flickers or moves the page.
+    var box = $('snapbox'), btn = $('snap'), pair = $('snappair');
+    if (dragging()) { box.classList.add('wait'); return; }
+    box.classList.remove('wait');
+    pair.hidden = true; snapHex = null; snapAct = '';
+    var also = m.hit && m.hit.also && m.hit.also.length ? ' The same color is also ' + m.hit.also.map(function (x) { return x.ramp + ' ' + x.step; }).join(' and ') + ' in ' + pn + '; ' + m.hit.name + ' is listed first, so its ramp is the one shown.' : '';
+    // When the button goes (after a swap), focus rests on the box's own sentence: nothing scrolls, no keyboard opens on a
+    // phone, and a second Enter does nothing.
+    var hide = function () { if (document.activeElement === btn) $('snapt').focus({ preventScroll: true }); btn.hidden = true; };
+    $('snapgo').hidden = !m.hit;
+    if (snapped) { // your color is one of the palette's own steps: its ramp is shown as written. The way out is beside Exact/Blend.
+      hide();
+      setText($('snapt'), 'Your color is ' + m.own + ' ' + m.brand.step + ', one of ' + poss(pn) + ' own colors, so you have ' + poss(pn) + ' own ' + m.own + ' ramp, as written.' + also);
+      setText($('snapt2'), 'To see the ramp the engine would work out from it instead, press “Use the worked-out ramp instead” beside “Keep it exact” at the top. The two can differ.');
+    } else if (m.hit) {
+      hide();
+      setText($('snapt'), 'Your color is ' + m.hit.name + ' ' + m.hit.step + ', one of ' + poss(pn) + ' own colors, and you chose the ramp the engine works out from it.' + also);
+      setText($('snapt2'), 'It can differ from the ramp ' + poss(pn) + ' authors wrote. “Use the ' + m.hit.name + ' ramp as written” beside “Keep it exact” at the top brings theirs back.');
+    } else {
+      // The words follow how close the closest house color is (Chris, 7 Dec: say it is a swap, keep the button).
+      snapAct = 'snap'; snapHex = h.hex; snapRamp = h.ramp; snapStep = h.step;
+      pair.hidden = false; btn.hidden = false;
+      $('snapa').style.backgroundColor = cur_hex(m); $('snapb').style.backgroundColor = h.hex;
+      var c = HC.closeness(h.dE), nm = h.ramp + ' ' + h.step;
+      setText($('snapal'), 'Yours ' + cur_hex(m)); setText($('snapbl'), cap(nm) + ' ' + h.hex);
+      setText($('snapt'), c === 0 ? cap(nm) + ' is the closest of ' + poss(pn) + ' own colors. Most people could not tell it from yours.'
+        : c === 1 ? cap(nm) + ' is the closest of ' + poss(pn) + ' own colors. The difference from yours is small, but you can see it side by side.'
+        : 'Nothing in ' + pn + ' is close to your color. The closest is ' + nm + ', a clearly different color. You can swap to it.');
+      setText($('snapt2'), (c === 2 ? 'Swapping replaces your color with ' : 'Using it changes your color to ') + nm + ' and gives you ' + poss(pn) + ' own ' + h.ramp + ' ramp, as written. Undo brings yours back.');
+      setText(btn, c === 2 ? 'Swap to ' + nm : 'Use ' + nm + ' instead');
+    }
+    // When the button's meaning last changed. A press that lands right after was aimed at what it said before.
+    var key = btn.hidden ? '' : snapAct + '|' + (snapHex || '') + '|' + btn.textContent;
+    if (key !== btnKey) { btnKey = key; btnAt = Date.now(); }
+  }
+  // Ring labels sit outside the ring, so a long name on the left or right side used to run off the page ("ndigo").
+  // Slide any such label back inside; a halo in the page color keeps it readable where it then crosses the ring.
+  function fitLabels() {
+    var lo = -16, hi = 316;
+    Array.prototype.forEach.call($('cmpfig').querySelectorAll('text'), function (t) {
+      var b; try { b = t.getBBox(); } catch (e) { return; }
+      if (!b || !b.width) return;
+      var dx = b.x < lo ? lo - b.x : b.x + b.width > hi ? Math.max(lo - b.x, hi - (b.x + b.width)) : 0;
+      if (dx) t.setAttribute('dx', dx.toFixed(1));
+    });
+  }
+  function cur_hex(m) { return E.hex(m.seedLab[0], m.seedLab[1], m.seedLab[2]); }
+
   // ---------- consequence layer ----------
   function mark(changes) {
     Object.keys(NODES).forEach(function (id) { var n = NODES[id]; Object.keys(n.sw).forEach(function (st) { var s = n.sw[st]; s.chg = ''; s.badge.classList.remove('chg'); setText(s.was, ''); }); });
@@ -290,7 +520,7 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
     clearTimeout(settleT); settleT = 0;
     var wasDragging = dragging();
     $('root').classList.remove('dragging');
-    if (wasDragging && cur) paint(cur);
+    if (wasDragging && cur) { paint(cur); paintCompass(cur); } // the snap suggestion waits for the gesture to settle
     if (!cur) return;
     var next = cur.grades, steps = {};
     cur.ramps.forEach(function (rp) { steps[rp.id] = rp.steps; });
@@ -306,7 +536,7 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
       var changes = R.diff(baseline, comparable);
       if (baseSteps && !samePal) {
         var b1 = R.boundary(cur.ramps[0].cells, 3), b0 = baseCells ? R.boundary(baseCells, 3) : null;
-        note = 'Steps aren’t compared one to one across palettes. ' +
+        note = 'Now in the style of ' + cur.p.name + '. ' + skipNote + 'Steps aren’t compared one to one across palettes. ' +
           (b1 && b0 && b1.step === b0.step ? 'Body text on ' + cur.bgName + ' still starts at your step ' + b1.step + ', as in ' + basePal + '.' :
           (b1 ? 'Body text on ' + cur.bgName + ' now starts at your step ' + b1.step : 'No step of your ramp can carry body text on ' + cur.bgName) +
           (b0 ? ' (was ' + b0.step + ' in ' + basePal + ').' : '.'));
@@ -318,15 +548,32 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
         marks.push({ key: cur.brand.key, from: baseBrand.band.b, to: cur.brand.band.b, lost: cur.brand.band.b < baseBrand.band.b }); // outline your swatch too
       mark(marks);
       paint(cur); // labels pick up the "Changed" text
-      if (d.line) say(d.line, false, d.all);
+      // Arriving on, or leaving, one of the palette's own ramps is said first: the ramp's source changed, not just its numbers.
+      var pre = snapMsg, pn = cur.p.name;
+      if (cur.own && (cur.own !== baseOwn || !samePal)) pre += (pre ? ' ' : '') + 'Your color is ' + poss(pn) + ' own ' + cur.own + ' ' + cur.brand.step + ', so your ramp is now ' + poss(pn) + ' own ' + cur.own + ' ramp, as written.';
+      else if (!cur.own && baseOwn) pre += (pre ? ' ' : '') + (cur.hit && samePal ? 'Now showing the ramp the engine works out from ' + cur.hit.name + ' ' + cur.hit.step + '.' : (samePal ? 'Your color is no longer one of ' + poss(pn) + ' own colors' : 'This color is not one of ' + poss(pn) + ' own') + ', so your ramp is worked out by the engine again.');
+      if (pre) say(pre + (d.line ? ' ' + d.line : ''), false, d.all);
+      else if (d.line) say(d.line, false, d.all);
       else { var bb = cur.brand.band.b; say('No change: your color still ' + (bb >= 2 ? 'carries ' + R.lower(bb) + ' (' + R.fmtPx(cur.brand.band.px) + '+)' : bb === 1 ? 'works for icons and UI only' : 'is too faint for text or icons') + ' on ' + cur.bgName + '.', true); }
     }
     baseline = next; baseBg = S.bg; baseSteps = steps; baseCells = cur.ramps[0].cells; basePal = cur.p.name;
-    baseBrand = { pal: S.pal, step: cur.brand.step, band: cur.brand.band }; typed = false;
+    baseBrand = { pal: S.pal, step: cur.brand.step, band: cur.brand.band }; typed = false; baseOwn = cur.own;
     var sn = JSON.stringify(S); if (hist[hist.length - 1] !== sn) hist.push(sn);
     if (hist.length > 60) hist.shift();
-    setUndo();
-    try { history.replaceState(null, '', '?' + new URLSearchParams(S).toString()); } catch (e) {}
+    setUndo(); clearTimeout(markT); markT = setTimeout(markPalettes, 80); // after paint: the first pass builds every palette
+    try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
+  }
+  // The palette menu marks the systems that cannot build the current color, so they are known before choosing and the
+  // arrow keys skip them. Done on settle only (it tries all 16).
+  var markT = 0;
+  function markPalettes() {
+    var lab; try { lab = E.parse(S.color); } catch (e) { return; }
+    Array.prototype.forEach.call($('pal').options, function (o) {
+      var p = PALETTES.filter(function (x) { return x.id === o.value; })[0], okp = o.value === S.pal;
+      if (!okp) { try { okp = !!HC.match(E, p, S.color); if (!okp) { var M = model(p), g = M.genAnchors([{ lab: lab, map: M.seedMap(lab) }], { cap: S.mode === 'fit' }); okp = !!(g && g.length && g.some(function (x) { return x.anchor; })); } } catch (e) { okp = false; } }
+      o.disabled = !okp;
+      var t = p.name + (okp ? '' : ' (not for this color)'); if (o.textContent !== t) o.textContent = t;
+    });
   }
   function setUndo() {
     var u = $('undo'), off = hist.length < 2;
@@ -334,28 +581,76 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
     u.disabled = off;
   }
 
+  // ---------- palette shuffle (idea 2): Next and Back step through the palettes ----------
+  // Chris, 7 Dec: Next button only. A grid of 16 strips and a lines mock were built and dropped as a second view to
+  // study; they are in project files v14-with-grid/. A palette that cannot build the color is stepped past, and the
+  // line says so (the palette menu marks the same ones).
+  var drows = [], skipNote = '';
+  function dialRows() {
+    return D.rows(E, PALETTES, model, R.band, S.color, S.mode, S.bg, function (p) {
+      if (p.id === S.pal && cur && cur.p.id === p.id && !cur.own) return null;
+      return HC.match(E, p, S.color);
+    });
+  }
+  function usePal(id) { if (!id || id === S.pal) return; S.pal = id; S.snap = ''; discreteChange(); }
+  function stepPal(dir) {
+    try { drows = dialRows(); } catch (e) { return; }
+    var id = D.next(drows, S.pal, dir);
+    if (!id || id === S.pal) { toast('No other palette can build this color'); return; }
+    var sk = D.passed(drows, S.pal, id, dir);
+    skipNote = !sk.length ? '' : 'Passed ' + (sk.length === 1 ? sk[0] + ', which has' : sk.length === 2 ? sk[0] + ' and ' + sk[1] + ', which have' : sk.length + ' palettes that have') + ' no ramp for this color. ';
+    usePal(id); skipNote = '';
+  }
+  $('dnext').addEventListener('click', function () { stepPal(1); });
+  $('dprev').addEventListener('click', function () { stepPal(-1); });
+  // render is all-or-nothing. If the state cannot be built (a muted color in a palette that has no place for it, by
+  // whichever door it came: field, picker, palette menu, Undo), S goes back to the last state that did build, the
+  // controls follow, and one message says what was refused and what is still showing. compute() gives only the reason.
+  var GOOD = null, lastWhy = '';
+  function palName(id) { var p = PALETTES.filter(function (x) { return x.id === id; })[0]; return p ? p.name : id; }
+  function refusal(why, bad, good) {
+    return bad.pal !== good.pal ? String(bad.color).toUpperCase() + ' is ' + why + ' in ' + palName(bad.pal) + '. Still showing ' + palName(good.pal) + '.'
+      : 'This color is ' + why + '. Still showing ' + String(good.color).toUpperCase() + '.';
+  }
   function render() {
     var m;
-    try { m = compute(); } catch (e) { m = { err: 'That color could not be built into a ramp. The page is still showing your last color.' }; }
-    if (m.err) { $('msg').textContent = m.err; return false; }
-    if (!$('c1').hasAttribute('aria-invalid')) $('msg').textContent = '';
-    cur = m; paint(m); syncControls();
+    try { m = compute(); } catch (e) { m = { err: 'not one a ramp could be built from' }; }
+    if (m.err) {
+      lastWhy = m.err;
+      if (!GOOD) return false; // first load: the caller falls back
+      var bad = JSON.parse(JSON.stringify(S)), good = JSON.parse(GOOD), text = refusal(m.err, bad, good);
+      Object.keys(good).forEach(function (k) { S[k] = good[k]; });
+      $('msg').textContent = text; $('alert').textContent = ''; setTimeout(function () { $('alert').textContent = text; }, 30);
+      syncControls();
+      return false;
+    }
+    if (!$('c1').hasAttribute('aria-invalid')) { $('msg').textContent = ''; $('alert').textContent = ''; }
+    cur = m;
+    if (!m.hit || m.own) S.snap = ''; // the switch-off lasts only while the color stays on that authored step (and only if a ramp can be worked out)
+    GOOD = JSON.stringify(S);
+    paint(m); paintCompass(m); syncControls();
     return true;
   }
   // A continuous gesture: paint the true ramp now, judge the consequence once it settles. No pin, no hysteresis.
   function liveChange(wait) {
     $('root').classList.add('dragging');
-    render();
+    if (!render() && !settleT) { $('root').classList.remove('dragging'); return; }
     clearTimeout(settleT); settleT = setTimeout(function () { commit('settle'); }, wait);
   }
-  function discreteChange() { nudgeO = null; render(); commit('select'); }
+  function discreteChange() { nudgeO = null; if (render()) commit('select'); }
 
   function syncControls() {
     var c1 = $('c1');
     if (document.activeElement !== c1 && !c1.hasAttribute('aria-invalid') && c1.value !== S.color) c1.value = S.color;
     try { var h = hx(E.parse(S.color)); if ($('c1p').value.toUpperCase() !== h) $('c1p').value = h; } catch (e) {}
     $('pal').value = S.pal;
-    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)); });
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.mode === S.mode)); var off = !!(cur && cur.own); if (off && document.activeElement === b) $('c1').focus(); b.disabled = off; });
+    // The way in and out of the palette's own ramp lives here, beside Exact/Blend: it is a choice about how the ramp is
+    // built, and it is nowhere near the swap button, so a double press there cannot land on it.
+    var sw = $('ownsw'), canWork = cur && cur.hit && (cur.own ? cur.workable : true);
+    setText($('modenote'), cur && cur.own ? 'Not used: this ramp is ' + poss(cur.p.name) + ' own, as written.' : cur && cur.hit ? 'Worked out from ' + cur.hit.name + ' ' + cur.hit.step + ', one of ' + poss(cur.p.name) + ' own colors.' : '');
+    if (cur && cur.hit && canWork) { setText(sw, cur.own ? 'Use the worked-out ramp instead' : 'Use the ' + cur.hit.name + ' ramp as written'); sw.hidden = false; }
+    else { if (document.activeElement === sw) $('c1').focus(); sw.hidden = true; }
     document.querySelectorAll('[data-bg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.bg === S.bg)); });
   }
 
@@ -366,31 +661,51 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
   $('c1').addEventListener('input', function () {
     var h = normHex($('c1').value);
     if (!h) return; // wait for six digits, Enter or blur: 3- and 4-digit hex are valid but not what you meant
+    if (!canBuild(h)) return;
     fieldOk(); nudgeO = null; S.color = h; typed = true; liveChange(SETTLE_TYPE);
   });
+  // A color is taken up only if a ramp can be built from it. Otherwise the page, the URL and Undo keep the last good
+  // color, and the message stays until the field holds something usable (it used to vanish on Enter or blur).
+  function canBuild(v) {
+    var prev = S.color, ps = S.snap, err = '';
+    S.color = v;
+    try { err = compute().err || ''; } catch (e) { err = 'not one a ramp could be built from'; }
+    S.color = prev; S.snap = ps;
+    if (err) fieldBad(refusal(err, { pal: S.pal, color: v }, S));
+    return !err;
+  }
   function acceptField() {
     var v = $('c1').value.trim(), h = normHex(v);
-    if (h || v === S.color) { fieldOk(); if (h && h !== S.color) { S.color = h; nudgeO = null; typed = true; render(); } if (settleT || h) commit('settle'); return; }
+    if (h || v === S.color) {
+      // Leaving the field with nothing new must not rewrite the line: that shifts the page under a click on its way to a button.
+      var fresh = !!(h && h !== S.color);
+      if (fresh && !canBuild(h)) return; // the message stays; page, URL and Undo keep the last good color
+      fieldOk();
+      if (fresh) { S.color = h; nudgeO = null; typed = true; render(); }
+      if (settleT || fresh) commit('settle');
+      return;
+    }
     try { E.parse(v); } catch (e) { fieldBad('“' + v + '” is not a color this page can read. Still showing ' + S.color + '.'); return; }
     var prev = S.color; S.color = v; nudgeO = null; typed = true;
-    if (render()) { fieldOk(); commit('settle'); } else { S.color = prev; render(); fieldBad($('msg').textContent || 'That color could not be used.'); }
+    if (!canBuild(v)) { S.color = prev; return; }
+    if (render()) { fieldOk(); commit('settle'); }
   }
   $('c1').addEventListener('change', acceptField);
   $('c1').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); acceptField(); }
     if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); nudge((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 4 : 1)); }
   });
-  $('c1p').addEventListener('input', function () { fieldOk(); nudgeO = null; typed = false; S.color = $('c1p').value.toUpperCase(); $('c1').value = S.color; liveChange(SETTLE_PICK); });
+  $('c1p').addEventListener('input', function () { var pv = $('c1p').value.toUpperCase(); if (!canBuild(pv)) return; fieldOk(); nudgeO = null; typed = false; S.color = pv; $('c1').value = S.color; liveChange(SETTLE_PICK); });
   $('c1p').addEventListener('change', function () { if (settleT) commit('settle'); });
 
   // ---------- nudge: remembers where it started, so nudging back returns exactly ----------
   function nudge(steps) {
     var l; try { l = E.parse(S.color); } catch (e) { return; }
-    if (!nudgeO) nudgeO = { color: S.color, L: l[0], a: l[1], b: l[2], n: 0 };
+    if (!nudgeO) nudgeO = { color: S.color, snap: S.snap, L: l[0], a: l[1], b: l[2], n: 0 };
     // Clamp the counter at the lightness limits, so nudging back responds at once.
     var nMax = Math.floor((0.99 - nudgeO.L) / 0.01 + 1e-9), nMin = Math.ceil((0.05 - nudgeO.L) / 0.01 - 1e-9);
     nudgeO.n = Math.max(nMin, Math.min(nMax, nudgeO.n + steps));
-    if (nudgeO.n === 0) S.color = nudgeO.color;
+    if (nudgeO.n === 0) { S.color = nudgeO.color; S.snap = nudgeO.snap; } // back where it started, authored ramp included
     else {
       var L = nudgeO.L + nudgeO.n * 0.01, a = nudgeO.a, b = nudgeO.b, k = 0;
       while (!E.inG(L, a, b, 'srgb') && k < 80) { a *= 0.97; b *= 0.97; k++; } // chroma from the ORIGIN each time
@@ -434,6 +749,25 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
     if (render()) commit('undo');
   }
   $('undo').addEventListener('click', undo);
+  // Snap is a suggestion: it happens only on this click, and Undo reverses it.
+  // On a phone the top bar is not sticky, so the box offers a way to reach the button it names. It only moves; it changes nothing.
+  $('snapgo').addEventListener('click', function (e) { e.preventDefault(); var sw = $('ownsw'); if (sw.hidden) return; sw.scrollIntoView({ block: 'center' }); sw.focus({ preventScroll: true }); });
+  $('ownsw').addEventListener('click', function () { if (!cur || !cur.hit) return; if (settleT) commit('settle'); S.snap = cur.own ? 'off' : ''; discreteChange(); });
+  $('snap').addEventListener('click', function () {
+    // If a change was still settling, the box on screen was for the earlier color. Settle it, show the new offer, and
+    // wait for another press: never act on an offer that was not shown.
+    if (settleT) { commit('settle'); toast('That suggestion just changed. Press again to use it.'); return; }
+    if (!cur || !snapAct) return;
+    // A press within 600 ms of its meaning changing (a double-click, which systems count up to about 500 ms apart,
+    // Enter twice, or type-then-click) was aimed at what it said before, so it is ignored.
+    if (Date.now() - btnAt < 600) { toast('That button just changed. Press again to use it.'); return; }
+    if (!snapHex) return;
+    var from = cur_hex(cur).toUpperCase(), to = snapHex.toUpperCase();
+    fieldOk(); S.color = to; S.snap = ''; $('c1').value = S.color; typed = true;
+    snapMsg = 'Your color changed from ' + from + ' to ' + to + '.';
+    discreteChange();
+    snapMsg = ''; // focus is already on the box's sentence (see hide() in paintCompass)
+  });
   document.addEventListener('keydown', function (e) {
     if (!(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
     var t = e.target;
@@ -446,11 +780,17 @@ footer { color: var(--tx-2); font-size: .8125rem; padding-top: 2rem; }
   // ---------- wiring ----------
   $('pal').innerHTML = PALETTES.map(function (p) { return '<option value="' + p.id + '">' + p.name.replace(/[&<>"]/g, '') + '</option>'; }).join('');
   $('c1').value = S.color;
-  $('pal').addEventListener('change', function () { S.pal = $('pal').value; discreteChange(); });
+  $('pal').addEventListener('change', function () { S.pal = $('pal').value; S.snap = ''; discreteChange(); });
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.addEventListener('click', function () { S.mode = b.dataset.mode; discreteChange(); }); });
   document.querySelectorAll('[data-bg]').forEach(function (b) { b.addEventListener('click', function () { S.bg = b.dataset.bg; discreteChange(); }); });
 
-  if (!render()) { S.color = '#9D58BA'; $('c1').value = S.color; render(); }
+  if (!render()) { // a link whose color cannot be built here: say so, do not drop it silently
+    var asked = String(S.color).toUpperCase(), askedPal = S.pal, why = lastWhy;
+    S.color = '#9D58BA'; S.snap = ''; $('c1').value = S.color;
+    if (!render()) { S.pal = 'tailwind4'; render(); }
+    linkNote = 'The color in this link, ' + asked + ', is ' + why + ' in ' + palName(askedPal) + ', so the page is showing ' + S.color + '.';
+  }
+  if (linkNote) { $('msg').textContent = linkNote; $('alert').textContent = linkNote; }
   commit('init');
 })();
 </script>

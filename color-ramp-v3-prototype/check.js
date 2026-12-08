@@ -62,5 +62,101 @@ for (const p of PALETTES) for (const c of SEEDS) for (const dir of [1, -1]) {
   hops += h; if (h) dragsWithHop++;
 }
 console.log('drag sweep (true preview), 16 palettes x 4 seeds x 2 directions, L 0 to 0.1:', frames, 'frames,', hops, 'step hops,', dragsWithHop, 'of', drags, 'drags hop at least once');
+// The house color: the closest authored step of all (review F2), always one of the palette's own, so using it shows that
+// palette's ramp hex for hex. The brute-force comparison is on painted hexes; p3 palettes get a little slack for clipping.
+function house(p, M, lab, o, rg, tag) {
+  const hs = o.house; snaps++;
+  ok(hs && /^#[0-9A-F]{6}$/.test(hs.hex) && C.closeness(hs.dE) >= 0, p.id + ' names a house color at ' + tag);
+  let best = 1e9; for (const n of Object.keys(p.ramps)) for (const x of p.ramps[n]) best = Math.min(best, E.dE(E.parse(E.hex(...E.parse(x))), lab));
+  ok(hs.dE <= best + (p.gamut === 'p3' ? 1.5 : 0.05), p.id + ' house color is the closest authored step at ' + tag + ' (' + hs.dE.toFixed(2) + ' vs ' + best.toFixed(2) + ')');
+  const a = C.match(E, p, hs.hex), want = a ? p.ramps[a.name].map(x => E.hex(...E.parse(x))) : [];
+  ok(a && a.labs.every((l, i) => E.hex(...l) === want[i]) && E.hex(...a.labs[a.anchor]) === hs.hex, p.id + ' using the house color shows an authored ramp, hex for hex, at ' + tag);
+  if (a && a.name !== hs.ramp) dup++;
+  ok(C.match(E, p, E.hex(lab[0], lab[1], lab[2])) === null || hs.same, p.id + ' a color that is not a house color is not treated as one');
+}
+// 5. Hue compass (compass.js): gaps close the circle, factors stay in the engine's range, snap is a nearby authored step.
+const C = require('./compass.js');
+let dup = 0, own = 0; const fits = [], shared = new Set(); let located = 0, snaps = 0, tF = 0, regen = 0, regenBad = 0, interiorSeen = 0;
+for (const p of PALETTES) {
+  const M = MC[p.id], t0 = Date.now(), f = C.factor(E, M); tF = Math.max(tF, Date.now() - t0);
+  ok(Math.abs(M.gaps.reduce((a, g) => a + g.deg, 0) - 360) < 0.01, p.id + ' gaps sum to 360');
+  ok(f >= 0.25 && f <= 2.5, p.id + ' factor in range');
+  const rg = C.ring(E, M), ft = C.fit(E, M);
+  ok(Math.abs(ft.factor - f) < 1e-9 && ft.med > 0 && C.grade(ft.med) >= 0 && C.grade(ft.med) <= 3, p.id + ' fit'); fits.push(p.id + ' ' + ft.med.toFixed(2) + ' g' + C.grade(ft.med));
+  for (const n of Object.keys(p.ramps)) p.ramps[n].forEach(x => { const a = C.match(E, p, x); if (a && a.also.length) shared.add(p.id + ' ' + E.hex(...E.parse(x)) + ' ' + a.name + '+' + a.also.map(y => y.ramp).join('+')); });
+  ok(rg.length === Object.keys(p.ramps).length && rg.filter(r => r.interior).length === M.interior.length, p.id + ' ring has one dot per authored ramp, interior ones included');
+  // every step of an interior ramp is recognised as that ramp (within 1 degree) unless a ramp the engine builds from is nearer
+  for (const r of M.interior) for (const l of r.labs) { const o = C.locate(E, M, l, f, rg); if (!o) continue; interiorSeen++; ok(o.nearAll.name === r.name ? o.nearAll.deg < 1 : !o.nearAll.interior && o.nearAll.deg < 1.5, p.id + ' ' + r.name + ' step sits on its own hue'); }
+  // every authored step is recognised as one of the palette's own colors, and the ramp returned contains it
+  for (const n of Object.keys(p.ramps)) p.ramps[n].forEach(x => { const a = C.match(E, p, x); own++; ok(a && E.hex(...a.labs[a.anchor]) === E.hex(...E.parse(x)), p.id + ' ' + n + ' step is matched'); });
+  // why a snap takes the ramp as written: seeding the engine with an authored step does not reliably return the authored ramp
+  for (const r of M.loft) for (const l of r.labs) { const g = M.genAnchors([{ lab: l, map: M.seedMap(l) }], { cap: false }); regen++; if (!g || g.length !== r.labs.length || g.some((x, i) => E.hex(x.L, x.a, x.b) !== E.hex(...r.labs[i]))) regenBad++; }
+  for (let h = 0; h < 360; h += 3) {
+    const a = h * Math.PI / 180, cc = Math.min(0.13, E.maxC(0.6, a, 'srgb') * 0.9), lab = E.parse(E.hex(0.6, cc * Math.cos(a), cc * Math.sin(a)));
+    const o = C.locate(E, M, lab, f, rg); ok(o, p.id + ' locates hue ' + h); if (!o) continue; located++;
+    ok(o.typical > 0 && o.p90 >= o.typical && o.near.deg <= o.gap.deg / 2 + 0.01 && (o.near.name === o.gap.a || o.near.name === o.gap.b), p.id + ' compass numbers consistent at hue ' + h);
+    ok(o.nearAll.deg <= o.near.deg + 1e-9, p.id + ' nearest authored hue is never farther than the nearest building hue');
+    house(p, M, lab, o, rg, h);
+  }
+}
+for (const p of PALETTES) { const M = MC[p.id], rg = C.ring(E, M); for (const L of [0.3, 0.45, 0.75, 0.9]) for (const cf of [0.35, 0.95]) for (let h = 0; h < 360; h += 9) { const a = h * Math.PI / 180, cc = E.maxC(L, a, 'srgb') * cf, lab = E.parse(E.hex(L, cc * Math.cos(a), cc * Math.sin(a))), o = C.locate(E, M, lab, 1, rg); if (o) house(p, M, lab, o, rg, 'L' + L + ' c' + cf + ' h' + h); } }
+for (const [id, c, want] of [['radix', '#FF6600', 'orange 9'], ['radix', '#FFC72C', 'amber 9'], ['material2', '#422616', 'brown 900']]) { const p = PALETTES.find(x => x.id === id), o = C.locate(E, MC[id], E.parse(c), 1); ok(o && o.house.ramp + ' ' + o.house.step === want, id + ' ' + c + ' is offered ' + want + ' (got ' + (o && o.house.ramp + ' ' + o.house.step) + ')'); }
+ok(C.locate(E, MC[PALETTES[0].id], E.parse('#808080'), 1) === null, 'gray has no place on the compass');
+ok(C.authored(E, PALETTES[0], 'no-such-ramp', '#9D58BA') === null, 'unknown ramp name is not a snap');
+console.log('compass:', located, 'hues located;', snaps, 'house colors checked (closest authored step, and its ramp is shown hex for hex);', interiorSeen, 'interior-ramp steps checked; slowest palette factor', tF + 'ms');
+console.log('own colors:', own, 'authored steps matched;', dup, 'house colors sit on a hex shared by two ramps (first ramp wins)');
+console.log('palette fit (hold-out median dE, grade 0 very regular .. 3 irregular):', fits.join('; '));
+console.log('hexes shared by two ramps:', shared.size, [...shared].join('; '));
+console.log('engine regeneration from an authored step differs from the authored ramp in', regenBad, 'of', regen, 'cases (so a snap uses the ramp as written)');
+// 6. Palette shuffle (dialects.js): every row is the ramp the page shows for that palette, and Next visits each once.
+const D = require('./dialects.js'), model = p => MC[p.id];
+let drow = 0, dbad = 0, down = 0, tD = 0;
+const MUTED = ['#808080', '#0B0B0B', '#6B7280', '#111827', '#24292F'];
+// a few authored steps too, so rows that show a palette's own ramp are covered
+const OWNS = [PALETTES[0].ramps[Object.keys(PALETTES[0].ramps)[3]][5], PALETTES[5].ramps[Object.keys(PALETTES[5].ramps)[1]][2]];
+for (const c of SEEDS.concat(MUTED, OWNS)) for (const mode of ['through', 'fit']) for (const bg of ['light', 'dark']) {
+  const t0 = Date.now(), rows = D.rows(E, PALETTES, model, R.band, c, mode, bg, p => C.match(E, p, c)); tD = Math.max(tD, Date.now() - t0);
+  ok(rows.length === PALETTES.length && rows.every((r, i) => r.id === PALETTES[i].id), 'one row per palette, in menu order');
+  rows.forEach((r, i) => {
+    const p = PALETTES[i], a = C.match(E, p, c), o = a ? null : build(p, c, mode, bg); drow++;
+    if (a) {
+      down++;
+      ok(r.ok && r.own === a.name && r.n === a.labs.length && r.step === a.steps[a.anchor] && r.steps.every((s, k) => s.hex === E.hex(...a.labs[k]).toUpperCase()), r.id + ' row is the palette\'s own ramp, hex for hex, for ' + c);
+      ok(r.exact, r.id + ' own row holds the color itself');
+    } else if (!r.ok) { dbad++; ok(!o || !o.anchor, r.id + ' row is off only when the page cannot build ' + c); return; }
+    else ok(o && o.anchor === r.step && r.steps.every(s => o.cells[s.step] === s.b), r.id + ' row matches the page build for ' + c + ' ' + mode + ' ' + bg);
+    ok(r.body === r.steps.filter(s => s.b >= 3).length && r.n === r.steps.length && r.steps[r.anchor].hex === r.hex, r.id + ' row counts');
+    ok(D.where(r).endsWith('step ' + r.step + ', the ' + D.ordinal(r.anchor + 1) + ' of ' + r.n), r.id + ' row says the step name and its position: ' + D.where(r));
+    ok(D.where(r).length > 0 && D.carries(r).length > 0 && !/undefined|NaN/.test(D.summary(r)), 'row text reads');
+  });
+  const good = rows.filter(r => r.ok).map(r => r.id);
+  if (good.length > 1) { const nx = D.next(rows, good[0], 1), ps = D.passed(rows, good[0], nx, 1), i0 = rows.findIndex(r => r.id === good[0]), i1 = rows.findIndex(r => r.id === nx); ok(i1 < i0 || ps.length === i1 - i0 - 1, 'passed lists exactly the palettes stepped over'); }
+  if (good.length) {
+    for (const dir of [1, -1]) { let id = good[0]; const seen = []; for (let k = 0; k < good.length; k++) { id = D.next(rows, id, dir); seen.push(id); } ok(new Set(seen).size === good.length && id === good[0], 'Next visits every buildable palette once and returns (' + dir + ')'); }
+    ok(good.includes(D.next(rows, 'not-a-palette', 1)), 'Next from an unknown palette lands on a buildable one');
+  } else ok(D.next(rows, PALETTES[0].id, 1) === null, 'Next is null when nothing builds');
+}
+ok(['1st','2nd','3rd','4th','11th','12th','13th','16th','21st'].join() === [1,2,3,4,11,12,13,16,21].map(D.ordinal).join(), 'ordinals');
+console.log('shuffle:', drow, 'rows checked;', down, 'show a palette\'s own ramp;', dbad, 'cannot build (muted seeds); slowest full pass', tD + 'ms');
+// 7. Why this ramp (why.js): the sentences say only what is measured on the ramp against its two neighbor ramps.
+const W = require('./why.js');
+let wy = 0, wAll = 0; const wg = [0, 0, 0, 0];
+for (const p of PALETTES) { const M = MC[p.id], rg = C.ring(E, M);
+  for (const c of SEEDS.concat(['#7B2D8A', '#2F6F4F', '#C9A0DC'])) for (const mode of ['through', 'fit']) {
+    const lab = E.parse(c), g = M.genAnchors([{ lab, map: M.seedMap(lab) }], { cap: mode === 'fit' }), o = C.locate(E, M, lab, 1, rg); if (!g || !o) continue;
+    ok(g.length === p.steps.length && g.every((x, k) => String(x.step) === String(p.steps[k])), p.id + ' worked-out ramp has the palette\'s own steps');
+    const A = p.ramps[o.gap.a].map(E.parse), B = p.ramps[o.gap.b].map(E.parse), yours = g.map(x => [x.L, x.a, x.b]), m = W.measure(yours, A, B); wy++;
+    ok(m && m.n === g.length && m.inLight + m.off.length === m.n && m.vivid > 0 && m.grade >= 0 && m.grade <= 3, p.id + ' ' + c + ' measures');
+    // recount lightness independently
+    let cnt = 0; yours.forEach((l, k) => { if (l[0] >= Math.min(A[k][0], B[k][0]) - W.TOL && l[0] <= Math.max(A[k][0], B[k][0]) + W.TOL) cnt++; }); ok(cnt === m.inLight, 'lightness count');
+    if (m.inLight === m.n) wAll++; wg[m.grade]++;
+    const k = g.findIndex(x => x.anchor), ah = E.hex(g[k].L, g[k].a, g[k].b), ex = ah === E.hex(...lab);
+    const ss = W.sentences(m, { pal: 'X\u2019s', a: o.gap.a, b: o.gap.b, step: String(g[k].step), exact: ex, hex: ah });
+    ok(ss.length === (ex ? 2 : 3) && ss.every(t => t.length > 10 && !/undefined|NaN/.test(t)) && (m.inLight === m.n) === /^Every step/.test(ss[0]) && (ex || /Blend changed how vivid/.test(ss[2])), p.id + ' ' + c + ' sentences agree with the numbers');
+    // Blend changes vividness, not lightness: the claim in the third sentence
+    if (!ex) ok(Math.abs(g[k].L - lab[0]) < 0.005, p.id + ' ' + c + ' a blended color keeps its lightness');
+  } }
+ok(W.measure([[1, 0, 0]], [[1, 0, 0]], [[1, 0, 0]]) === null && W.measure(null) === null, 'unmeasurable ramps give null');
+console.log('why:', wy, 'ramps measured;', wAll, 'have every step inside their neighbors\' lightness; vividness grades (much more muted, more muted, about as vivid, more vivid):', wg.join(', '));
 console.log(fails ? fails + ' check(s) failed' : 'all checks passed');
 process.exit(fails ? 1 : 0);
