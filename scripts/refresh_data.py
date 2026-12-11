@@ -153,7 +153,7 @@ def trial(key, name, urls, parse, min_rows):
             if len(rows) < min_rows:
                 raise ValueError(f"only {len(rows)} rows")
             write_json(GOD / f"{key}.json", data)
-            feeds[key] = {"ok": True, "url": url, "rows": len(rows)}
+            feeds[key] = {"ok": True, "url": url, "rows": len(rows), "skipped": errors}
             print(f"  ok: {url}")
             return
         except Exception as e:  # noqa: BLE001
@@ -167,6 +167,10 @@ def parse_daily(raw):
     data = json.loads(raw)
     if not isinstance(data, list) or not all(isinstance(s, dict) and "name" in s and "data" in s for s in data):
         raise ValueError("unexpected shape")
+    names = {s["name"] for s in data}
+    # an older endpoint answers with series that stop years ago and a different baseline; reject it
+    if TODAY[:4] not in names or "1991-2020" not in names:
+        raise ValueError("stale or differently shaped series (no current year or no 1991-2020 mean)")
     return data
 
 
@@ -202,8 +206,9 @@ trial("sst-world", "World daily SST (Climate Reanalyzer)",
        CR + "sst_daily/json/oisst2.1_world2_sst_day.json"], parse_daily, 40)
 trial("sst-natlan", "North Atlantic daily SST (Climate Reanalyzer)",
       [CR + "sst_daily/json_2clim/oisst2.1_natlan1_sst_day.json",
-       CR + "sst_daily/json/oisst2.1_natlan1_sst_day.json",
-       CR + "sst_daily/json_2clim/oisst2.1_natlan_sst_day.json"], parse_daily, 40)
+       CR + "sst_daily/json_2clim/oisst2.1_natlan_sst_day.json",
+       CR + "sst_daily/json_2clim/oisst2.1_natl_sst_day.json",
+       CR + "sst_daily/json/oisst2.1_natlan1_sst_day.json"], parse_daily, 40)
 trial("t2-world", "World daily air temperature (Climate Reanalyzer)",
       [CR + "t2_daily/json/era5_world_t2_day.json",
        CR + "t2_daily/json_2clim/era5_world_t2_day.json",

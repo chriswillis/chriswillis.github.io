@@ -850,11 +850,36 @@ footer p {
   </div>
 </section>
 
+<section id="yardsticks">
+  <div class="wide">
+    <p class="eyebrow">The measure</p>
+    <h2>Three yardsticks, three answers</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Is this the strongest El Ni&ntilde;o on record? It depends which ruler you pick up, and the three in common use now disagree by about a degree. All three measure the same box of ocean against a 1991&ndash;2020 normal, averaged over three months.</p>
+      <p>The red line is this page&rsquo;s data: NOAA&rsquo;s daily, satellite-based analysis (OISST). The gray line is the traditional Oceanic Ni&ntilde;o Index, which NOAA builds from a different analysis (ERSST) that leans on ships and buoys. The two agreed to within about a tenth of a degree in 2015 and 2023; this year they have drifted apart as the event has grown. The blue line is the relative index that NOAA made its official measure in February 2026. It subtracts the average anomaly of the whole tropical belt, so it answers a different question: not how warm the box is, but how much warmer it is than the rest of the tropics.</p>
+      <p id="yard-text"></p>
+    </div>
+    <figure id="fig-yard" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+    <div class="table-scroll">
+    <table class="data" style="max-width:760px" id="yard-table">
+      <caption>The same event on three rulers</caption>
+      <thead>
+        <tr><th>Yardstick</th><th class="num">Latest season</th><th class="num">Previous record</th><th>Set in</th><th>A record now?</th></tr>
+      </thead>
+      <tbody id="yard-rows"></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
 <section id="the-record">
   <div class="col">
     <p class="eyebrow">The record</p>
     <h2>What was said, and when</h2>
-    <p>Each entry is paired with what this page&rsquo;s own series read that day, so the claims and the curve can be checked against each other. NOAA&rsquo;s numbers run lower than the daily figures here, for two reasons that are each worth about half a degree this autumn. Its index is built on a different sea-surface dataset (ERSST), which has read cooler than the satellite-based OISST used on this page as the event has grown. And since February 2026 NOAA has quoted relative indices, which subtract the warmth of the tropics as a whole.</p>
+    <p>Each entry is paired with what this page&rsquo;s own series read that day, so the claims and the curve can be checked against each other. NOAA&rsquo;s numbers run lower than the daily figures here; <a href="#yardsticks">the section above</a> shows why.</p>
     <ol class="ledger" id="ledger"></ol>
     <p class="ledger-more" id="ledger-more"></p>
   </div>
@@ -921,7 +946,7 @@ footer p {
     <p>Two figures are computed from snapshots rather than live, because their sources do not allow cross-site requests. The Hovm&ouml;ller and the cross-sections use NOAA OISST v2.1 grid cells pulled from NOAA CoastWatch&rsquo;s ERDDAP server by a small script in this site&rsquo;s repository (<code>assets/godzilla/build-data.py</code>): weekly samples, one degree of longitude apart, averaged across five rows between 5&deg;S and 5&deg;N, with a 1991&ndash;2020 climatology computed from the same cells so the baseline matches the rest of the page (ERDDAP&rsquo;s own anomaly field is relative to 1971&ndash;2000 and is not used). The Oceanic Ni&ntilde;o Index comes from the same script, straight from the Climate Prediction Center&rsquo;s table. Both snapshots carry their generation date in the caption; the index updates monthly, the Hovm&ouml;ller whenever the script is re-run.</p>
     <p>A note on what was chosen. A reader suggested leading with anomalies rather than temperatures, aligning past events on their peaks, and adding region boundaries and a zero-centered palette to the Hovm&ouml;ller. The last two are adopted above. The hero keeps degrees on its axis deliberately: Fil&rsquo;s warped grid is a way of showing the anomaly in standard deviations without throwing away the thermometer, and that double reading is the point of the piece. Peak alignment is the standard way to rank finished events, but an event still climbing has no peak to align on, and El Ni&ntilde;o is locked to the calendar anyway, so the 1950&ndash;present comparison is drawn on the calendar of onset, the way NOAA&rsquo;s own ENSO blog draws it. The CPC thresholds appear only on the index chart they are defined for, not on the daily charts.</p>
     <p>Added in December 2026. The slider under the headline recomputes the daily figures, and the sentences built on them, as of any day since July 1. It uses the series as it stands today, so NOAA&rsquo;s later revisions are included: it shows what the data now says about that day, not what was published then. The satellite map, the Hovm&ouml;ller and the index chart do not move with it. The peak-aligned figure measures each event from the day of its highest daily anomaly between May of its first year and April of the next.</p>
-    <p class="note">Sources: NOAA National Centers for Environmental Information, <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst">Optimum Interpolation SST v2.1</a>, via the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a>, Climate Change Institute, University of Maine. <a href="https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta_clim19912020.php">NOAA Coral Reef Watch</a> daily 5&nbsp;km SST anomaly. NOAA OISST v2.1 grid cells via <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.html">NOAA CoastWatch ERDDAP</a>. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">Oceanic Ni&ntilde;o Index</a> (ERSST v6). Eliot Jacobson, <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>, The Climate Casino, July 8, 2026. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">ENSO Diagnostic Discussion</a>, September 10, 2026. Columbia Climate School, <a href="https://news.climate.columbia.edu/2026/10/01/el-nino-2026-how-big-could-it-get">El Ni&ntilde;o 2026: How Big Could It Get?</a>, October 1, 2026. Gregory Andrews, <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">The graph that should be front-page news</a>. Carbon Brief, <a href="https://www.carbonbrief.org/?p=83006">&lsquo;Super El Ni&ntilde;o&rsquo; breaks &lsquo;remarkable&rsquo; all-time record</a>, September 2026. NASA Scientific Visualization Studio, <a href="https://svs.gsfc.nasa.gov/5683/">Signs of El Ni&ntilde;o in 2026</a>, October 15, 2026. World Meteorological Organization, <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">Record-breaking El Ni&ntilde;o set to continue until at least March 2027</a>, December 3, 2026. NOAA Climate Prediction Center, ENSO Diagnostic Discussions of November 12 and December 10, 2026.</p>
+    <p class="note">Sources: NOAA National Centers for Environmental Information, <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst">Optimum Interpolation SST v2.1</a>, via the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a>, Climate Change Institute, University of Maine. <a href="https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta_clim19912020.php">NOAA Coral Reef Watch</a> daily 5&nbsp;km SST anomaly. NOAA OISST v2.1 grid cells via <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.html">NOAA CoastWatch ERDDAP</a>. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">Oceanic Ni&ntilde;o Index</a> (ERSST v6). Eliot Jacobson, <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>, The Climate Casino, July 8, 2026. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">ENSO Diagnostic Discussion</a>, September 10, 2026. Columbia Climate School, <a href="https://news.climate.columbia.edu/2026/10/01/el-nino-2026-how-big-could-it-get">El Ni&ntilde;o 2026: How Big Could It Get?</a>, October 1, 2026. Gregory Andrews, <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">The graph that should be front-page news</a>. Carbon Brief, <a href="https://www.carbonbrief.org/?p=83006">&lsquo;Super El Ni&ntilde;o&rsquo; breaks &lsquo;remarkable&rsquo; all-time record</a>, September 2026. NASA Scientific Visualization Studio, <a href="https://svs.gsfc.nasa.gov/5683/">Signs of El Ni&ntilde;o in 2026</a>, October 15, 2026. World Meteorological Organization, <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">Record-breaking El Ni&ntilde;o set to continue until at least March 2027</a>, December 3, 2026. NOAA Climate Prediction Center, ENSO Diagnostic Discussions of November 12 and December 10, 2026, and its <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/">Relative Oceanic Ni&ntilde;o Index</a>.</p>
     <p class="note">Charts are drawn with <a href="https://observablehq.com/plot/">Observable Plot</a> and <a href="https://d3js.org/">D3</a> in the editorial-graphics style used for the <a href="luminet-tribute.html">Luminet tribute</a>. Nothing on the page is an image of a chart except the NOAA satellite plate.</p>
   </div>
 </div>
@@ -2356,6 +2381,122 @@ footer p {
     $('ledger-more').textContent = hidden ? hidden + ' later entr' + (hidden === 1 ? 'y is' : 'ies are') + ' hidden. Move the slider under the headline forward to see them.' : '';
   }
 
+  /* ---- three yardsticks: this page's OISST, the traditional ONI (ERSST) and the relative ONI ---- */
+  var RONI = null, ONIRAW = null;
+  var SEASONS = ['DJF', 'JFM', 'FMA', 'MAM', 'AMJ', 'MJJ', 'JJA', 'JAS', 'ASO', 'SON', 'OND', 'NDJ'];
+  var MSTART = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365];
+  /* CPC labels a season by the year of its middle month: DJF 1983 is Dec 1982 to Feb 1983 */
+  function seasonLabel(season, year) {
+    var s = G.SEASON_LONG[season];
+    if (season === 'DJF') return s + ' ' + (year - 1) + '–' + String(year).slice(2);
+    if (season === 'NDJ') return s + ' ' + year + '–' + String(year + 1).slice(2);
+    return s + ' ' + year;
+  }
+  function yardsticks() {
+    if (!FULL || !RONI || !ONIRAW) return null;
+    var Y = FULL.currentYear, byYear = {};
+    FULL.data.forEach(function (d) { (byYear[d.year] = byYear[d.year] || [])[d.day] = d.anomaly; });
+    /* three-month mean of the daily anomaly; null unless every day is present */
+    function page(season, year) {
+      var c = SEASONS.indexOf(season), sum = 0, n = 0;
+      for (var m = c - 1; m <= c + 1; m++) {
+        var arr = byYear[year + (m < 0 ? -1 : m > 11 ? 1 : 0)], mm = (m + 12) % 12;
+        if (!arr) return null;
+        for (var i = MSTART[mm]; i < MSTART[mm + 1]; i++) { if (arr[i] == null) return null; sum += arr[i]; n++; }
+      }
+      return sum / n;
+    }
+    function key(r) { return r.season + r.year; }
+    var roni = {}; RONI.rows.forEach(function (r) { roni[key(r)] = r.anom; });
+    var rows = ONIRAW.seasons.filter(function (r) { return r.year === Y; }).map(function (r) {
+      return { season: r.season, year: Y, label: G.SEASON_LONG[r.season], page: page(r.season, Y), oni: r.anom,
+        roni: roni[key(r)] != null ? roni[key(r)] : null };
+    });
+    function best(list) {
+      return list.reduce(function (a, b) { return !a || b.v > a.v ? b : a; }, null);
+    }
+    var pagePast = [];
+    for (var y = 1982; y < Y; y++) SEASONS.forEach(function (s) { var v = page(s, y); if (v != null) pagePast.push({ v: v, season: s, year: y }); });
+    var rec = {
+      page: best(pagePast),
+      oni: best(ONIRAW.seasons.filter(function (r) { return r.year < Y; }).map(function (r) { return { v: r.anom, season: r.season, year: r.year }; })),
+      roni: best(RONI.rows.filter(function (r) { return r.year < Y; }).map(function (r) { return { v: r.anom, season: r.season, year: r.year }; }))
+    };
+    var full = rows.filter(function (r) { return r.page != null && r.roni != null; });
+    return { rows: rows, rec: rec, latest: full[full.length - 1] || null, year: Y };
+  }
+  var YARD = [
+    { k: 'page', name: 'This page (OISST, daily)', short: 'This page' },
+    { k: 'oni', name: 'Traditional index (ERSST)', short: 'Traditional' },
+    { k: 'roni', name: 'Relative index (NOAA’s official measure)', short: 'Relative' }
+  ];
+  function figYard(Yd, width) {
+    var t = EGPlot.tokens(), mobile = width < 560;
+    var red = getComputedStyle(document.documentElement).getPropertyValue('--data-2').trim() || '#b04a3c';
+    var col = { page: red, oni: t.inkSoft, roni: t.series[0] };
+    var labels = Yd.rows.map(function (r) { return r.label; });
+    var vals = [];
+    Yd.rows.forEach(function (r) { YARD.forEach(function (s) { if (r[s.k] != null) vals.push(r[s.k]); }); });
+    var lo = Math.floor(d3.min(vals)), hi = Math.ceil(d3.max(vals) + 0.2);
+    var marks = [Plot.ruleY([0], { stroke: t.hair })];
+    YARD.forEach(function (s) {
+      var pts = Yd.rows.filter(function (r) { return r[s.k] != null; }).map(function (r) { return { x: r.label, y: r[s.k] }; });
+      if (!pts.length) return;
+      var last = pts[pts.length - 1];
+      marks.push(Plot.line(pts, { x: 'x', y: 'y', stroke: col[s.k], strokeWidth: s.k === 'page' ? 2.2 : 1.7 }));
+      marks.push(Plot.dot([last], { x: 'x', y: 'y', r: 3.2, fill: col[s.k] }));
+      marks.push(Plot.text([last], { x: 'x', y: 'y', dx: 8, textAnchor: 'start', fill: col[s.k], stroke: t.panel, strokeWidth: 4,
+        fontSize: 12, fontWeight: 700, text: function (d) { return (mobile ? '' : s.short + ' ') + G.signed(d.y, 2); } }));
+    });
+    return EGPlot.plot({
+      width: width, height: Math.round(mobile ? width * 0.85 : width * 0.52),
+      yUnit: '°C vs. 1991–2020, three-month mean', marginRight: mobile ? 52 : 118,
+      x: { type: 'point', domain: labels, label: null, padding: 0.3,
+        tickFormat: mobile ? function (l) { return l.slice(0, 1) + l.split('–')[1].slice(0, 1); } : undefined },
+      y: { domain: [lo, hi] }, yAxisOptions: { ticks: d3.range(lo, hi + 0.5, 1), tickFormat: function (v) { return v > 0 ? '+' + v : v === 0 ? '0' : '−' + Math.abs(v); } },
+      marks: marks,
+      ariaLabel: 'Niño 3.4 three-month anomaly in ' + Yd.year + ' by three measures',
+      ariaDescription: 'This page’s OISST data in red, the traditional Oceanic Niño Index in gray and the relative index in blue, by overlapping three-month season.'
+    });
+  }
+  function drawYard() {
+    var fig = $('fig-yard');
+    if (!fig) return;
+    var Yd = yardsticks();
+    if (!Yd || !Yd.latest) {
+      figFail('fig-yard', 'The relative index snapshot');
+      var tb0 = $('yard-table'); if (tb0) tb0.style.display = 'none';
+      return;
+    }
+    fig.querySelector('.plot-fig').replaceChildren(figYard(Yd, width(fig)));
+    EGPlot.caption(fig, {
+      no: 14, lead: 'One event, three measurements.',
+      body: 'Niño 3.4 anomaly in ' + Yd.year + ' by overlapping three-month season. Red is this page’s daily OISST data averaged over each season; gray is NOAA’s traditional Oceanic Niño Index, from ERSST; blue is NOAA’s relative index, which subtracts the tropics-wide anomaly. This figure always shows the latest data and does not move with the slider.',
+      source: 'NOAA OISST v2.1 via Climate Reanalyzer; NOAA Climate Prediction Center, ONI and RONI tables', credit: 'By Chris Willis'
+    });
+    var L = Yd.latest, tb = $('yard-rows'), isRec = {};
+    tb.innerHTML = '';
+    YARD.forEach(function (s) {
+      var r = Yd.rec[s.k]; isRec[s.k] = L[s.k] > r.v;
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="y">' + s.name + '</td><td class="num">' + G.signed(L[s.k], 2) + '°C</td><td class="num">' + G.signed(r.v, 2) +
+        '°C</td><td>' + seasonLabel(r.season, r.year) + '</td><td>' + (isRec[s.k] ? 'Yes' : 'No, ' + G.fmt(r.v - L[s.k], 2) + '°C short') + '</td>';
+      tb.appendChild(tr);
+    });
+    var recs = YARD.filter(function (s) { return isRec[s.k]; }), not = YARD.filter(function (s) { return !isRec[s.k]; });
+    var txt = 'For ' + seasonLabel(L.season, L.year) + ', this page’s data reads ' + G.signed(L.page, 2) + '°C, the traditional index ' +
+      G.signed(L.oni, 2) + '°C and the relative index ' + G.signed(L.roni, 2) + '°C: a spread of ' + G.fmt(L.page - L.roni, 1) + '°C for the same water in the same months.';
+    if (recs.length && not.length) {
+      txt += ' By ' + recs.length + ' of the three rulers that is the highest season on record. By ' +
+        joinList(not.map(function (s) { return 'the ' + s.short.toLowerCase() + ' index'; })) + ' it is not. So “record-breaking” and “not yet historic” can both be accurate; they are readings from different rulers.';
+    } else if (recs.length) {
+      txt += ' By all three rulers that is the highest season on record.';
+    } else {
+      txt += ' By none of the three is that a record season.';
+    }
+    $('yard-text').textContent = txt;
+  }
+
   /* ---- read the page as of an earlier day ---- */
   function cut(sst, year, day) {
     return sst.map(function (s) {
@@ -2499,6 +2640,7 @@ footer p {
       });
     }
     fillLedger(D);
+    drawYard();
 
     fillReading(D);
   }
@@ -2656,9 +2798,10 @@ footer p {
         else { figFail('fig-hov', 'The equatorial anomaly snapshot'); figFail('fig-profile', 'The equatorial anomaly snapshot'); }
       }),
       loadSnapshot('assets/godzilla/oni.json', 'oni-snapshot').then(function (o) {
-        if (o) { ONI = G.deriveONI(o); ONI.generated = o.generated; }
+        if (o) { ONI = G.deriveONI(o); ONI.generated = o.generated; ONIRAW = o; }
         else figFail('fig-oni', 'The Oceanic Ni\u00F1o Index snapshot');
-      })
+      }),
+      loadSnapshot('assets/godzilla/roni.json', 'roni-snapshot').then(function (r) { RONI = r && r.rows ? r : null; })
     ]);
   }
 
