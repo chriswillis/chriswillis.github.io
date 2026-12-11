@@ -13,11 +13,18 @@ Writes
   assets/godzilla/crw-pacific-latest.png  NOAA Coral Reef Watch Pacific SST anomaly map
   assets/godzilla/manifest.json        dates each file above was saved
   assets/godzilla/oni.json, hovmoller.json   (--weekly, via assets/godzilla/build-data.py)
+  assets/godzilla/roni.json            NOAA CPC Relative Oceanic Niño Index, by season (trial feed)
+  assets/godzilla/heat-content.json    NOAA CPC equatorial upper-300 m temperature anomaly, monthly (trial feed)
+  assets/godzilla/sst-world.json, sst-natlan.json   Climate Reanalyzer daily SST, world and North Atlantic (trial feeds)
+  assets/godzilla/t2-world.json        Climate Reanalyzer daily global air temperature (trial feed)
+  assets/godzilla/feeds.json           which trial feeds answered, and from which address
   assets/measles/nndss-latest.json     CDC NNDSS weekly measles rows for this year and last (the page's query)
   assets/measles/cdc-year.json         CDC national cases by year (cdc.gov blocks cross-site requests)
   assets/measles/states-albers-10m.json  us-atlas state shapes (only if missing)
 
 A failed source is reported and skipped; the others are still written. Exit code 1 if any failed.
+Trial feeds are the exception: their addresses are not all confirmed yet, so a trial feed that
+fails is recorded in feeds.json and never fails the run.
 """
 import datetime as dt, json, pathlib, subprocess, sys, time, urllib.parse, urllib.request
 
@@ -124,6 +131,84 @@ def _():
     path = MEA / "states-albers-10m.json"
     if not path.exists():
         path.write_bytes(get("https://cdn.jsdelivr.net/npm/us-atlas@3.0.1/states-albers-10m.json"))
+
+
+# ---------------------------------------------------------------- trial feeds
+# Sources for figures still being built on godzilla-el-nino-next.html. Several addresses are
+# guesses from the pattern of ones that work, so each feed tries its candidates in order, and a
+# feed that fails is written to feeds.json instead of failing the run. Once a feed is confirmed
+# and a page depends on it, move it up among the @step feeds so an outage is reported.
+feeds = {}
+CR = "https://climatereanalyzer.org/clim/"
+
+
+def trial(key, name, urls, parse, min_rows):
+    """Try each candidate address; write assets/godzilla/<key>.json from the first that parses."""
+    print(f"• {name} (trial)")
+    errors = []
+    for url in urls:
+        try:
+            data = parse(get(url, retries=2, timeout=60))
+            rows = data if isinstance(data, list) else data["rows"]
+            if len(rows) < min_rows:
+                raise ValueError(f"only {len(rows)} rows")
+            write_json(GOD / f"{key}.json", data)
+            feeds[key] = {"ok": True, "url": url, "rows": len(rows)}
+            print(f"  ok: {url}")
+            return
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"{url}: {e}")
+            print(f"  no: {url}: {e}", file=sys.stderr)
+    feeds[key] = {"ok": False, "errors": errors}
+
+
+def parse_daily(raw):
+    """Climate Reanalyzer daily series: a list of {name, data[366]} like nino34.json."""
+    data = json.loads(raw)
+    if not isinstance(data, list) or not all(isinstance(s, dict) and "name" in s and "data" in s for s in data):
+        raise ValueError("unexpected shape")
+    return data
+
+
+def parse_roni(raw):
+    """CPC table: season, year, value per line (header and any extra columns tolerated)."""
+    rows = []
+    for ln in raw.decode("utf-8", "replace").splitlines():
+        t = ln.split()
+        if len(t) >= 3 and t[0].isalpha() and len(t[0]) == 3 and t[1].isdigit() and len(t[1]) == 4:
+            rows.append({"season": t[0], "year": int(t[1]), "anom": float(t[-1])})
+    return {"source": "NOAA Climate Prediction Center, Relative Oceanic Niño Index", "rows": rows}
+
+
+def parse_heat(raw):
+    """CPC table: year, month, then anomalies for 130E-80W, 160E-80W and 180W-100W."""
+    rows = []
+    for ln in raw.decode("utf-8", "replace").splitlines():
+        t = ln.split()
+        if len(t) >= 5 and t[0].isdigit() and len(t[0]) == 4 and t[1].isdigit():
+            rows.append({"year": int(t[0]), "month": int(t[1]),
+                         "w130e_80w": float(t[2]), "w160e_80w": float(t[3]), "w180_100w": float(t[4])})
+    return {"source": "NOAA Climate Prediction Center, equatorial upper-300 m temperature anomaly (°C, 1981–2010 base)",
+            "bands": {"w130e_80w": "130°E–80°W", "w160e_80w": "160°E–80°W", "w180_100w": "180°–100°W"}, "rows": rows}
+
+
+trial("roni", "Relative Oceanic Niño Index (NOAA CPC)",
+      ["https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
+       "https://www.cpc.ncep.noaa.gov/data/indices/roni.ascii.txt"], parse_roni, 500)
+trial("heat-content", "Equatorial upper-ocean heat content (NOAA CPC)",
+      ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ocean/index/heat_content_index.txt"], parse_heat, 400)
+trial("sst-world", "World daily SST (Climate Reanalyzer)",
+      [CR + "sst_daily/json_2clim/oisst2.1_world2_sst_day.json",
+       CR + "sst_daily/json/oisst2.1_world2_sst_day.json"], parse_daily, 40)
+trial("sst-natlan", "North Atlantic daily SST (Climate Reanalyzer)",
+      [CR + "sst_daily/json_2clim/oisst2.1_natlan1_sst_day.json",
+       CR + "sst_daily/json/oisst2.1_natlan1_sst_day.json",
+       CR + "sst_daily/json_2clim/oisst2.1_natlan_sst_day.json"], parse_daily, 40)
+trial("t2-world", "World daily air temperature (Climate Reanalyzer)",
+      [CR + "t2_daily/json/era5_world_t2_day.json",
+       CR + "t2_daily/json_2clim/era5_world_t2_day.json",
+       CR + "t2_daily/json/cfsr_world_t2_day.json"], parse_daily, 40)
+write_json(GOD / "feeds.json", feeds)
 
 
 if "--weekly" in sys.argv:
