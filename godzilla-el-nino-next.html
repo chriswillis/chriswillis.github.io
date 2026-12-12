@@ -274,17 +274,12 @@ figcaption .source {
   font-variant-numeric: tabular-nums;
 }
 input[type="range"] { accent-color: var(--accent); width: min(260px, 52vw); }
-.asof { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 6px; font-family: var(--font-graphic, sans-serif); font-size: 13px; color: var(--ink-soft); }
-.asof[hidden] { display: none; }
-.asof label { font-weight: 600; color: var(--ink); }
-.asof output { font-variant-numeric: tabular-nums; min-width: 11em; color: var(--ink); }
-.asof button { font: inherit; color: var(--accent); background: none; border: 1px solid var(--hair); border-radius: 3px; padding: 3px 9px; cursor: pointer; }
-.asof-note { flex-basis: 100%; margin: 0; font-size: 12px; }
 .ledger { list-style: none; padding: 0; margin: 18px 0 0; border-top: 1px solid var(--hair); }
 .ledger li { display: grid; grid-template-columns: 7.4em 1fr; gap: 4px 16px; padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .ledger time { font-family: var(--font-graphic, sans-serif); font-size: 13px; font-weight: 600; color: var(--ink-soft); font-variant-numeric: tabular-nums; padding-top: 3px; }
 .ledger .rd { display: block; font-family: var(--font-graphic, sans-serif); font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .ledger-more { font-size: 0.86em; color: var(--ink-soft); }
+.ledger time .n { display: inline-block; min-width: 1.5em; color: var(--ink); }
 
 .btn-toggle {
   font-family: var(--font-graphic); font-size: 12px;
@@ -574,13 +569,6 @@ footer p {
     <p class="dateline" id="dateline">NOAA OISST v2.1 daily sea-surface temperature, Ni&ntilde;o 3.4 region &middot; final data through September&nbsp;16, 2026, preliminary through October&nbsp;1</p>
     <p class="lede" id="lede">The patch of Pacific that defines El Ni&ntilde;o is running <span class="num">+3.3&deg;C</span> above normal for the date, hotter than we&rsquo;ve ever seen it. Scientists expect this year&rsquo;s episode to be on track to be the strongest in nearly a century. This is a chart missing from front page news.</p>
     <p class="status" data-state="loading" id="status"><span class="dot"></span><span id="status-text">Fetching today&rsquo;s data from Climate Reanalyzer&hellip;</span></p>
-    <div class="asof" id="asof" hidden>
-      <label for="asof-range">Read this page as of</label>
-      <input type="range" id="asof-range" min="181" max="364" step="1">
-      <output id="asof-out" for="asof-range"></output>
-      <button type="button" id="asof-reset" hidden>Back to latest</button>
-      <p class="asof-note" id="asof-note"></p>
-    </div>
     <figure id="fig1">
       <div class="plot-fig"></div>
       <figcaption></figcaption>
@@ -589,190 +577,12 @@ footer p {
 </header>
 
 <section>
-  <div class="col">
+  <div class="wide">
     <p class="eyebrow">The story</p>
     <h2>A professor, a notebook and a monster</h2>
-    <p>On July 8, Eliot Jacobson, a retired mathematics professor who writes <a href="https://climatecasino.substack.com/">The Climate Casino</a>, published a post called <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>. The Ni&ntilde;o 3.4 region was then just short of 2&deg;C above its 1991&ndash;2020 average, already the mark of a very strong El Ni&ntilde;o, and the models were calling for the bulk of the warming to come after summer. NOAA&rsquo;s CFSv2 model pointed to a peak near +4.2&deg;C around December; the European ECMWF model to about +3.9&deg;C. Jacobson&rsquo;s own standardized chart put the reading at 3.63 standard deviations above the mean for the date, which he called a 1-in-7,000 event. His word for what was coming was Godzilla.</p>
-    <p>In September, <a href="https://observablehq.com/@fil">Fil</a>, one of the authors of D3 and Observable Plot, <a href="https://observablehq.com/@fil/godzilla-el-nino">reproduced Jacobson&rsquo;s chart</a> from the public data and then tried a different idea, borrowed from Toph Tucker: instead of converting temperatures into standard deviations, keep the thermometer honest and warp the grid. Draw the lines for one, two and three standard deviations as curves that follow the seasons, and let the real temperatures fall where they fall. The result reads like a ribbon cable, and it shows two things at once: how warm the water is, and how strange that is for the time of year.</p>
-    <p>This page rebuilds that chart, and the three charts that lead up to it, from the same source every time it loads. The numbers in the text that are set in <span style="font-variant-numeric: tabular-nums">tabular figures</span> are computed, not typed.</p>
-    <h3>What Ni&ntilde;o 3.4 is</h3>
-    <p>El Ni&ntilde;o is tracked in a box of ocean on the equator, from 5&deg;N to 5&deg;S and from 170&deg;W to 120&deg;W, roughly the stretch between Kiribati and the Gal&aacute;pagos. Forecasters call it Ni&ntilde;o 3.4. When its surface runs about half a degree warmer than normal for a few months, El Ni&ntilde;o is declared; the strongest events on record, 1982&ndash;83, 1997&ndash;98 and 2015&ndash;16, peaked between two and three degrees above normal. The data here is NOAA&rsquo;s daily Optimum Interpolation SST, a quarter-degree grid stitched from satellites, ships and buoys since September 1981 and averaged over the box by the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a> at the University of Maine.</p>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <p class="eyebrow">The ocean today</p>
-    <h2>The Ni&ntilde;o 3.4 region glows red</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
-      <p>The satellite picture needs no statistics. Along the equator east of the dateline the water is three, four and in places five degrees warmer than the 1991&ndash;2020 average for the date, and the warm tongue reaches the coast of South America. NOAA refreshes this map every afternoon; what you see is the latest one it has published.</p>
-    </div>
-    <figure id="fig2">
-      <div class="plate-wrap">
-        <img id="crw-img" width="1491" height="880" decoding="async"
-          src="https://coralreefwatch.noaa.gov/data_current/5km/v3.1-clim19912020-v1/daily/png/ct5km_ssta_v3.1-clim19912020-v1_pacific_current.png"
-          data-fallback="assets/godzilla/crw-pacific-latest.png" data-fallback-2="assets/godzilla/crw-pacific-2026-10-01.png" data-fallback-date="October 1, 2026"
-          alt="Satellite map of Pacific sea-surface temperature anomalies: a dark red band of water four to five degrees above normal stretches along the equator from the dateline to South America, with cooler blue water to the southwest.">
-        <div class="nino-box" id="nino-box" hidden><span>Ni&ntilde;o 3.4</span></div>
-      </div>
-      <figcaption><span class="figno">Fig. 2</span> <b>Where the heat is.</b> Sea-surface temperature anomaly from the 1991&ndash;2020 daily average, 5&nbsp;km resolution, for the most recent day NOAA has processed. The dashed box is the Ni&ntilde;o 3.4 region that every chart on this page measures.
-        <span class="source" id="fig2-source">Source: NOAA Coral Reef Watch, Daily 5km Satellite Sea Surface Temperature Anomaly (v3.1, 1991&ndash;2020 baseline), loaded live from NOAA.</span></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <p class="eyebrow">Along the equator</p>
-    <h2>The warm tongue grew from the east</h2>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p>A Hovm&ouml;ller diagram trades the map&rsquo;s second dimension for time. Each column is one week; each row is one degree of longitude along the equator, from Indonesia at the top to the coast of Ecuador at the bottom, with the sea-surface temperature anomaly averaged across the band from 5&deg;S to 5&deg;N. Read it left to right and the year&rsquo;s story is plain: a weak La Ni&ntilde;a through the northern winter, then warm water appearing off South America in <span id="hov-onset-month">March</span>, spreading west and deepening through the summer until it fills the basin east of the dateline. The brackets at the right mark the regions forecasters average over; the thicker one is Ni&ntilde;o 3.4, the box every other chart on this page measures.</p>
-    </div>
-    <div class="ramp" id="hov-ramp" aria-hidden="true"></div>
-    <figure id="fig-hov">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-    <div class="col" style="margin-left:0; padding-left:0; margin-top:34px">
-      <p>The same data as four cross-sections. In early April the equator was close to normal almost everywhere; by August the anomaly was above +2&deg;C across the whole eastern half of the basin; in the latest week the warmest water, more than <span id="prof-east">+4&deg;C</span> above normal, sits against South America, and the Ni&ntilde;o 3.4 average is <span id="prof-n34">+3.3&deg;C</span>. The heat is concentrated in the east, the signature of a classic eastern-Pacific El Ni&ntilde;o rather than a central-Pacific one.</p>
-    </div>
-    <figure id="fig-profile" style="max-width:760px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <p class="eyebrow">Temperature</p>
-    <h2>Warm water is normal here. This is not.</h2>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p>Start with the raw thermometer. Every gray line is one year since 1982, the ochre line is the 1991&ndash;2020 average, and the red line is this year. The region has a season: it warms to a peak near 28&deg;C in April and May as the trade winds slacken, then cools through the autumn. El Ni&ntilde;o years break the pattern by refusing to cool. In 1997 and 2015 the water held near 29&deg;C into November. <span id="t-2026">In 2026 it passed 29&deg;C in June and reached 29.98&deg;C on October 1, warmer than any day in the record</span><span id="t-tail">.</span></p>
-    </div>
-    <figure id="fig3" style="max-width:760px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <p class="eyebrow">The anomaly</p>
-    <h2>Subtract the season and the monster appears</h2>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p>Subtracting the average for each calendar day flattens the seasonal hump and leaves the anomaly, which is what forecasters quote. Here the past El Ni&ntilde;os stand up clearly as the handful of gray lines that climb through the autumn to peaks of +2.4 to +3.0&deg;C in November and December. <span id="a-2026">The 2026 line reached +3.3&deg;C on October 1</span><span id="a-tail">.</span></p>
-      <p>But an anomaly of one degree does not mean the same thing in May as in December. The Ni&ntilde;o 3.4 region is far more variable in the northern winter, when El Ni&ntilde;o and La Ni&ntilde;a events mature, than in the late spring, when the ocean sits close to its average almost every year. The ribbon below is that variability: one standard deviation of the daily values across the thirty years of the baseline.</p>
-    </div>
-    <figure id="fig4" style="max-width:760px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-    <figure id="fig5" style="max-width:760px; margin-top:30px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-  </div>
-</section>
-
-<section>
-  <div class="wide">
-    <p class="eyebrow">In standard deviations</p>
-    <h2>The chart that should be front-page news</h2>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p>Divide each day&rsquo;s anomaly by that day&rsquo;s standard deviation and you get Jacobson&rsquo;s chart, the one the Australian climate writer Gregory Andrews said <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">should be front-page news</a>. It answers a sharper question than the anomaly does: not how warm, but how unusual for the date. <span id="d-2026">Before this year, no day since 1982 had been more than about 2.7 standard deviations from normal. In 2026 the region crossed three in June and has stayed there, peaking near 3.9&sigma; in mid-September.</span> For a normal distribution, a 3&sigma; day is roughly a 1-in-740 event; 3.9&sigma; is about 1-in-20,000. The real distribution has fatter tails than that, which is why Jacobson&rsquo;s 1-in-7,000 is a rhetorical figure as much as a statistical one. But the comparison that matters is with the other lines on the chart, and none of them comes close.</p>
-    </div>
-    <figure id="fig6" style="max-width:760px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-    <div class="table-scroll">
-    <table class="data" style="max-width:860px" id="peaks">
-      <caption>The strongest El Ni&ntilde;os in the daily record: how high, and for how long</caption>
-      <thead>
-        <tr><th>Event</th><th class="num">Peak anomaly</th><th>Date</th><th class="num">Peak &sigma;</th><th>Date</th><th class="num">Days &ge; +0.5&deg;C</th><th class="num">Heat above +0.5, &deg;C&middot;days</th></tr>
-      </thead>
-      <tbody id="peak-rows"></tbody>
-    </table>
-    </div>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p class="note" style="font-size:0.86em; color:var(--ink-soft); margin-top:10px">Each event is the season from May of its first year through April of the next. Anomaly is the departure from the 1991&ndash;2020 average for that calendar day; &sigma; is that anomaly divided by the standard deviation of the thirty baseline years on the same day. The last two columns measure persistence as well as height: the number of days the anomaly stayed at or above the +0.5&deg;C El Ni&ntilde;o threshold, and the anomaly above that threshold summed over those days. <span id="tbl-tail">2026 is still in progress.</span></p>
-    </div>
-  </div>
-</section>
-
-<section id="how-to-read">
-  <div class="wide">
-    <p class="eyebrow">Warping the paper</p>
-    <h2>How to read the lead chart</h2>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <p>The chart at the top of the page is Fig.&nbsp;5 and Fig.&nbsp;8 drawn as one. It has two grids on one sheet. The straight gray lines are a thermometer, in plain degrees, and they never bend. The blue curves are the standard-deviation scale from Jacobson&rsquo;s chart, bent to fit on that thermometer. Only the blue grid is warped. It takes three steps to build.</p>
-    </div>
-    <figure id="fig-steps">
-      <div class="steps">
-        <div class="step" id="step-1">
-          <p class="step-head"><span class="step-n">1</span>Start with Jacobson&rsquo;s paper</p>
-          <div class="plot-fig"></div>
-          <p class="step-text">Measured in standard deviations, the blue grid is straight: each line marks the same rarity on every day of the year. The heavy one is +3&sigma;. Here it is the thermometer that bends. The dotted lines are fixed temperatures of 26, 28 and 30&deg;C.</p>
-        </div>
-        <div class="step" id="step-2">
-          <p class="step-head"><span class="step-n">2</span>Bend it onto the thermometer</p>
-          <div class="plot-fig"></div>
-          <p class="step-text">Put the thermometer back: the dotted 26, 28 and 30&deg;C lines are straight again. Convert each blue line to degrees, day by day. In <span data-rd="min-month">May</span>, when the region is calm, one &sigma; is only <span data-rd="min-sd">0.54</span>&deg;C and the lines crowd together. In <span data-rd="max-month">December</span> it is <span data-rd="max-sd">1.18</span>&deg;C and they fan out.</p>
-        </div>
-        <div class="step" id="step-3">
-          <p class="step-head"><span class="step-n">3</span>Lay the readings on top</p>
-          <div class="plot-fig"></div>
-          <p class="step-text">Draw the actual temperatures. Every line crosses the same blue curves on the same dates as in step&nbsp;1. The data never moved; the two grids traded places.</p>
-        </div>
-      </div>
-      <figcaption></figcaption>
-    </figure>
-
-    <div class="col" style="margin-left:0; padding-left:0; margin-top:34px">
-      <h3>Read the curve, not the gap</h3>
-      <p>On ordinary graph paper, the distance between two gridlines means the same thing everywhere. On this paper it doesn&rsquo;t, and that is the point. One degree above normal in <span data-rd="min-month">May</span> nearly reaches the +2&sigma; curve, at +<span data-rd="min-sig">1.8</span>&sigma;. One degree above normal in <span data-rd="max-month">December</span> gets only to +<span data-rd="max-sig">0.9</span>&sigma;. On the thermometer they are the same gap, but the <span data-rd="min-month">May</span> day is far stranger.</p>
-    </div>
-    <figure id="fig-probe" style="max-width:760px">
-      <div class="plot-fig"></div>
-      <figcaption></figcaption>
-    </figure>
-
-    <div class="col" style="margin-left:0; padding-left:0; margin-top:30px">
-      <p>That gives the chart three readings, one for each thing your eye does with a line.</p>
-      <ol class="rules">
-        <li><b>Height is temperature.</b> Read the left axis and the straight gray lines for degrees, as on any thermometer chart. They are evenly spaced and never bend.</li>
-        <li><b>The blue curve a line sits on is how unusual it is.</b> Read the labels on the right. Count the blue curves between the line and the ochre average. A line between the +2&sigma; and +3&sigma; curves is two to three typical swings above normal for that date.</li>
-        <li><b>Crossing curves means the departure is getting rarer.</b> A line that runs parallel to a curve is equally unusual day after day. A line that climbs across the curves is becoming more extreme, even when the thermometer barely moves. <span id="rd-spring">From May&nbsp;1 to June&nbsp;30, 2026, the water warmed only 0.4&deg;C, but its line climbed from 1.7&sigma; to 3.3&sigma;, because those are the months when the region normally holds still.</span></li>
-      </ol>
-
-      <h3>Everything on the chart</h3>
-    </div>
-    <div class="col" style="margin-left:0; padding-left:0;">
-      <div class="features">
-        <div>
-          <h3>The straight gray lines</h3>
-          <p>Whole degrees Celsius, labeled on the left. This is the thermometer, and it is not warped.</p>
-        </div>
-        <div>
-          <h3>The blue curves</h3>
-          <p>Standard deviations from the average for the date, labeled on the right. This is the only grid that bends.</p>
-        </div>
-        <div>
-          <h3>The ochre and red lines</h3>
-          <p>The ochre line is the 1991&ndash;2020 average for each day, unsmoothed. Red is this year; its dashes are NOAA&rsquo;s preliminary values for the last two weeks, which can be revised slightly.</p>
-        </div>
-        <div>
-          <h3>The gray strands</h3>
-          <p>Every year from 1982 to last year. The strongest past El Ni&ntilde;os, 1997 and 2015, are named where they peaked, both below the +3&sigma; curve.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="col" style="margin-left:0; padding-left:0; margin-top:34px">
-      <h3>Why bend the grid</h3>
-      <p>Each of the usual ways to chart this data answers one question well and drops another.</p>
+      <p>On July 8, Eliot Jacobson, a retired mathematics professor who writes <a href="https://climatecasino.substack.com/">The Climate Casino</a>, published <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>. The Ni&ntilde;o 3.4 region was just short of 2&deg;C above normal, and his chart put that at 3.63 standard deviations for the date. His word for what was coming was Godzilla.</p>
+      <p>In September, <a href="https://observablehq.com/@fil">Fil</a>, one of the authors of D3 and Observable Plot, <a href="https://observablehq.com/@fil/godzilla-el-nino">reproduced the chart</a> and tried an idea borrowed from Toph Tucker: keep the thermometer and warp the grid instead. This page rebuilds both from NOAA&rsquo;s data every time it loads. Numbers set in <span style="font-variant-numeric: tabular-nums">tabular figures</span> are computed, not typed.</p>
     </div>
     <figure id="fig-compare">
       <div class="compare">
@@ -803,11 +613,156 @@ footer p {
       </div>
       <figcaption></figcaption>
     </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <p class="eyebrow">The ocean today</p>
+    <h2>The Ni&ntilde;o 3.4 region glows red</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>El Ni&ntilde;o is tracked in one box of ocean on the equator, from 170&deg;W to 120&deg;W, that forecasters call Ni&ntilde;o 3.4. When it runs half a degree warm for a few months, El Ni&ntilde;o is declared. This is NOAA&rsquo;s latest satellite map; the warm tongue reaches the coast of South America.</p>
+    </div>
+    <figure id="fig2">
+      <div class="plate-wrap">
+        <img id="crw-img" width="1491" height="880" decoding="async"
+          src="https://coralreefwatch.noaa.gov/data_current/5km/v3.1-clim19912020-v1/daily/png/ct5km_ssta_v3.1-clim19912020-v1_pacific_current.png"
+          data-fallback="assets/godzilla/crw-pacific-latest.png" data-fallback-2="assets/godzilla/crw-pacific-2026-10-01.png" data-fallback-date="October 1, 2026"
+          alt="Satellite map of Pacific sea-surface temperature anomalies: a dark red band of water four to five degrees above normal stretches along the equator from the dateline to South America, with cooler blue water to the southwest.">
+        <div class="nino-box" id="nino-box" hidden><span>Ni&ntilde;o 3.4</span></div>
+      </div>
+      <figcaption><span class="figno">Fig. 3</span> <b>Where the heat is.</b> Sea-surface temperature anomaly from the 1991&ndash;2020 daily average, 5&nbsp;km resolution, for the most recent day NOAA has processed. The dashed box is the Ni&ntilde;o 3.4 region that every chart on this page measures.
+        <span class="source" id="fig2-source">Source: NOAA Coral Reef Watch, Daily 5km Satellite Sea Surface Temperature Anomaly (v3.1, 1991&ndash;2020 baseline), loaded live from NOAA.</span></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <p class="eyebrow">Along the equator</p>
+    <h2>The warm tongue grew from the east</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Each column is one week; each row is one degree of longitude along the equator, Indonesia at the top and Ecuador at the bottom. Warm water appeared off South America in <span id="hov-onset-month">March</span>, then spread west and deepened until it filled the basin east of the dateline.</p>
+    </div>
+    <div class="ramp" id="hov-ramp" aria-hidden="true"></div>
+    <figure id="fig-hov">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+    <div class="col" style="margin-left:0; padding-left:0; margin-top:34px">
+      <p>The same data as four cross-sections. In the latest week the warmest water, more than <span id="prof-east">+4&deg;C</span> above normal, sits against South America, and the Ni&ntilde;o 3.4 average is <span id="prof-n34">+3.3&deg;C</span>: the signature of an eastern-Pacific El Ni&ntilde;o.</p>
+    </div>
+    <figure id="fig-profile" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <p class="eyebrow">Temperature</p>
+    <h2>Warm water is normal here. This is not.</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Every gray line is one year since 1982, ochre is the 1991&ndash;2020 average and red is this year. The region normally peaks near 28&deg;C in spring and cools through the autumn. El Ni&ntilde;o years refuse to cool. <span id="t-2026">In 2026 it passed 29&deg;C in June and reached 29.98&deg;C on October 1, warmer than any day in the record</span><span id="t-tail">.</span></p>
+    </div>
+    <figure id="fig3" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <p class="eyebrow">The anomaly</p>
+    <h2>Subtract the season and the monster appears</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Subtract the average for each calendar day and the anomaly is left, the number forecasters quote. Past El Ni&ntilde;os climbed to +2.4 to +3.0&deg;C in November and December. <span id="a-2026">The 2026 line reached +3.3&deg;C on October 1</span><span id="a-tail">.</span></p>
+      <p>But a degree in May is not a degree in December: the region swings far more in winter than in late spring. The ribbon below is that variability, one standard deviation of the daily values by day of year.</p>
+    </div>
+    <figure id="fig4" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+    <figure id="fig5" style="max-width:760px; margin-top:30px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wide">
+    <p class="eyebrow">In standard deviations</p>
+    <h2>The chart that should be front-page news</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Divide each day&rsquo;s anomaly by that day&rsquo;s standard deviation and you get Jacobson&rsquo;s chart, the one Gregory Andrews said <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">should be front-page news</a>. It asks not how warm, but how unusual for the date. <span id="d-2026">Before this year, no day since 1982 had been more than about 2.7 standard deviations from normal. In 2026 the region crossed three in June and has stayed there, peaking near 3.9&sigma; in mid-September.</span></p>
+    </div>
+    <figure id="fig6" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+    <div class="table-scroll">
+    <table class="data" style="max-width:860px" id="peaks">
+      <caption>The strongest El Ni&ntilde;os in the daily record: how high, and for how long</caption>
+      <thead>
+        <tr><th>Event</th><th class="num">Peak anomaly</th><th>Date</th><th class="num">Peak &sigma;</th><th>Date</th><th class="num">Days &ge; +0.5&deg;C</th><th class="num">Heat above +0.5, &deg;C&middot;days</th></tr>
+      </thead>
+      <tbody id="peak-rows"></tbody>
+    </table>
+    </div>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p class="note" style="font-size:0.86em; color:var(--ink-soft); margin-top:10px">Each event runs from May of its first year through April of the next. The last two columns measure persistence: days at or above +0.5&deg;C, and the anomaly above that line summed over those days. <span id="tbl-tail">2026 is still in progress.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="how-to-read">
+  <div class="wide">
+    <p class="eyebrow">Warping the paper</p>
+    <h2>How to read the lead chart</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>The lead chart is Fig.&nbsp;6 and Fig.&nbsp;9 drawn as one. The straight gray lines are a thermometer and never bend. The blue curves are Jacobson&rsquo;s standard-deviation scale, bent to fit it.</p>
+    </div>
+    <figure id="fig-steps">
+      <div class="steps">
+        <div class="step" id="step-1">
+          <p class="step-head"><span class="step-n">1</span>Start with Jacobson&rsquo;s paper</p>
+          <div class="plot-fig"></div>
+          <p class="step-text">In standard deviations the blue grid is straight and the thermometer bends. The heavy line is +3&sigma;; the dotted lines are 26, 28 and 30&deg;C.</p>
+        </div>
+        <div class="step" id="step-2">
+          <p class="step-head"><span class="step-n">2</span>Bend it onto the thermometer</p>
+          <div class="plot-fig"></div>
+          <p class="step-text">Straighten the thermometer and convert each blue line to degrees. In <span data-rd="min-month">May</span> one &sigma; is only <span data-rd="min-sd">0.54</span>&deg;C and the lines crowd; in <span data-rd="max-month">December</span> it is <span data-rd="max-sd">1.18</span>&deg;C and they fan out.</p>
+        </div>
+        <div class="step" id="step-3">
+          <p class="step-head"><span class="step-n">3</span>Lay the readings on top</p>
+          <div class="plot-fig"></div>
+          <p class="step-text">Draw the temperatures. Every line crosses the same blue curves on the same dates as in step&nbsp;1; only the grids traded places.</p>
+        </div>
+      </div>
+      <figcaption></figcaption>
+    </figure>
+
+    <div class="col" style="margin-left:0; padding-left:0; margin-top:34px">
+      <h3>Read the curve, not the gap</h3>
+      <p>One degree above normal in <span data-rd="min-month">May</span> nearly reaches the +2&sigma; curve, at +<span data-rd="min-sig">1.8</span>&sigma;. In <span data-rd="max-month">December</span> the same degree gets only to +<span data-rd="max-sig">0.9</span>&sigma;. It is the same gap on the thermometer and a far stranger day in <span data-rd="min-month">May</span>.</p>
+    </div>
+    <figure id="fig-probe" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
 
     <div class="col" style="margin-left:0; padding-left:0; margin-top:30px">
-      <p>The thermometer is worth keeping. Over the tropical Pacific, deep thunderstorms build where the sea surface is warmer than about 28&deg;C. When El Ni&ntilde;o spreads that warmth east, the rain moves with it, and that is how one box of ocean changes the weather on other continents. A chart in standard deviations can say the water is strange. Only the degrees say it is past the temperature where the atmosphere starts to respond. Degrees are also the unit that forecasts, news reports and readers already use.</p>
-      <p>Rarity is worth keeping too, because the region&rsquo;s normal variability more than doubles between late spring and midwinter. Without it, a warm <span data-rd="min-month">May</span> and a warm <span data-rd="max-month">December</span> look alike. You could show both charts side by side, as this page does further up, but then the reader has to match dates across two panels. Fil&rsquo;s version, after an idea from Toph Tucker, leaves the data alone and bends the paper, so one line carries both readings.</p>
-      <p class="note" style="font-size:0.86em; color:var(--ink-soft)">Two caveats. The grid is built from a 15-day smoothed average and standard deviation, so the curves don&rsquo;t wobble with the noise of a 30-year sample. Fig.&nbsp;8 uses the exact daily values, so a line can sit a hair off from where Fig.&nbsp;8 puts it. And standard deviations describe typical swings, not odds. The region&rsquo;s extremes have fatter tails than a bell curve, so read +3&sigma; as three typical swings above normal, not as a precise probability.</p>
+      <ol class="rules">
+        <li><b>Height is temperature.</b> Read the left axis and the straight gray lines.</li>
+        <li><b>The blue curve a line sits on is how unusual it is.</b> Read the labels on the right.</li>
+        <li><b>A line that crosses curves is changing in rarity</b>, even when the thermometer barely moves. <span id="rd-spring">For example, from May&nbsp;1 to June&nbsp;30, 2026, the water warmed only 0.4&deg;C while its line crossed from 1.7&sigma; to 3.3&sigma;: a small move on the thermometer, a long one across the curves.</span></li>
+      </ol>
+      <p>Why keep both grids? Over the tropical Pacific, deep thunderstorms build where the sea surface is warmer than about 28&deg;C. The degrees say when the water is past the point where the atmosphere starts to respond; the curves say how strange that is for the date.</p>
+      <p class="note" style="font-size:0.86em; color:var(--ink-soft)">The grid is smoothed over 15 days, so a line can sit a hair off its exact value in Fig.&nbsp;9. Read +3&sigma; as three typical swings above normal, not as a precise probability.</p>
     </div>
   </div>
 </section>
@@ -817,8 +772,8 @@ footer p {
     <p class="eyebrow">The forecasts</p>
     <h2>The forecasts have never agreed like this</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
-      <p>El Ni&ntilde;o is classified on a slower clock than the daily charts above. NOAA&rsquo;s Oceanic Ni&ntilde;o Index is the three-month running mean of the Ni&ntilde;o 3.4 anomaly, and its informal ladder runs from +0.5&deg;C, the threshold for El Ni&ntilde;o itself, through +1.5&deg;C for a &ldquo;strong&rdquo; event to +2.0&deg;C for a &ldquo;very strong&rdquo; one. Only three events since 1950 have cleared the top rung: 1982&ndash;83, 1997&ndash;98 and 2015&ndash;16, which peaked at +2.59&deg;C. <span id="oni-now">The index for July&ndash;September 2026 is +2.16&deg;C</span>, already past that line in the season when most El Ni&ntilde;os are still gathering themselves. The chart below lays every event since 1950 on the same two-year calendar, from January of the year it formed to December of the year after, so the shape of this one can be compared with all the rest. (Aligning events on their peaks is the more common way to rank them, but an event that has not peaked cannot be aligned on its peak. That view is drawn <a href="#after-the-peak">in the next section</a>, now that the daily series has a high to measure from.)</p>
-      <p>El Ni&ntilde;o anomalies typically peak between November and January. On September 10, NOAA&rsquo;s Climate Prediction Center kept its El Ni&ntilde;o Advisory in place, with subsurface water in the eastern Pacific running more than 10&deg;C above normal at depth, and gave a better than 90&nbsp;percent chance of a very strong event this winter and a 75&nbsp;percent chance of a historic one, stronger by its seasonal index than any El Ni&ntilde;o since 1950. On October 1, Columbia University&rsquo;s climate school reported that all 22 models in its monthly plume call for a very strong event through February, most of them above +3&deg;C for the season, against the previous record seasonal peak of +2.59&deg;C. Jacobson&rsquo;s July post quoted NOAA&rsquo;s CFSv2 model near +4.2&deg;C and ECMWF near +3.9&deg;C for the peak. Those are forecasts, not observations, so they appear on the chart only as a labeled bracket.</p>
+      <p>NOAA classifies El Ni&ntilde;o on a slower clock: the Oceanic Ni&ntilde;o Index, a three-month running mean. Before this year only three events since 1950 had cleared +2.0&deg;C, the highest at +2.59&deg;C in 2015&ndash;16. <span id="oni-now">The index for July&ndash;September 2026 is +2.16&deg;C</span>. The chart lays every event since 1950 on the same two-year calendar.</p>
+      <p>In September NOAA put a 75&nbsp;percent chance on a historic event, and by October all 22 models in Columbia&rsquo;s plume called for a very strong one. Jacobson&rsquo;s July post quoted model peaks near +4.2&deg;C and +3.9&deg;C.</p>
       <p id="fc-verdict"></p>
     </div>
     <figure id="fig-oni" style="max-width:760px">
@@ -839,9 +794,9 @@ footer p {
     <p class="eyebrow">After the peak</p>
     <h2>How monsters die</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
-      <p>Every chart above runs on the calendar. This one runs on a different clock: day zero is the day each event&rsquo;s daily anomaly topped out, and everything is measured from there. It is the usual way to compare finished El Ni&ntilde;os, and this page avoided it while 2026 was still climbing, because an event with no peak has nothing to align on.</p>
+      <p>Every chart above runs on the calendar. This one starts each event&rsquo;s clock on the day its 31-day average anomaly topped out.</p>
       <p id="descent-text"></p>
-      <p class="note" style="font-size:0.86em; color:var(--ink-soft)">Three earlier events is a small sample, and day zero for 2026 is only its highest reading so far. If the water warms again, the whole red line slides left.</p>
+      <p class="note" style="font-size:0.86em; color:var(--ink-soft)">Three events is a small sample, and day zero for 2026 is only its high so far.</p>
     </div>
     <figure id="fig-descent" style="max-width:760px">
       <div class="plot-fig"></div>
@@ -855,8 +810,7 @@ footer p {
     <p class="eyebrow">The measure</p>
     <h2>Three yardsticks, three answers</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
-      <p>Is this the strongest El Ni&ntilde;o on record? It depends which ruler you pick up, and the three in common use now disagree by about a degree. All three measure the same box of ocean against a 1991&ndash;2020 normal, averaged over three months.</p>
-      <p>The red line is this page&rsquo;s data: NOAA&rsquo;s daily, satellite-based analysis (OISST). The gray line is the traditional Oceanic Ni&ntilde;o Index, which NOAA builds from a different analysis (ERSST) that leans on ships and buoys. The two agreed to within about a tenth of a degree in 2015 and 2023; this year they have drifted apart as the event has grown. The blue line is the relative index that NOAA made its official measure in February 2026. It subtracts the average anomaly of the whole tropical belt, so it answers a different question: not how warm the box is, but how much warmer it is than the rest of the tropics.</p>
+      <p>This page&rsquo;s ruler, in red, is NOAA&rsquo;s daily satellite analysis (OISST): the water&rsquo;s temperature against a fixed 1991&ndash;2020 normal, with nothing subtracted. The gray line is the traditional Oceanic Ni&ntilde;o Index, built from a ship-and-buoy analysis (ERSST) that has read cooler as this event has grown. The blue line is the relative index NOAA made official in February 2026. It subtracts the warmth of the whole tropical belt, so it measures contrast, not heat.</p>
       <p id="yard-text"></p>
     </div>
     <figure id="fig-yard" style="max-width:760px">
@@ -879,7 +833,11 @@ footer p {
   <div class="col">
     <p class="eyebrow">The record</p>
     <h2>What was said, and when</h2>
-    <p>Each entry is paired with what this page&rsquo;s own series read that day, so the claims and the curve can be checked against each other. NOAA&rsquo;s numbers run lower than the daily figures here; <a href="#yardsticks">the section above</a> shows why.</p>
+    <p>Each claim, with what this page&rsquo;s series read that day.</p>
+    <figure id="fig-ledger">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
     <ol class="ledger" id="ledger"></ol>
     <p class="ledger-more" id="ledger-more"></p>
   </div>
@@ -941,11 +899,8 @@ footer p {
 <div class="colophon">
   <div class="col">
     <h2>About this page</h2>
-    <p>The daily series is <a href="https://climatereanalyzer.org/clim/sst_daily/json_2clim/oisst2.1_nino3.4_sst_day.json">fetched from Climate Reanalyzer</a> when the page loads: NOAA OISST version 2.1, averaged over the Ni&ntilde;o 3.4 box, one array per year plus a preliminary series for the most recent days and the 1991&ndash;2020 daily climatology. The daily mean is the climatology the source provides. The daily standard deviation is computed here from the thirty baseline years, ignoring the leap day. The anomaly is temperature minus the mean for that day; the deviation is the anomaly divided by that day&rsquo;s standard deviation. For the warped grid in Fig.&nbsp;1 the mean and standard deviation are smoothed with a 15-day blur so the curves read as paper rather than noise; the ochre line and every figure in the text use the unsmoothed values. The method follows <a href="https://observablehq.com/@fil/godzilla-el-nino">Fil&rsquo;s notebook</a> step for step; the warped-grid idea is Toph Tucker&rsquo;s <a href="https://observablehq.com/@tophtucker/warping-gridspace">warping gridspace</a>.</p>
-    <p>If the live fetch fails, the page falls back to a copy this site saves every morning, then to one embedded in the page from <span id="snapshot-date">October 2, 2026</span>, and says which under the headline. The satellite map is hotlinked from NOAA and refreshes on NOAA&rsquo;s schedule; if it cannot be loaded, the site&rsquo;s latest saved copy is shown instead and the caption notes its date.</p>
-    <p>Two figures are computed from snapshots rather than live, because their sources do not allow cross-site requests. The Hovm&ouml;ller and the cross-sections use NOAA OISST v2.1 grid cells pulled from NOAA CoastWatch&rsquo;s ERDDAP server by a small script in this site&rsquo;s repository (<code>assets/godzilla/build-data.py</code>): weekly samples, one degree of longitude apart, averaged across five rows between 5&deg;S and 5&deg;N, with a 1991&ndash;2020 climatology computed from the same cells so the baseline matches the rest of the page (ERDDAP&rsquo;s own anomaly field is relative to 1971&ndash;2000 and is not used). The Oceanic Ni&ntilde;o Index comes from the same script, straight from the Climate Prediction Center&rsquo;s table. Both snapshots carry their generation date in the caption; the index updates monthly, the Hovm&ouml;ller whenever the script is re-run.</p>
-    <p>A note on what was chosen. A reader suggested leading with anomalies rather than temperatures, aligning past events on their peaks, and adding region boundaries and a zero-centered palette to the Hovm&ouml;ller. The last two are adopted above. The hero keeps degrees on its axis deliberately: Fil&rsquo;s warped grid is a way of showing the anomaly in standard deviations without throwing away the thermometer, and that double reading is the point of the piece. Peak alignment is the standard way to rank finished events, but an event still climbing has no peak to align on, and El Ni&ntilde;o is locked to the calendar anyway, so the 1950&ndash;present comparison is drawn on the calendar of onset, the way NOAA&rsquo;s own ENSO blog draws it. The CPC thresholds appear only on the index chart they are defined for, not on the daily charts.</p>
-    <p>Added in December 2026. The slider under the headline recomputes the daily figures, and the sentences built on them, as of any day since July 1. It uses the series as it stands today, so NOAA&rsquo;s later revisions are included: it shows what the data now says about that day, not what was published then. The satellite map, the Hovm&ouml;ller and the index chart do not move with it. The peak-aligned figure measures each event from the day of its highest daily anomaly between May of its first year and April of the next.</p>
+    <p>The daily series is <a href="https://climatereanalyzer.org/clim/sst_daily/json_2clim/oisst2.1_nino3.4_sst_day.json">fetched from Climate Reanalyzer</a> when the page loads: NOAA OISST v2.1 averaged over the Ni&ntilde;o 3.4 box, with its 1991&ndash;2020 daily climatology. The standard deviation is computed here from the thirty baseline years. For the warped grid, the mean and standard deviation are smoothed over 15 days. The method follows <a href="https://observablehq.com/@fil/godzilla-el-nino">Fil&rsquo;s notebook</a>; the warped-grid idea is Toph Tucker&rsquo;s <a href="https://observablehq.com/@tophtucker/warping-gridspace">warping gridspace</a>.</p>
+    <p>If the live fetch fails, the page falls back to a copy this site saves every morning, then to one embedded from <span id="snapshot-date">October 2, 2026</span>. The Hovm&ouml;ller and the index charts are saved snapshots, because their sources do not allow cross-site requests; a script in this site&rsquo;s repository rebuilds them.</p>
     <p class="note">Sources: NOAA National Centers for Environmental Information, <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst">Optimum Interpolation SST v2.1</a>, via the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a>, Climate Change Institute, University of Maine. <a href="https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta_clim19912020.php">NOAA Coral Reef Watch</a> daily 5&nbsp;km SST anomaly. NOAA OISST v2.1 grid cells via <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.html">NOAA CoastWatch ERDDAP</a>. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">Oceanic Ni&ntilde;o Index</a> (ERSST v6). Eliot Jacobson, <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>, The Climate Casino, July 8, 2026. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">ENSO Diagnostic Discussion</a>, September 10, 2026. Columbia Climate School, <a href="https://news.climate.columbia.edu/2026/10/01/el-nino-2026-how-big-could-it-get">El Ni&ntilde;o 2026: How Big Could It Get?</a>, October 1, 2026. Gregory Andrews, <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">The graph that should be front-page news</a>. Carbon Brief, <a href="https://www.carbonbrief.org/?p=83006">&lsquo;Super El Ni&ntilde;o&rsquo; breaks &lsquo;remarkable&rsquo; all-time record</a>, September 2026. NASA Scientific Visualization Studio, <a href="https://svs.gsfc.nasa.gov/5683/">Signs of El Ni&ntilde;o in 2026</a>, October 15, 2026. World Meteorological Organization, <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">Record-breaking El Ni&ntilde;o set to continue until at least March 2027</a>, December 3, 2026. NOAA Climate Prediction Center, ENSO Diagnostic Discussions of November 12 and December 10, 2026, and its <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/">Relative Oceanic Ni&ntilde;o Index</a>.</p>
     <p class="note">Charts are drawn with <a href="https://observablehq.com/plot/">Observable Plot</a> and <a href="https://d3js.org/">D3</a> in the editorial-graphics style used for the <a href="luminet-tribute.html">Luminet tribute</a>. Nothing on the page is an image of a chart except the NOAA satellite plate.</p>
   </div>
@@ -1529,7 +1484,7 @@ footer p {
     var topTick = Math.floor(yTop);
     var note = dayLabel(L.day, true) + (L.preliminary ? ' (preliminary)' : '') + ': ' + fmt(L.temperature, 2) +
       '°C, ' + signed(L.anomaly, 1) + '°C above the average for the date, ' + fmt(L.deviation, 1) + 'σ.' +
-      (D.currentMaxDev > D.recordDev ? ' No day in the ' + (D.currentYear - 1981) + '-year record has been further from normal.' : '');
+      (D.currentMaxDev > D.recordDev ? ' No year in the ' + (D.currentYear - 1981) + '-year record has strayed further from normal.' : '');
 
     return EGPlot.plot({
       width: width, height: H,
@@ -2125,6 +2080,20 @@ footer p {
       rows.push({ t: t, anomaly: d.anomaly, deviation: d.deviation, day: d.day, yr: d.year, preliminary: !!d.preliminary, event: year });
     });
     rows.sort(function (a, b) { return a.t - b.t; });
+    /* A single day's high is a poor anchor: 1997-98 sat on a plateau for three months and its
+     * highest single day came in February 1998. Align on a 31-day centred mean instead. */
+    var K = 15, byT = {};
+    rows.forEach(function (r) { byT[r.t] = r; });
+    rows = rows.map(function (r) {
+      var sum = 0, prelim = false;
+      for (var u = r.t - K; u <= r.t + K; u++) {
+        var q = byT[u];
+        if (!q) return null;
+        sum += q.anomaly; prelim = prelim || q.preliminary;
+      }
+      return { t: r.t, anomaly: sum / (2 * K + 1), day: r.day, yr: r.yr, preliminary: prelim, event: year };
+    }).filter(Boolean);
+    if (!rows.length) return null;
     /* same season window as peakRow: May of the first year through April of the next */
     var win = rows.filter(function (r) { return r.t >= 120 && r.t < DAYS + 120; });
     if (!win.length) return null;
@@ -2176,8 +2145,7 @@ footer p {
         Plot.ruleX([0], { stroke: t.hair }),
         Plot.line(pastRows, { x: 'x', y: 'anomaly', z: 'event', stroke: t.inkFaint, strokeWidth: 1.3 }),
         Plot.text([{ x: X1, y: 0.5, text: 'El Ni\u00F1o threshold' }, { x: X1, y: -0.5, text: 'La Ni\u00F1a threshold' }], {
-          x: 'x', y: 'y', text: 'text', textAnchor: 'end', dx: -4, dy: -6, fill: t.inkSoft,
-          stroke: t.panel, strokeWidth: 4, fontSize: 11
+          x: 'x', y: 'y', text: 'text', textAnchor: 'end', dx: -4, dy: -6, fill: t.inkSoft, fontSize: 11
         }),
         Plot.text(ends, { x: 'x', y: 'ly', text: 'text', dx: 6, textAnchor: 'start', fill: t.inkSoft,
           stroke: t.panel, strokeWidth: 3, fontSize: 11, fontWeight: 600 }),
@@ -2290,16 +2258,17 @@ footer p {
     return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   }
   function fillLede(D) {
-    var L = D.latest, P = phase(D);
+    var L = D.latest, P = phase(D), late = asOf(D) >= '2026-12-03';
     var s = 'The patch of Pacific that defines El Ni\u00F1o is running <span class="num">' + G.signed(L.anomaly, 1) + '\u00B0C</span> above normal for the date';
     if (P.past) {
       s += ', off a high of <span class="num">' + G.signed(P.amax.anomaly, 1) + '\u00B0C</span> on ' + G.dayLabel(P.amax.day, true) +
         (P.record ? ', the largest daily anomaly in the record' : '') + '.';
     } else {
-      s += (D.currentMaxDev > D.recordDev ? ', hotter than we\u2019ve ever seen it' : ', among the warmest readings ever recorded there') + '.';
+      s += (P.record ? ', and has run hotter this year than in any El Ni\u00F1o in NOAA\u2019s ' + (D.currentYear - 1981) + '-year daily satellite record'
+        : D.currentMaxDev > D.recordDev ? ', more unusual for the season than any day in NOAA\u2019s ' + (D.currentYear - 1981) + '-year daily record'
+        : ', among the warmest readings ever recorded there') + '.';
     }
-    s += asOf(D) >= '2026-12-03'
-      ? ' In July this was a chart missing from the front page. By December the World Meteorological Organization was calling this El Ni\u00F1o record-breaking.'
+    s += late ? ' Other rulers read lower; <a href="#yardsticks">three are compared below</a>.'
       : ' Scientists expect this year\u2019s episode to be on track to be the strongest in nearly a century. This is a chart missing from front page news.';
     $('lede').innerHTML = s;
   }
@@ -2317,12 +2286,10 @@ footer p {
       : L.day < 304 ? ', with the months that usually hold the peak still to come.' : ' and was still setting new highs within the last three weeks.'));
 
     var v = '';
-    if (P.past) {
-      v = 'What happened next, on this page’s daily series: the anomaly has so far topped out at ' + G.signed(P.amax.anomaly, 1) + '°C on ' +
-        G.dayLabel(P.amax.day, true) + (P.amax.anomaly < 3.9 ? ', short of both model peaks quoted in July, though the models and this series do not share a baseline.' : '.');
+    if (today >= '2026-11-01') {
+      v = 'On this page’s daily series the anomaly has so far reached ' + G.signed(P.amax.anomaly, 1) + '°C, on ' + G.dayLabel(P.amax.day, true) +
+        (P.amax.anomaly < 3.9 ? ': short of both model peaks, though the models and this series do not share a baseline.' : '.');
     }
-    if (today >= '2026-12-03') v += ' On December 3 the World Meteorological Organization called the event record-breaking and gave near-100 percent odds that it lasts through March 2027.';
-    if (today >= '2026-12-10') v += ' A week later NOAA reported its monthly index easing to +2.3°C in November and cut the chance of a historic season to about one in four. The two statements rest on different yardsticks: NOAA’s “historic” threshold is defined on its relative index, not on the raw anomaly.';
     set('fc-verdict', v.trim());
 
     /* peak-aligned descent */
@@ -2333,21 +2300,22 @@ footer p {
     var nina = past.filter(function (e) { return e.toNina != null; });
     var s = '';
     if (out.length) {
-      s += 'Measured that way, the earlier giants took months to come down. ' + joinList(out.map(function (e, i) {
+      s += joinList(out.map(function (e, i) {
         return lab(e) + (i === 0 ? ' was back under the +0.5°C El Niño threshold ' + e.toThreshold + ' days after its peak' : ' in ' + e.toThreshold);
       })) + '.';
     }
     if (nina.length) {
-      s += ' ' + joinList(nina.map(lab)) + (nina.length > 1 ? ' each' : '') + ' went on to cross the −0.5°C La Niña line, ' +
-        joinList(nina.map(function (e) { return String(e.toNina); })) + ' days after peaking.';
+      s += nina.length === past.length ? ' All of them went on to cross into La Niña.' : ' ' + joinList(nina.map(lab)) + ' went on to cross into La Niña.';
     }
-    if (cur && P.past) {
+    if (cur && cur.last.x >= 21) {
       var x = cur.last.x, drop = cur.peak.anomaly - cur.last.anomaly;
       var same = past.map(function (e) { var r = e.at(x); return r ? lab(e) + ' had given back ' + G.fmt(e.peak.anomaly - r.anomaly, 1) + '°C' : null; }).filter(Boolean);
-      s += ' ' + Y + ' is ' + x + ' days past its high of ' + G.signed(cur.peak.anomaly, 1) + '°C and has given back ' + G.fmt(drop, 1) + '°C.' +
+      s += ' ' + Y + ' is ' + x + ' days past the high of its 31-day average, ' + G.signed(cur.peak.anomaly, 1) + '°C, and has given back ' + G.fmt(drop, 1) + '°C.' +
         (same.length ? ' At the same point, ' + joinList(same) + '.' : '');
     } else if (cur) {
-      s += ' As of this date ' + Y + ' has no settled peak: its highest reading is ' + (P.since < 1 ? 'the latest one' : 'only ' + P.since + ' day' + (P.since === 1 ? '' : 's') + ' old') + ', so the red line ends where the others turn.';
+      s += ' ' + Y + ' has no settled peak as of this date: its 31-day average ' +
+        (cur.last.x < 1 ? 'was still rising when the data ran out' : 'set its high only ' + cur.last.x + ' days before the data ran out') +
+        ', so the red line ends where the others turn.';
     }
     set('descent-text', s.trim());
   }
@@ -2363,22 +2331,56 @@ footer p {
     { d: '2026-12-03', who: 'World Meteorological Organization', text: 'calls the event <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">record-breaking</a> and expects it to last through March 2027.' },
     { d: '2026-12-10', who: 'NOAA', text: 'reports <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">its monthly index easing to +2.3°C</a> in November and cuts the chance of a historic season to about one in four.' }
   ];
+  function figLedger(D, w, pts) {
+    var t = EGPlot.tokens(), red = getComputedStyle(document.documentElement).getPropertyValue('--data-2').trim() || '#b04a3c';
+    var rows = D.current.filter(function (d) { return d.day >= 151; });
+    var hi = Math.ceil(d3.max(rows, function (d) { return d.anomaly; }) + 1);
+    var X = function (p) { return G.date(p.day); }, top = function (p) { return p.y + p.lift; };
+    return EGPlot.plot({
+      width: w, height: Math.round(w < 560 ? w * 0.8 : w * 0.5),
+      yUnit: '°C vs. the 1991–2020 average for the date',
+      x: { domain: [G.date(151), G.date(364)], ticks: 7, tickFormat: '%b', label: null },
+      y: { domain: [0, hi] }, yAxisOptions: { ticks: d3.range(0, hi + 0.5, 1), tickFormat: function (v) { return v > 0 ? '+' + v : '0'; } },
+      marks: [
+        Plot.line(rows, { x: X, y: 'anomaly', stroke: red, strokeWidth: 2 }),
+        Plot.ruleX(pts, { x: X, y1: 'y', y2: top, stroke: t.inkFaint }),
+        Plot.dot(pts, { x: X, y: 'y', r: 3, fill: red }),
+        Plot.dot(pts, { x: X, y: top, r: 9, fill: t.panel, stroke: t.inkSoft }),
+        Plot.text(pts, { x: X, y: top, text: function (p) { return String(p.n); }, fontSize: 11, fontWeight: 700, fill: t.ink })
+      ],
+      ariaLabel: 'Daily Niño 3.4 anomaly since June with numbered markers for dated claims',
+      ariaDescription: 'The ' + D.currentYear + ' anomaly line with a numbered marker on the day of each entry in the list that follows.'
+    });
+  }
   function fillLedger(D) {
     var ol = $('ledger');
     if (!ol || !FULL) return;
-    var today = asOf(D), hidden = 0;
+    var today = asOf(D), hidden = 0, n = 0, pts = [], lastDay = D.latest.day;
     ol.innerHTML = '';
-    NEWS.forEach(function (n) {
-      if (n.d > today) { hidden++; return; }
-      var day = Math.round((Date.parse(n.d + 'T00:00:00Z') - Date.UTC(FULL.currentYear, 0, 1)) / 864e5);
-      var r = FULL.current.filter(function (d) { return d.day === day; }).pop();
+    NEWS.forEach(function (item) {
+      if (item.d > today) { hidden++; return; }
+      n++;
+      var day = Math.round((Date.parse(item.d + 'T00:00:00Z') - Date.UTC(FULL.currentYear, 0, 1)) / 864e5);
+      var r = D.current.filter(function (d) { return d.day === day; }).pop();
+      /* an entry a few days past the end of the series is pinned to the latest reading */
+      var pin = r || (day > lastDay && day - lastDay <= 7 ? D.latest : null);
+      if (pin) pts.push({ n: n, day: pin.day, y: pin.anomaly, lift: pts.length % 2 ? 0.95 : 0.5 });
       var li = document.createElement('li');
-      li.innerHTML = '<time datetime="' + n.d + '">' + G.dayLabel(day, true) + '</time><span><strong>' + n.who + '</strong> ' + n.text +
-        '<span class="rd">' + (r ? 'This page’s reading that day: ' + G.signed(r.anomaly, 1) + '°C, ' + G.fmt(r.deviation, 1) + 'σ' + (r.preliminary ? ' (preliminary)' : '')
+      li.innerHTML = '<time datetime="' + item.d + '"><span class="n">' + n + '</span>' + G.dayLabel(day, true) + '</time><span><strong>' + item.who + '</strong> ' + item.text +
+        '<span class="rd">' + (r ? 'This page that day: ' + G.signed(r.anomaly, 1) + '°C, ' + G.fmt(r.deviation, 1) + 'σ' + (r.preliminary ? ' (preliminary)' : '')
           : 'This page’s series has not reached that day yet.') + '</span></span>';
       ol.appendChild(li);
     });
-    $('ledger-more').textContent = hidden ? hidden + ' later entr' + (hidden === 1 ? 'y is' : 'ies are') + ' hidden. Move the slider under the headline forward to see them.' : '';
+    $('ledger-more').textContent = '';
+    var fl = $('fig-ledger');
+    if (fl) {
+      fl.querySelector('.plot-fig').replaceChildren(figLedger(D, Math.max(280, fl.querySelector('.plot-fig').clientWidth - 32), pts));
+      EGPlot.caption(fl, {
+        no: 15, lead: 'The claims, pinned to the curve.',
+        body: 'Daily Niño 3.4 anomaly since June 1, ' + D.currentYear + '. Each number marks the day of the entry below.',
+        source: 'NOAA OISST v2.1 via Climate Reanalyzer', credit: 'By Chris Willis'
+      });
+    }
   }
 
   /* ---- three yardsticks: this page's OISST, the traditional ONI (ERSST) and the relative ONI ---- */
@@ -2471,7 +2473,7 @@ footer p {
     fig.querySelector('.plot-fig').replaceChildren(figYard(Yd, width(fig)));
     EGPlot.caption(fig, {
       no: 14, lead: 'One event, three measurements.',
-      body: 'Niño 3.4 anomaly in ' + Yd.year + ' by overlapping three-month season. Red is this page’s daily OISST data averaged over each season; gray is NOAA’s traditional Oceanic Niño Index, from ERSST; blue is NOAA’s relative index, which subtracts the tropics-wide anomaly. This figure always shows the latest data and does not move with the slider.',
+      body: 'Niño 3.4 anomaly in ' + Yd.year + ' by overlapping three-month season. Red is this page’s daily OISST data averaged over each season; gray is NOAA’s traditional Oceanic Niño Index, from ERSST; blue is NOAA’s relative index, which subtracts the tropics-wide anomaly.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer; NOAA Climate Prediction Center, ONI and RONI tables', credit: 'By Chris Willis'
     });
     var L = Yd.latest, tb = $('yard-rows'), isRec = {};
@@ -2487,50 +2489,16 @@ footer p {
     var txt = 'For ' + seasonLabel(L.season, L.year) + ', this page’s data reads ' + G.signed(L.page, 2) + '°C, the traditional index ' +
       G.signed(L.oni, 2) + '°C and the relative index ' + G.signed(L.roni, 2) + '°C: a spread of ' + G.fmt(L.page - L.roni, 1) + '°C for the same water in the same months.';
     if (recs.length && not.length) {
-      txt += ' By ' + recs.length + ' of the three rulers that is the highest season on record. By ' +
-        joinList(not.map(function (s) { return 'the ' + s.short.toLowerCase() + ' index'; })) + ' it is not. So “record-breaking” and “not yet historic” can both be accurate; they are readings from different rulers.';
+      txt += ' By ' + recs.length + ' of the three that is the highest season on record; by ' +
+        joinList(not.map(function (s) { return 'the ' + s.short.toLowerCase() + ' index'; })) + ' it is not.';
     } else if (recs.length) {
-      txt += ' By all three rulers that is the highest season on record.';
+      txt += ' By all three that is the highest season on record.';
     } else {
       txt += ' By none of the three is that a record season.';
     }
     $('yard-text').textContent = txt;
   }
 
-  /* ---- read the page as of an earlier day ---- */
-  function cut(sst, year, day) {
-    return sst.map(function (s) {
-      if (s.name !== String(year) && s.name !== 'Preliminary') return s;
-      return Object.assign({}, s, { data: s.data.map(function (v, i) { return i > day ? null : v; }) });
-    });
-  }
-  function wireAsOf() {
-    var box = $('asof'), rng = $('asof-range'), out = $('asof-out'), reset = $('asof-reset'), note = $('asof-note');
-    if (!box || !FULL || box.getAttribute('data-wired')) return;
-    var max = FULL.latest.day, min = 181;
-    if (max - min < 14) return;
-    box.setAttribute('data-wired', '1');
-    rng.min = min; rng.max = max; rng.value = max; box.hidden = false;
-    function label(day) { return G.dayLabel(day, true) + ', ' + FULL.currentYear; }
-    function paint() {
-      var day = +rng.value, live = day >= max;
-      out.textContent = live ? label(max) + ' (latest)' : label(day);
-      reset.hidden = live;
-      note.textContent = live ? 'Drag left to reread the page as of an earlier day.'
-        : 'Daily figures and the sentences built on them are recomputed as of this day from the series as it stands now, so NOAA’s later revisions are included. The map, the Hovmöller and the index chart stay on their latest snapshot.';
-      return { day: day, live: live };
-    }
-    function apply() {
-      var p = paint(), D = p.live ? FULL : G.derive(cut(RAW, FULL.currentYear, p.day));
-      D.asOfISO = p.live ? todayISO() : iso(FULL, p.day);
-      CUR = D; window.__D = D;
-      fillText(D, LIVE); fillTable(D); drawAll(D);
-    }
-    var tm;
-    rng.addEventListener('input', function () { paint(); clearTimeout(tm); tm = setTimeout(apply, 140); });
-    reset.addEventListener('click', function () { rng.value = max; apply(); });
-    paint();
-  }
   function monthOf(day) { return G.dayLabel(day, true).split(' ')[0]; }
 
   /* ---- table ----------------------------------------------------------- */
@@ -2560,10 +2528,7 @@ footer p {
     f1.querySelector('.plot-fig').replaceChildren(G.figWarped(D, width(f1)));
     EGPlot.caption(f1, {
       no: 1, lead: 'One chart, two readings: how warm the water is, and how unusual that is for the time of year.',
-      body: 'Daily sea-surface temperature in the Niño 3.4 region, every year since 1982, with ' + Y + ' in red and the 1991–2020 average in ochre. ' +
-        'The chart has two grids. The straight gray lines are the thermometer, in whole °C, and they never bend. The blue curves mark one, two, three and four standard deviations (σ) from the average for each calendar day, smoothed over 15 days; only they are warped, pinching in late spring, when the region is normally steady, and flaring in winter, when it swings. ' +
-        'So the blue curve a line sits on tells you how abnormal that temperature is for the date: a year hugging the +1σ curve is mildly warm all year, while a line that climbs across the curves, as ' + Y + ' does from May on, is growing more extreme even where the thermometer itself barely moves. ' +
-        'On an ordinary chart those two facts need two charts; here the paper is bent so one line carries both. Dashes are preliminary values. <a href="#how-to-read">How to read this chart</a>',
+      body: 'Daily sea-surface temperature in the Niño 3.4 region, every year since 1982, with ' + Y + ' in red and the 1991–2020 average in ochre. Straight gray lines are degrees. Blue curves are standard deviations (σ) from the average for each day; they pinch in spring, when the region is steady, and flare in winter. Dashes are preliminary. <a href="#how-to-read">How to read this chart</a>',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer · Method after Fil and Toph Tucker',
       credit: 'By Chris Willis'
     });
@@ -2571,7 +2536,7 @@ footer p {
     var f3 = $('fig3');
     f3.querySelector('.plot-fig').replaceChildren(G.figTemperature(D, width(f3)));
     EGPlot.caption(f3, {
-      no: 5, lead: 'The thermometer.',
+      no: 6, lead: 'The thermometer.',
       body: 'Daily Niño 3.4 sea-surface temperature, °C, 1982–' + Y + '. The seasonal cycle peaks in late April; El Niño years hold their warmth through the autumn instead of cooling.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer', credit: 'By Chris Willis'
     });
@@ -2579,7 +2544,7 @@ footer p {
     var f4 = $('fig4');
     f4.querySelector('.plot-fig').replaceChildren(G.figAnomaly(D, width(f4)));
     EGPlot.caption(f4, {
-      no: 6, lead: 'The anomaly.',
+      no: 7, lead: 'The anomaly.',
       body: 'The same data minus the 1991–2020 average for each calendar day. Past El Niños peak in November and December; the ' + Y + ' high so far came on ' + G.dayLabel(D.current.reduce(function (a, b) { return b.anomaly > a.anomaly ? b : a; }).day, true) + '.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer', credit: 'By Chris Willis'
     });
@@ -2587,7 +2552,7 @@ footer p {
     var f5 = $('fig5');
     f5.querySelector('.plot-fig').replaceChildren(G.figStdev(D, width(f5)));
     EGPlot.caption(f5, {
-      no: 7, lead: 'How much the region normally varies.',
+      no: 8, lead: 'How much the region normally varies.',
       body: 'One standard deviation of daily temperature across the thirty baseline years, 1991–2020, by day of year. A one-degree anomaly is twice as unusual in May as in December.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer; standard deviation computed on this page', credit: 'By Chris Willis'
     });
@@ -2595,7 +2560,7 @@ footer p {
     var f6 = $('fig6');
     f6.querySelector('.plot-fig').replaceChildren(G.figDeviation(D, width(f6)));
     EGPlot.caption(f6, {
-      no: 8, lead: 'The anomaly in standard deviations.',
+      no: 9, lead: 'The anomaly in standard deviations.',
       body: 'Each day’s anomaly divided by that day’s standard deviation, 1982–' + Y + '. This is the chart from Eliot Jacobson’s post, redrawn from the same source.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer · After Eliot Jacobson, The Climate Casino', credit: 'By Chris Willis'
     });
@@ -2607,15 +2572,15 @@ footer p {
       el.querySelector('.plot-fig').replaceChildren(G.figStep(D, innerW(el), n));
     });
     EGPlot.caption($('fig-steps'), {
-      no: 9, lead: 'From straight paper to warped paper.',
-      body: 'The same Niño 3.4 data in all three panels, 1982–' + Y + ', with ' + Y + ' in red. Blue lines are standard deviations and the dotted gray lines are 26, 28 and 30°C; the heavy blue line is +3σ throughout. In step 1 the blue grid is straight and the temperatures of 26, 28 and 30°C bend; from step 2 on, the degrees are straight and the blue grid bends. Grid smoothed over 15 days.',
+      no: 10, lead: 'From straight paper to warped paper.',
+      body: 'The same data in all three panels, with ' + Y + ' in red. Blue lines are standard deviations, the heavy one +3σ; dotted gray lines are 26, 28 and 30°C.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer · Method after Fil and Toph Tucker', credit: 'By Chris Willis'
     });
 
     var fp = $('fig-probe');
     fp.querySelector('.plot-fig').replaceChildren(G.figProbe(D, width(fp)));
     EGPlot.caption(fp, {
-      no: 10, lead: 'Same gap on the thermometer, different rarity.',
+      no: 11, lead: 'Same gap on the thermometer, different rarity.',
       body: 'Each red bar is exactly 1°C above the smoothed 1991–2020 average, placed on the calmest and the most variable day of the year. The straight gray lines are whole degrees; the blue curves are whole and half standard deviations.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer; standard deviation computed on this page', credit: 'By Chris Willis'
     });
@@ -2625,8 +2590,8 @@ footer p {
       el.querySelector('.plot-fig').replaceChildren(G.figMini(D, k, innerW(el)));
     });
     EGPlot.caption($('fig-compare'), {
-      no: 11, lead: 'Four ways to draw the same data.',
-      body: 'Small versions of Figs. 5, 6, 8 and 1. Each shows every year since 1982 with ' + Y + ' in red.',
+      no: 2, lead: 'Four ways to draw the same data.',
+      body: 'Small versions of Figs. 6, 7, 9 and 1. Each shows every year since 1982 with ' + Y + ' in red.',
       credit: 'By Chris Willis'
     });
 
@@ -2635,7 +2600,7 @@ footer p {
       fd.querySelector('.plot-fig').replaceChildren(G.figDescent(D, width(fd)));
       EGPlot.caption(fd, {
         no: 13, lead: 'The same events on a clock that starts at the peak.',
-        body: 'Daily Niño 3.4 anomaly for 1982–83, 1997–98, 2015–16 and ' + Y + ', each measured in days from its own highest reading. Dashed gray lines mark the ±0.5°C thresholds for El Niño and La Niña. Dashes on the red line are preliminary values.',
+        body: 'Niño 3.4 anomaly, 31-day centred mean, for 1982–83, 1997–98, 2015–16 and ' + Y + ', each measured in days from its own high. The mean needs 15 days on either side, so the red line stops 15 days short of the latest data. Dashed gray lines mark the ±0.5°C thresholds for El Niño and La Niña. Dashes on the red line are preliminary values.',
         source: 'NOAA OISST v2.1 via Climate Reanalyzer; alignment computed on this page', credit: 'By Chris Willis'
       });
     }
@@ -2660,9 +2625,9 @@ footer p {
     var at = function (day) { return D.current.filter(function (d) { return d.day === day && !d.preliminary; })[0]; };
     var a = at(120), b = at(180), el = $('rd-spring');
     if (a && b && el) {
-      el.textContent = 'From May 1 to June 30, ' + D.currentYear + ', the water warmed only ' + G.fmt(b.temperature - a.temperature, 1) +
-        '°C, but its line climbed from ' + G.fmt(a.deviation, 1) + 'σ to ' + G.fmt(b.deviation, 1) +
-        'σ, because those are the months when the region normally holds still.';
+      el.textContent = 'For example, from May 1 to June 30, ' + D.currentYear + ', the water warmed only ' + G.fmt(b.temperature - a.temperature, 1) +
+        '°C while its line crossed from ' + G.fmt(a.deviation, 1) + 'σ to ' + G.fmt(b.deviation, 1) +
+        'σ: a small move on the thermometer, a long one across the curves.';
     } else if (el) { el.textContent = ''; }
   }
 
@@ -2733,7 +2698,7 @@ footer p {
       var fh = $('fig-hov');
       fh.querySelector('.plot-fig').replaceChildren(G.figHovmoller(HOV, width(fh)));
       EGPlot.caption(fh, {
-        no: 3, lead: 'A year along the equator.',
+        no: 4, lead: 'A year along the equator.',
         body: 'Weekly sea-surface temperature anomaly, °C from the 1991–2020 average for the date, averaged between 5°S and 5°N, by week (across) and longitude (down) from 120°E to 80°W, ' +
           longDate(HOV.H.weeks[0]) + ' to ' + longDate(HOV.H.weeks[HOV.H.weeks.length - 1]) + '. Contours at +0.5, +1.5 and +2.5°C. Brackets mark the Niño 4, 3.4, 3 and 1+2 regions (Niño 1+2 is officially 0–10°S).' +
           (HOV.H.filled_weeks && HOV.H.filled_weeks.length ? ' One missing week is filled from its neighbours.' : ''),
@@ -2743,7 +2708,7 @@ footer p {
       var fp = $('fig-profile');
       fp.querySelector('.plot-fig').replaceChildren(G.figProfile(HOV, width(fp)));
       EGPlot.caption(fp, {
-        no: 4, lead: 'Four cross-sections.',
+        no: 5, lead: 'Four cross-sections.',
         body: 'The same anomaly along the equator for the weeks nearest April 5, June 7 and August 2, and the latest week. The shaded span is Niño 3.4.',
         source: 'NOAA OISST v2.1 via NOAA CoastWatch ERDDAP', credit: 'By Chris Willis'
       });
@@ -2819,7 +2784,7 @@ footer p {
     var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
     Promise.all([ready, snapshots]).then(function () {
       fillSnapshotText();
-      drawAll(CUR); drawSnapshots(); wireAsOf();
+      drawAll(CUR); drawSnapshots();
       window.__HOV = HOV; window.__ONI = ONI;
       var t;
       window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(function () { drawAll(CUR); drawSnapshots(); }, 180); });
