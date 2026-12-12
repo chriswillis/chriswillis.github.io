@@ -789,6 +789,21 @@ footer p {
   </div>
 </section>
 
+<section id="below">
+  <div class="wide">
+    <p class="eyebrow">Below the waterline</p>
+    <h2>The surface is the fin. The body is underneath.</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>Every chart so far measures the sea surface. NOAA also tracks the temperature of the top 300 meters along the equator, where an El Ni&ntilde;o stores its heat. <span id="heat-lead"></span></p>
+      <p id="heat-text"></p>
+    </div>
+    <figure id="fig-heat" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+  </div>
+</section>
+
 <section id="after-the-peak">
   <div class="wide">
     <p class="eyebrow">After the peak</p>
@@ -799,6 +814,13 @@ footer p {
       <p class="note" style="font-size:0.86em; color:var(--ink-soft)">Three events is a small sample, and day zero for 2026 is only its high so far.</p>
     </div>
     <figure id="fig-descent" style="max-width:760px">
+      <div class="plot-fig"></div>
+      <figcaption></figcaption>
+    </figure>
+    <div class="col" style="margin-left:0; padding-left:0; margin-top:30px">
+      <p id="air-text"></p>
+    </div>
+    <figure id="fig-air" style="max-width:760px">
       <div class="plot-fig"></div>
       <figcaption></figcaption>
     </figure>
@@ -825,6 +847,28 @@ footer p {
       </thead>
       <tbody id="yard-rows"></tbody>
     </table>
+    </div>
+  </div>
+</section>
+
+<section id="wider">
+  <div class="wide">
+    <p class="eyebrow">The same paper, wider water</p>
+    <h2>The same question, asked of the whole planet</h2>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p>The warped curves on three series, ordered by how strange the last 30 days have been. Two things change. The planet&rsquo;s seasonal swing dwarfs its year-to-year scatter, so these panels plot the departure from normal, not the thermometer. And two of the series are warming steadily, so normal is what the trend since 1982 predicts for this year, with past years shifted to match.</p>
+      <p id="wall-text"></p>
+    </div>
+    <figure id="fig-wall">
+      <div class="steps" id="wall-panels">
+        <div class="step" id="wall-nino"><p class="step-head">Ni&ntilde;o 3.4</p><div class="plot-fig"></div><p class="step-text"></p></div>
+        <div class="step" id="wall-ocean"><p class="step-head">World ocean</p><div class="plot-fig"></div><p class="step-text"></p></div>
+        <div class="step" id="wall-air"><p class="step-head">Global air</p><div class="plot-fig"></div><p class="step-text"></p></div>
+      </div>
+      <figcaption></figcaption>
+    </figure>
+    <div class="col" style="margin-left:0; padding-left:0;">
+      <p class="note" style="font-size:0.86em; color:var(--ink-soft)">A straight-line trend is a simple model, and each &sigma; rests on about 44 years, so read these as rough. The three are not independent: an El Ni&ntilde;o warms the world ocean and the air.</p>
     </div>
   </div>
 </section>
@@ -901,7 +945,7 @@ footer p {
     <h2>About this page</h2>
     <p>The daily series is <a href="https://climatereanalyzer.org/clim/sst_daily/json_2clim/oisst2.1_nino3.4_sst_day.json">fetched from Climate Reanalyzer</a> when the page loads: NOAA OISST v2.1 averaged over the Ni&ntilde;o 3.4 box, with its 1991&ndash;2020 daily climatology. The standard deviation is computed here from the thirty baseline years. For the warped grid, the mean and standard deviation are smoothed over 15 days. The method follows <a href="https://observablehq.com/@fil/godzilla-el-nino">Fil&rsquo;s notebook</a>; the warped-grid idea is Toph Tucker&rsquo;s <a href="https://observablehq.com/@tophtucker/warping-gridspace">warping gridspace</a>.</p>
     <p>If the live fetch fails, the page falls back to a copy this site saves every morning, then to one embedded from <span id="snapshot-date">October 2, 2026</span>. The Hovm&ouml;ller and the index charts are saved snapshots, because their sources do not allow cross-site requests; a script in this site&rsquo;s repository rebuilds them.</p>
-    <p class="note">Sources: NOAA National Centers for Environmental Information, <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst">Optimum Interpolation SST v2.1</a>, via the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a>, Climate Change Institute, University of Maine. <a href="https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta_clim19912020.php">NOAA Coral Reef Watch</a> daily 5&nbsp;km SST anomaly. NOAA OISST v2.1 grid cells via <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.html">NOAA CoastWatch ERDDAP</a>. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">Oceanic Ni&ntilde;o Index</a> (ERSST v6). Eliot Jacobson, <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>, The Climate Casino, July 8, 2026. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">ENSO Diagnostic Discussion</a>, September 10, 2026. Columbia Climate School, <a href="https://news.climate.columbia.edu/2026/10/01/el-nino-2026-how-big-could-it-get">El Ni&ntilde;o 2026: How Big Could It Get?</a>, October 1, 2026. Gregory Andrews, <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">The graph that should be front-page news</a>. Carbon Brief, <a href="https://www.carbonbrief.org/?p=83006">&lsquo;Super El Ni&ntilde;o&rsquo; breaks &lsquo;remarkable&rsquo; all-time record</a>, September 2026. NASA Scientific Visualization Studio, <a href="https://svs.gsfc.nasa.gov/5683/">Signs of El Ni&ntilde;o in 2026</a>, October 15, 2026. World Meteorological Organization, <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">Record-breaking El Ni&ntilde;o set to continue until at least March 2027</a>, December 3, 2026. NOAA Climate Prediction Center, ENSO Diagnostic Discussions of November 12 and December 10, 2026, and its <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/">Relative Oceanic Ni&ntilde;o Index</a>.</p>
+    <p class="note">Sources: NOAA National Centers for Environmental Information, <a href="https://www.ncei.noaa.gov/products/optimum-interpolation-sst">Optimum Interpolation SST v2.1</a>, via the <a href="https://climatereanalyzer.org/clim/sst_daily/">Climate Reanalyzer</a>, Climate Change Institute, University of Maine. <a href="https://coralreefwatch.noaa.gov/product/5km/index_5km_ssta_clim19912020.php">NOAA Coral Reef Watch</a> daily 5&nbsp;km SST anomaly. NOAA OISST v2.1 grid cells via <a href="https://coastwatch.pfeg.noaa.gov/erddap/griddap/ncdcOisst21Agg.html">NOAA CoastWatch ERDDAP</a>. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">Oceanic Ni&ntilde;o Index</a> (ERSST v6). Eliot Jacobson, <a href="https://climatecasino.substack.com/p/some-monsters-are-real">Some Monsters are Real</a>, The Climate Casino, July 8, 2026. NOAA Climate Prediction Center, <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml">ENSO Diagnostic Discussion</a>, September 10, 2026. Columbia Climate School, <a href="https://news.climate.columbia.edu/2026/10/01/el-nino-2026-how-big-could-it-get">El Ni&ntilde;o 2026: How Big Could It Get?</a>, October 1, 2026. Gregory Andrews, <a href="https://www.lyrebirddreaming.com/post/the-graph-that-should-be-front-page-news">The graph that should be front-page news</a>. Carbon Brief, <a href="https://www.carbonbrief.org/?p=83006">&lsquo;Super El Ni&ntilde;o&rsquo; breaks &lsquo;remarkable&rsquo; all-time record</a>, September 2026. NASA Scientific Visualization Studio, <a href="https://svs.gsfc.nasa.gov/5683/">Signs of El Ni&ntilde;o in 2026</a>, October 15, 2026. World Meteorological Organization, <a href="https://wmo.int/media/news/record-breaking-el-nino-set-continue-until-least-march-2027">Record-breaking El Ni&ntilde;o set to continue until at least March 2027</a>, December 3, 2026. NOAA Climate Prediction Center, ENSO Diagnostic Discussions of November 12 and December 10, 2026, its <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/">Relative Oceanic Ni&ntilde;o Index</a>, ECMWF ERA5 daily global air temperature via the <a href="https://climatereanalyzer.org/clim/t2_daily/">Climate Reanalyzer</a>, and its <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ocean/index/heat_content_index.txt">equatorial upper-ocean heat content index</a>.</p>
     <p class="note">Charts are drawn with <a href="https://observablehq.com/plot/">Observable Plot</a> and <a href="https://d3js.org/">D3</a> in the editorial-graphics style used for the <a href="luminet-tribute.html">Luminet tribute</a>. Nothing on the page is an image of a chart except the NOAA satellite plate.</p>
   </div>
 </div>
@@ -2376,11 +2420,305 @@ footer p {
     if (fl) {
       fl.querySelector('.plot-fig').replaceChildren(figLedger(D, Math.max(280, fl.querySelector('.plot-fig').clientWidth - 32), pts));
       EGPlot.caption(fl, {
-        no: 15, lead: 'The claims, pinned to the curve.',
+        no: 18, lead: 'The claims, pinned to the curve.',
         body: 'Daily Niño 3.4 anomaly since June 1, ' + D.currentYear + '. Each number marks the day of the entry below.',
         source: 'NOAA OISST v2.1 via Climate Reanalyzer', credit: 'By Chris Willis'
       });
     }
+  }
+
+  /* ---- the warped grid on other series, against a baseline that follows the trend ---- */
+  var SSTW = null;
+  /* Same shape as Godzilla.derive, but each calendar day's 'normal' is a straight-line fit through
+   * the complete years since 1982, read off at the current year, and σ is the scatter around that
+   * line. Past years are shifted by their own trend value so they sit around this year's normal. */
+  function deriveTrend(series) {
+    if (!series) return null;
+    var N = 365, by = {};
+    series.forEach(function (s) { by[s.name] = s.data; });
+    var Y = d3.max(series, function (s) { return /^\d{4}$/.test(s.name) ? +s.name : 0; });
+    var years = d3.range(1982, Y).filter(function (y) { var a = by[y]; return a && d3.range(N).every(function (i) { return a[i] != null; }); });
+    if (years.length < 30) return null;
+    var mx = d3.mean(years), sxx = d3.sum(years, function (y) { return (y - mx) * (y - mx); });
+    var a0 = [], b1 = [], mu = [], sd = [];
+    for (var i = 0; i < N; i++) {
+      var ys = years.map(function (y) { return by[y][i]; }), my = d3.mean(ys);
+      var b = d3.sum(years, function (y, k) { return (y - mx) * (ys[k] - my); }) / sxx, a = my - b * mx;
+      var ss = d3.sum(years, function (y, k) { var r = ys[k] - (a + b * y); return r * r; });
+      a0.push(a); b1.push(b); mu.push(a + b * Y); sd.push(Math.sqrt(ss / (years.length - 2)));
+    }
+    var data = [];
+    years.forEach(function (y) {
+      for (var i = 0; i < N; i++) data.push({ day: i, name: String(y), year: y, temperature: by[y][i] - (a0[i] + b1[i] * y) + mu[i] });
+    });
+    var cur = [];
+    for (i = 0; i < N; i++) {
+      var v = by[Y] ? by[Y][i] : null, prelim = false;
+      if (v == null && by.Preliminary && by.Preliminary[i] != null) { v = by.Preliminary[i]; prelim = true; }
+      if (v != null) cur.push({ day: i, name: String(Y), year: Y, temperature: v, preliminary: prelim, deviation: (v - mu[i]) / sd[i] });
+    }
+    if (!cur.length) return null;
+    var latest = cur[cur.length - 1], recent = cur.filter(function (d) { return d.day > latest.day - 30; });
+    return { data: data.concat(cur), means: mu, stdev: sd, meansSmooth: d3.blur(mu.slice(), 15), stdevSmooth: d3.blur(sd.slice(), 15),
+      currentYear: Y, current: cur, latest: latest, recentDev: d3.mean(recent, function (d) { return d.deviation; }),
+      trend: d3.mean(b1) * 10, years: years.length };
+  }
+  function figWallMini(D, w) {
+    var t = EGPlot.tokens(), cs = getComputedStyle(document.documentElement);
+    var red = cs.getPropertyValue('--data-2').trim() || '#b04a3c', ochre = cs.getPropertyValue('--data-4').trim() || '#c9902e';
+    var blue = cs.getPropertyValue('--sigma').trim() || '#9fb4cc', idx = d3.range(365);
+    var X = function (d) { return G.date(d.day); }, A = function (d) { return d.temperature - D.means[d.day]; };
+    var sdMax = d3.max(D.stdevSmooth), top = Math.max(4.3 * sdMax, d3.max(D.current, A) * 1.12), bot = -3.3 * sdMax;
+    var step = (top - bot) > 4 ? 1 : (top - bot) > 1.6 ? 0.5 : 0.2;
+    var ticks = d3.range(Math.ceil(bot / step) * step, top + 1e-9, step).map(function (v) { return Math.round(v * 10) / 10; });
+    return EGPlot.plot({
+      width: w, height: Math.round(Math.max(150, Math.min(w * 0.72, 210))), marginTop: 10, marginRight: 26, marginLeft: 34, marginBottom: 24,
+      x: { domain: [G.date(0), G.date(364)], ticks: [G.date(0), G.date(181)], label: null, tickFormat: function (d) { return d.getUTCMonth() ? 'Jul' : 'Jan'; } },
+      y: { domain: [bot, top], label: null, ticks: ticks, grid: false,
+        tickFormat: function (v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v) + '°'; } },
+      style: { fontSize: '10.5px' },
+      marks: [
+        [1, 2, 3, 4, -1, -2, -3].map(function (k) {
+          return Plot.line(idx, { x: function (i) { return G.date(i); }, y: function (i) { return k * D.stdevSmooth[i]; }, stroke: blue, strokeWidth: 0.9, curve: 'basis', clip: true });
+        }),
+        Plot.text([1, 2, 3, 4].map(function (k) { return { x: G.date(364), y: k * D.stdevSmooth[364], k: k }; }).filter(function (d) { return d.y <= top; }),
+          { x: 'x', y: 'y', dx: 4, textAnchor: 'start', text: function (d) { return '+' + d.k + 'σ'; }, fill: cs.getPropertyValue('--sigma-ink').trim() || '#3f6690', fontSize: 9.5 }),
+        Plot.line(D.data, { filter: function (d) { return d.year < D.currentYear; }, x: X, y: A, z: 'name', stroke: t.muted, strokeWidth: 0.6, clip: true }),
+        Plot.ruleY([0], { stroke: ochre, strokeWidth: 1.3 }),
+        Plot.line(D.current, { x: X, y: A, stroke: red, strokeWidth: 1.7 }),
+        Plot.dot([D.latest], { x: X, y: A, r: 2.8, fill: red })
+      ],
+      ariaLabel: 'Small chart: departure from the trend’s normal, with warped standard-deviation curves'
+    });
+  }
+  function drawWall() {
+    var fig = $('fig-wall');
+    if (!fig || !RAW) return;
+    var panels = [
+      { id: 'wall-nino', name: 'the Niño 3.4 box', D: deriveTrend(RAW) },
+      { id: 'wall-ocean', name: 'the world ocean', D: deriveTrend(SSTW) },
+      { id: 'wall-air', name: 'the global air', D: deriveTrend(T2) }
+    ];
+    panels.forEach(function (p) { if (!p.D) $(p.id).style.display = 'none'; });
+    panels = panels.filter(function (p) { return p.D; }).sort(function (a, b) { return b.D.recentDev - a.D.recentDev; });
+    if (!panels.length) { fig.style.display = 'none'; return; }
+    var host = $('wall-panels');
+    panels.forEach(function (p) {
+      var el = $(p.id);
+      host.appendChild(el);   /* reorder: strangest first */
+      el.querySelector('.plot-fig').replaceChildren(figWallMini(p.D, Math.max(200, el.querySelector('.plot-fig').clientWidth - 20)));
+      el.querySelector('.step-text').textContent = G.signed(p.D.recentDev, 1) + 'σ over the last 30 days. Trend since 1982: ' +
+        G.signed(p.D.trend, 2) + '°C per decade.';
+    });
+    EGPlot.caption(fig, {
+      no: 17, lead: 'Three series on the same warped paper.',
+      body: 'Daily departure from normal, in °C, with ' + panels[0].D.currentYear + ' in red. Normal is the trend’s value for this year. Blue curves mark one to four standard deviations and bend with the seasons; gray strands are earlier years since 1982, each measured from its own trend value. The vertical scales differ. World ocean is sea-surface temperature from 60°S to 60°N; global air is the 2-meter mean.',
+      source: 'NOAA OISST v2.1 and ECMWF ERA5 via Climate Reanalyzer; trend and standard deviation computed on this page', credit: 'By Chris Willis'
+    });
+    var top = panels[0], nino = panels.filter(function (p) { return p.id === 'wall-nino'; })[0];
+    $('wall-text').textContent = top.id !== 'wall-nino' && nino
+      ? 'By that measure ' + top.name + ' (' + G.signed(top.D.recentDev, 1) + 'σ) is stranger right now than ' + nino.name + ' itself (' + G.signed(nino.D.recentDev, 1) + 'σ).'
+      : 'By that measure ' + top.name + ' is the strangest of the three right now, at ' + G.signed(top.D.recentDev, 1) + 'σ.';
+  }
+
+  /* ---- the air after the peak: global 2 m temperature on the ocean's peak-aligned clock ---- */
+  var T2 = null;
+  function airModel() {
+    if (!T2 || !FULL) return null;
+    var clim = (T2.filter(function (s) { return s.name === '1991-2020'; })[0] || {}).data;
+    if (!clim) return null;
+    var byYear = {};
+    T2.forEach(function (s) { if (/^\d{4}$/.test(s.name)) byYear[+s.name] = s.data; });
+    function track(year) {
+      var ev = G.eventTrack(FULL, year);
+      if (!ev) return null;
+      var pk = ev.peak.t, K = 15, raw = {}, sm = {}, t, u;
+      for (t = pk - 365 - K; t <= pk + 300 + K; t++) {
+        var arr = byYear[year + Math.floor(t / 365)], i = ((t % 365) + 365) % 365;
+        if (arr && arr[i] != null) raw[t] = arr[i] - clim[i];
+      }
+      for (t = pk - 365; t <= pk + 300; t++) {
+        var sum = 0, ok = true;
+        for (u = t - K; u <= t + K; u++) { if (raw[u] == null) { ok = false; break; } sum += raw[u]; }
+        if (ok) sm[t] = sum / (2 * K + 1);
+      }
+      /* each event's own starting level: the half-year that ended six months before the ocean peaked */
+      var b = [];
+      for (t = pk - 365; t <= pk - 180; t++) if (sm[t] != null) b.push(sm[t]);
+      if (b.length < 150) return null;
+      var base = d3.mean(b), pts = [];
+      for (t = pk - 200; t <= pk + 300; t++) if (sm[t] != null) pts.push({ x: t - pk, y: sm[t] - base, event: year });
+      if (!pts.length) return null;
+      /* a single highest day is fragile in a series this noisy, so the text compares half-year averages */
+      var bef = pts.filter(function (q) { return q.x >= -180 && q.x < 0; }), aft = pts.filter(function (q) { return q.x > 0 && q.x <= 180; });
+      return { year: year, pts: pts, last: pts[pts.length - 1], settled: ev.last.x >= 21,
+        gain: bef.length >= 150 && aft.length >= 150 ? d3.mean(aft, function (q) { return q.y; }) - d3.mean(bef, function (q) { return q.y; }) : null,
+        top: pts.reduce(function (a, c) { return c.y > a.y ? c : a; }) };
+    }
+    return { year: FULL.currentYear, past: [1982, 1997, 2015].map(track).filter(Boolean), cur: track(FULL.currentYear) };
+  }
+  function figAir(M, w) {
+    var t = EGPlot.tokens(), mobile = w < 560, X0 = -200, X1 = mobile ? 240 : 300;
+    var red = getComputedStyle(document.documentElement).getPropertyValue('--data-2').trim() || '#b04a3c';
+    var inX = function (p) { return p.x >= X0 && p.x <= X1; };
+    var pastPts = d3.merge(M.past.map(function (e) { return e.pts.filter(inX); })), curPts = M.cur ? M.cur.pts.filter(inX) : [];
+    var all = pastPts.concat(curPts);
+    var lo = Math.floor(d3.min(all, function (p) { return p.y; }) * 5) / 5, hi = Math.ceil((d3.max(all, function (p) { return p.y; }) + 0.08) * 5) / 5;
+    var ends = M.past.map(function (e) { var ps = e.pts.filter(inX), p = ps[ps.length - 1]; return { x: p.x, ly: p.y, text: e.year + '–' + String(e.year + 1).slice(2) }; })
+      .sort(function (a, b) { return a.ly - b.ly; });
+    var gap = (hi - lo) / 18;
+    for (var i = 1; i < ends.length; i++) if (ends[i].ly - ends[i - 1].ly < gap) ends[i].ly = ends[i - 1].ly + gap;
+    var tops = M.past.map(function (e) { return e.top; }).filter(inX), last = curPts[curPts.length - 1];
+    var ticks = mobile ? [-180, -90, 0, 90, 180] : [-180, -120, -60, 0, 60, 120, 180, 240, 300], lastTick = ticks[ticks.length - 1];
+    return EGPlot.plot({
+      width: w, height: Math.round(mobile ? w * 0.85 : w * 0.5),
+      yUnit: '°C change in global air temperature from before the event', marginRight: 64,
+      x: { domain: [X0, X1], ticks: ticks, label: null,
+        tickFormat: function (v) { return v === 0 ? 'ocean peak' : (v > 0 ? '+' : '−') + Math.abs(v) + (v === lastTick ? ' days' : ''); } },
+      y: { domain: [lo, hi] }, yAxisOptions: { ticks: d3.range(lo, hi + 0.01, 0.2), tickFormat: function (v) { v = Math.round(v * 10) / 10; return v > 0 ? '+' + v.toFixed(1) : v === 0 ? '0' : '−' + Math.abs(v).toFixed(1); } },
+      marks: [
+        Plot.ruleY([0], { stroke: t.hair }),
+        Plot.ruleX([0], { stroke: t.hair }),
+        Plot.line(pastPts, { x: 'x', y: 'y', z: 'event', stroke: t.inkFaint, strokeWidth: 1.3 }),
+        Plot.dot(tops, { x: 'x', y: 'y', r: 3, fill: t.panel, stroke: t.inkSoft }),
+        Plot.text(ends, { x: 'x', y: 'ly', text: 'text', dx: 6, textAnchor: 'start', fill: t.inkSoft, stroke: t.panel, strokeWidth: 3, fontSize: 11, fontWeight: 600 }),
+        Plot.line(curPts, { x: 'x', y: 'y', stroke: red, strokeWidth: 2.2 })
+      ].concat(last ? [
+        Plot.dot([last], { x: 'x', y: 'y', r: 3.5, fill: red }),
+        Plot.text([last], { x: 'x', y: 'y', text: function () { return String(M.year); }, dx: 8, dy: -8, textAnchor: 'start', fill: red, stroke: t.panel, strokeWidth: 4, fontSize: 12, fontWeight: 700 })
+      ] : []),
+      ariaLabel: 'Global air temperature around the peak of the strongest El Niños',
+      ariaDescription: 'Change in global mean air temperature for the 1982, 1997 and 2015 events in gray and ' + M.year + ' in red, measured in days from each event’s ocean peak. Open circles mark where each earlier event’s air temperature topped out.'
+    });
+  }
+  function drawAir() {
+    var fig = $('fig-air');
+    if (!fig) return;
+    var M = airModel();
+    if (!M || !M.cur || !M.past.length) { figFail('fig-air', 'The global air temperature snapshot'); $('air-text').textContent = ''; return; }
+    fig.querySelector('.plot-fig').replaceChildren(figAir(M, width(fig)));
+    EGPlot.caption(fig, {
+      no: 15, lead: 'The air keeps warming after the water turns.',
+      body: 'Global mean air temperature, 31-day centred mean, as the change from each event’s own starting level: its average over the half-year that ended six months before the ocean peaked. Day zero is the ocean peak from Fig. 14; open circles mark where the air topped out. The 1982–83 event followed the eruption of El Chichón, which cooled the globe.',
+      source: 'ECMWF ERA5 via Climate Reanalyzer; NOAA OISST v2.1 for the ocean peak', credit: 'By Chris Willis'
+    });
+    var lab = function (e) { return e.year + '–' + String(e.year + 1).slice(2); };
+    var txt = 'The air lags the water.';
+    var g = M.past.filter(function (e) { return e.gain != null; });
+    if (g.length && g.every(function (e) { return e.gain > 0; })) {
+      txt += ' In ' + (g.length === 3 ? 'all three' : 'the') + ' earlier events the global average air temperature ran warmer in the six months after the ocean peaked than in the six months before: by ' +
+        joinList(g.map(function (e) { return G.fmt(e.gain, 2) + '°C in ' + lab(e); })) + '.';
+    }
+    txt += ' ' + M.year + ' is already ' + G.signed(M.cur.last.y, 1) + '°C above its own starting level' +
+      (M.cur.settled ? ', ' + M.cur.last.x + ' days past the ocean’s high.' : ', with the ocean still at its high.');
+    $('air-text').textContent = txt;
+  }
+
+  /* ---- below the waterline: equatorial upper-300 m heat content, 180°–100°W ---- */
+  var HEAT = null, HEAT_KEY = 'w180_100w';
+  function heatModel() {
+    if (!HEAT || !FULL) return null;
+    var Y = FULL.currentYear, rows = HEAT.rows.map(function (r) { return { t: r.year * 12 + r.month - 1, year: r.year, month: r.month, v: r[HEAT_KEY] }; });
+    var byT = {}; rows.forEach(function (r) { byT[r.t] = r; });
+    function track(year) {
+      /* April of the first year through April of the next */
+      var win = rows.filter(function (r) { return r.t >= year * 12 + 3 && r.t <= year * 12 + 15; });
+      if (!win.length) return null;
+      var peak = win.reduce(function (a, b) { return b.v > a.v ? b : a; }), pts = [];
+      for (var k = -4; k <= 7; k++) { var r = byT[peak.t + k]; if (r) pts.push({ x: k, y: r.v, event: year }); }
+      return { year: year, peak: peak, pts: pts };
+    }
+    /* one-month falls of 0.6 °C or more from above +1.0 °C, and whether the level came back within six months */
+    var falls = [];
+    for (var i = 0; i < rows.length - 1; i++) {
+      var a = rows[i], b = rows[i + 1];
+      if (b.t !== a.t + 1 || a.v < 1 || a.v - b.v < 0.6) continue;
+      var next = rows.slice(i + 2, i + 8);
+      falls.push({ from: a, to: b, drop: a.v - b.v, current: a.year === Y || b.year === Y,
+        regained: next.some(function (r) { return r.v >= a.v; }) });
+    }
+    /* how far the subsurface runs ahead of this page's surface series, by correlation over complete years */
+    var MS = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365], byYear = {}, sst = {};
+    FULL.data.forEach(function (d) { (byYear[d.year] = byYear[d.year] || [])[d.day] = d.anomaly; });
+    Object.keys(byYear).forEach(function (y) {
+      if (+y >= Y) return;
+      for (var m = 0; m < 12; m++) {
+        var sum = 0, n = 0, ok = true;
+        for (var j = MS[m]; j < MS[m + 1]; j++) { if (byYear[y][j] == null) { ok = false; break; } sum += byYear[y][j]; n++; }
+        if (ok) sst[+y * 12 + m] = sum / n;
+      }
+    });
+    var best = null;
+    for (var lag = 0; lag <= 6; lag++) {
+      var xs = [], ys = [];
+      rows.forEach(function (r) { if (r.year < Y && sst[r.t + lag] != null) { xs.push(r.v); ys.push(sst[r.t + lag]); } });
+      if (xs.length < 100) continue;
+      var mx = d3.mean(xs), my = d3.mean(ys), sxy = 0, sxx = 0, syy = 0;
+      for (var q = 0; q < xs.length; q++) { sxy += (xs[q] - mx) * (ys[q] - my); sxx += (xs[q] - mx) * (xs[q] - mx); syy += (ys[q] - my) * (ys[q] - my); }
+      var rr = sxy / Math.sqrt(sxx * syy);
+      if (!best || rr > best.r) best = { lag: lag, r: rr };
+    }
+    var past = [1982, 1997, 2015].map(track).filter(Boolean), cur = track(Y);
+    return { year: Y, past: past, cur: cur, falls: falls, lead: best, latest: rows[rows.length - 1],
+      priorMax: d3.max(rows.filter(function (r) { return r.year < Y; }), function (r) { return r.v; }) };
+  }
+  function figHeat(M, w) {
+    var t = EGPlot.tokens(), mobile = w < 560;
+    var red = getComputedStyle(document.documentElement).getPropertyValue('--data-2').trim() || '#b04a3c';
+    var pastPts = d3.merge(M.past.map(function (e) { return e.pts; })), curPts = M.cur ? M.cur.pts : [];
+    var all = pastPts.concat(curPts);
+    var lo = Math.floor(d3.min(all, function (p) { return p.y; })), hi = Math.ceil(d3.max(all, function (p) { return p.y; }) + 0.2);
+    var ends = M.past.map(function (e) { var p = e.pts[e.pts.length - 1]; return { x: p.x, ly: p.y, text: e.year + '–' + String(e.year + 1).slice(2) }; })
+      .sort(function (a, b) { return a.ly - b.ly; });
+    var gap = (hi - lo) / 18;
+    for (var i = 1; i < ends.length; i++) if (ends[i].ly - ends[i - 1].ly < gap) ends[i].ly = ends[i - 1].ly + gap;
+    var last = curPts[curPts.length - 1];
+    return EGPlot.plot({
+      width: w, height: Math.round(mobile ? w * 0.85 : w * 0.52),
+      yUnit: '°C, upper 300 m, vs. 1981–2010', marginRight: 64,
+      x: { domain: [-4, 7], ticks: mobile ? [-4, -2, 0, 2, 4, 6] : d3.range(-4, 8), label: null,
+        tickFormat: function (v) { return v === 0 ? 'peak' : (v > 0 ? '+' : '−') + Math.abs(v) + (v === 7 || (mobile && v === 6) ? ' mo' : ''); } },
+      y: { domain: [lo, hi] }, yAxisOptions: { ticks: d3.range(lo, hi + 0.5, 1), tickFormat: function (v) { return v > 0 ? '+' + v : v === 0 ? '0' : '−' + Math.abs(v); } },
+      marks: [
+        Plot.ruleY([0], { stroke: t.hair }),
+        Plot.ruleX([0], { stroke: t.hair }),
+        Plot.line(pastPts, { x: 'x', y: 'y', z: 'event', stroke: t.inkFaint, strokeWidth: 1.4 }),
+        Plot.text(ends, { x: 'x', y: 'ly', text: 'text', dx: 6, textAnchor: 'start', fill: t.inkSoft, stroke: t.panel, strokeWidth: 3, fontSize: 11, fontWeight: 600 }),
+        Plot.line(curPts, { x: 'x', y: 'y', stroke: red, strokeWidth: 2.2 })
+      ].concat(last ? [
+        Plot.dot([last], { x: 'x', y: 'y', r: 3.5, fill: red }),
+        Plot.text([last], { x: 'x', y: 'y', text: function () { return String(M.year); }, dx: 8, textAnchor: 'start', fill: red, stroke: t.panel, strokeWidth: 4, fontSize: 12, fontWeight: 700 })
+      ] : []),
+      ariaLabel: 'Equatorial upper-ocean heat content for the strongest El Niños, aligned on each event’s peak',
+      ariaDescription: 'The 1982, 1997 and 2015 events as gray lines and ' + M.year + ' in red, from four months before each heat-content peak to seven months after.'
+    });
+  }
+  function drawHeat() {
+    var fig = $('fig-heat');
+    if (!fig) return;
+    var M = heatModel();
+    if (!M || !M.cur) { figFail('fig-heat', 'The heat-content snapshot'); return; }
+    fig.querySelector('.plot-fig').replaceChildren(figHeat(M, width(fig)));
+    EGPlot.caption(fig, {
+      no: 13, lead: 'The heat underneath, on a clock that starts at its own peak.',
+      body: 'Monthly temperature anomaly of the top 300 meters along the equator, 180° to 100°W, for 1982–83, 1997–98, 2015–16 and ' + M.year + '. Its baseline is 1981–2010, so its levels are not comparable with the surface charts.',
+      source: 'NOAA Climate Prediction Center, equatorial upper-ocean heat content index', credit: 'By Chris Willis'
+    });
+    var mon = function (r) { return MONTHS_FULL[r.month - 1]; };
+    if (M.lead && M.lead.lag > 0) {
+      $('heat-lead').textContent = 'Since 1982 it has run about ' + (M.lead.lag === 1 ? 'one month' : ['', '', 'two', 'three', 'four', 'five', 'six'][M.lead.lag] + ' months') + ' ahead of the surface.';
+    } else { $('heat-lead').textContent = ''; }
+    var pk = M.cur.peak, L = M.latest, prior = M.falls.filter(function (f) { return !f.current; }), now = M.falls.filter(function (f) { return f.current && f.from.t >= pk.t; })[0];
+    var txt = 'This year the heat peaked in ' + mon(pk) + ' at ' + G.signed(pk.v, 2) + '°C' + (L.t > pk.t ? ' and stood at ' + G.signed(L.v, 2) + '°C in ' + mon(L) : '') + '.';
+    if (now) {
+      var back = prior.filter(function (f) { return f.regained; }).length;
+      txt += ' Its first large fall came in ' + mon(now.to) + ': ' + G.fmt(now.drop, 2) + '°C in one month. A fall that size from a warm level has happened ' + prior.length +
+        ' times before in this record, which starts in 1979, and ' + (back === 0 ? 'none regained its level within six months.' : back + ' regained their level within six months.');
+    } else if (L.t > pk.t) {
+      txt += ' It has not yet taken a large one-month fall, the kind that marked the start of the decline in earlier events.';
+    }
+    if (L.v > M.priorMax) txt += ' One caution: even after that fall, the heat is above the peak of every earlier event (' + G.signed(M.priorMax, 2) + '°C), so the past is an imperfect guide.';
+    $('heat-text').textContent = txt;
   }
 
   /* ---- three yardsticks: this page's OISST, the traditional ONI (ERSST) and the relative ONI ---- */
@@ -2472,7 +2810,7 @@ footer p {
     }
     fig.querySelector('.plot-fig').replaceChildren(figYard(Yd, width(fig)));
     EGPlot.caption(fig, {
-      no: 14, lead: 'One event, three measurements.',
+      no: 16, lead: 'One event, three measurements.',
       body: 'Niño 3.4 anomaly in ' + Yd.year + ' by overlapping three-month season. Red is this page’s daily OISST data averaged over each season; gray is NOAA’s traditional Oceanic Niño Index, from ERSST; blue is NOAA’s relative index, which subtracts the tropics-wide anomaly.',
       source: 'NOAA OISST v2.1 via Climate Reanalyzer; NOAA Climate Prediction Center, ONI and RONI tables', credit: 'By Chris Willis'
     });
@@ -2599,13 +2937,16 @@ footer p {
     if (fd) {
       fd.querySelector('.plot-fig').replaceChildren(G.figDescent(D, width(fd)));
       EGPlot.caption(fd, {
-        no: 13, lead: 'The same events on a clock that starts at the peak.',
+        no: 14, lead: 'The same events on a clock that starts at the peak.',
         body: 'Niño 3.4 anomaly, 31-day centred mean, for 1982–83, 1997–98, 2015–16 and ' + Y + ', each measured in days from its own high. The mean needs 15 days on either side, so the red line stops 15 days short of the latest data. Dashed gray lines mark the ±0.5°C thresholds for El Niño and La Niña. Dashes on the red line are preliminary values.',
         source: 'NOAA OISST v2.1 via Climate Reanalyzer; alignment computed on this page', credit: 'By Chris Willis'
       });
     }
     fillLedger(D);
     drawYard();
+    drawHeat();
+    drawAir();
+    drawWall();
 
     fillReading(D);
   }
@@ -2766,7 +3107,10 @@ footer p {
         if (o) { ONI = G.deriveONI(o); ONI.generated = o.generated; ONIRAW = o; }
         else figFail('fig-oni', 'The Oceanic Ni\u00F1o Index snapshot');
       }),
-      loadSnapshot('assets/godzilla/roni.json', 'roni-snapshot').then(function (r) { RONI = r && r.rows ? r : null; })
+      loadSnapshot('assets/godzilla/roni.json', 'roni-snapshot').then(function (r) { RONI = r && r.rows ? r : null; }),
+      loadSnapshot('assets/godzilla/heat-content.json', 'heat-snapshot').then(function (r) { HEAT = r && r.rows ? r : null; }),
+      loadSnapshot('assets/godzilla/t2-world.json', 't2-snapshot').then(function (r) { T2 = Array.isArray(r) ? r : null; }),
+      loadSnapshot('assets/godzilla/sst-world.json', 'sstw-snapshot').then(function (r) { SSTW = Array.isArray(r) ? r : null; })
     ]);
   }
 

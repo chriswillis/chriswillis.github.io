@@ -13,10 +13,10 @@ Writes
   assets/godzilla/crw-pacific-latest.png  NOAA Coral Reef Watch Pacific SST anomaly map
   assets/godzilla/manifest.json        dates each file above was saved
   assets/godzilla/oni.json, hovmoller.json   (--weekly, via assets/godzilla/build-data.py)
-  assets/godzilla/roni.json            NOAA CPC Relative Oceanic Niño Index, by season (trial feed)
-  assets/godzilla/heat-content.json    NOAA CPC equatorial upper-300 m temperature anomaly, monthly (trial feed)
+  assets/godzilla/roni.json            NOAA CPC Relative Oceanic Niño Index, by season
+  assets/godzilla/heat-content.json    NOAA CPC equatorial upper-300 m temperature anomaly, monthly
   assets/godzilla/sst-world.json, sst-natlan.json   Climate Reanalyzer daily SST, world and North Atlantic (trial feeds)
-  assets/godzilla/t2-world.json        Climate Reanalyzer daily global air temperature (trial feed)
+  assets/godzilla/t2-world.json        Climate Reanalyzer daily global air temperature (ERA5)
   assets/godzilla/feeds.json           which trial feeds answered, and from which address
   assets/measles/nndss-latest.json     CDC NNDSS weekly measles rows for this year and last (the page's query)
   assets/measles/cdc-year.json         CDC national cases by year (cdc.gov blocks cross-site requests)
@@ -196,11 +196,30 @@ def parse_heat(raw):
             "bands": {"w130e_80w": "130°E–80°W", "w160e_80w": "160°E–80°W", "w180_100w": "180°–100°W"}, "rows": rows}
 
 
-trial("roni", "Relative Oceanic Niño Index (NOAA CPC)",
-      ["https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt",
-       "https://www.cpc.ncep.noaa.gov/data/indices/roni.ascii.txt"], parse_roni, 500)
-trial("heat-content", "Equatorial upper-ocean heat content (NOAA CPC)",
-      ["https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ocean/index/heat_content_index.txt"], parse_heat, 400)
+# Confirmed feeds that godzilla-el-nino-next.html now draws from: a failure here is reported.
+def confirmed(key, url, parse, min_rows):
+    data = parse(get(url))
+    rows = data if isinstance(data, list) else data["rows"]
+    if len(rows) < min_rows:
+        raise ValueError(f"only {len(rows)} rows")
+    write_json(GOD / f"{key}.json", data)
+
+
+@step("Relative Oceanic Niño Index (NOAA CPC)")
+def _():
+    confirmed("roni", "https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt", parse_roni, 500)
+
+
+@step("Equatorial upper-ocean heat content (NOAA CPC)")
+def _():
+    confirmed("heat-content", "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/ocean/index/heat_content_index.txt", parse_heat, 400)
+
+
+@step("World daily air temperature (Climate Reanalyzer)")
+def _():
+    confirmed("t2-world", CR + "t2_daily/json/era5_world_t2_day.json", parse_daily, 40)
+
+
 trial("sst-world", "World daily SST (Climate Reanalyzer)",
       [CR + "sst_daily/json_2clim/oisst2.1_world2_sst_day.json",
        CR + "sst_daily/json/oisst2.1_world2_sst_day.json"], parse_daily, 40)
@@ -209,10 +228,6 @@ trial("sst-natlan", "North Atlantic daily SST (Climate Reanalyzer)",
        CR + "sst_daily/json_2clim/oisst2.1_natlan_sst_day.json",
        CR + "sst_daily/json_2clim/oisst2.1_natl_sst_day.json",
        CR + "sst_daily/json/oisst2.1_natlan1_sst_day.json"], parse_daily, 40)
-trial("t2-world", "World daily air temperature (Climate Reanalyzer)",
-      [CR + "t2_daily/json/era5_world_t2_day.json",
-       CR + "t2_daily/json_2clim/era5_world_t2_day.json",
-       CR + "t2_daily/json/cfsr_world_t2_day.json"], parse_daily, 40)
 write_json(GOD / "feeds.json", feeds)
 
 
