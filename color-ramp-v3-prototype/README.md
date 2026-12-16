@@ -464,3 +464,33 @@ For the reviewer
   2 of 6,008 Exact ramps).
 - Y3 The chart's aria-label no longer repeats the sentences printed above it.
 - Y4 (Radix ramps can double back on the chart) noted, no action: Radix is parked.
+
+## Chart colors (dusty.js), added 16 Dec
+
+Chris liked the chart colors on OpenRouter's usage chart and chose "borrow the recipe, not the colors". The proposal, with the measurements behind it, is in project files `dusty-chart/` (page: "Dusty chart colors proposal"). He picked "6 + Others".
+
+**What it is.** One closed line under the ramps, "Chart colors". Opened, it shows six series and Others on the background being measured, with a sentence on how many stay apart for color-blind viewers, a "blue-yellow" checkbox (off by default, as decided 7 Dec) and Copy CSS (`--chart-1` .. `--chart-6`, `--chart-others`). Each swatch copies its hex.
+
+**Recipe** (`dusty.js`, no DOM, no engine change):
+- Each series is one of the palette's own ramps read at a lightness of 0.72 (dark) or 0.60 (light), plus or minus 0.10, in five levels. Chroma is capped at 0.12. A ramp quieter than 0.06 at that lightness is skipped.
+- Your color goes first: your ramp, as shown, read at the centre lightness.
+- Then the farthest reading from those already chosen, one per ramp, then swaps while the closest pair improves, then farthest-first order again.
+- Two series under 20 degrees apart in hue count as not distinct. Otherwise the closest pair is the smallest ΔE OK x100 over normal, protan and deutan vision (and tritan when the box is ticked), using builder.js's Machado simulation. 8 is distinct, the same bar as v2's ChartSeq.
+- Others is the palette neutral read 0.24 toward the background, chroma at most 0.03.
+
+**Why lightness may drift.** With every series at exactly one lightness, at most 4 stay apart under deuteranopia: it flattens the red-green axis, which leaves only blue-yellow. OpenRouter's own set spans L 0.60 to 0.77.
+
+**check.js section 8** recounts each plan from its hexes. All 16 palettes x 4 seeds x Exact/Blend x light/dark (256 plans): six stay apart in 110 of 128 dark and 109 of 128 light. The rest reach 5 (one reaches 4), mostly Meridian, which has only 6 ramps; the page says how many. No series is under Lc 30. Others is too close to a series in 4 plans, all Meridian Light, and the page says so. Ticking blue-yellow lowers the count in 60 plans. Slowest plan about 30ms. The plan is worked out only while the line is open and not mid-drag.
+
+**Not done:** no chart drawn (swatches only, the smallest form); not reviewed by Fable; not checked in Safari or with a screen reader.
+
+## PaletteDNA Dusty, the original palette (added 16 Dec)
+
+Chris chose an original palette in its own file, with these defaults (cards, 16 Dec). The draft review page is "PaletteDNA Dusty draft", and the generator is in project files `dusty-palette/orig.js`.
+
+- `palettes-original.js` is loaded after `palettes.js` and appends one entry, `dna-dusty`, if it isn't already there. `palettes.js` and live v2 are untouched.
+- It has 12 fixed-hue OKLCH ramps (h 10, 45, 70, 110, 142, 172, 202, 236, 260, 285, 318, 346) with steps 50 to 950. Lightness is the same on every ramp at each step (0.975 down to 0.21, with 400 at 0.72). Chroma peaks at 0.12. The neutral is slate (h 250, C 0.010). Backgrounds are #FBFBFC and #090A0B. Text steps are 700 on light and 200 on dark, which reach Lc 82+ and 81+ on every ramp.
+- `status` holds a livelier red, green and yellow for UI states. The page shows them as extra rows under the neutral, only for this palette. They are kept OUT of `ramps` on purpose. Inside, the hold-out fit drops from 0.20 to 0.37, and Blend takes #E5484D to chroma 0.16 instead of 0.12, which breaks the dusty look.
+- check.js runs every palette, so it covers this one automatically. Section 9 checks that it is added once and that the other 16 are byte-identical, plus its steps, chroma, hue spacing, text steps, fit and the Blend chroma.
+- Hues were tuned so 6 chart series stay apart. Eight series held for only 77 of 240 untuned colors, so 8 is not claimed.
+- `showRamps: true` makes the page show all 12 Dusty ramps as rows (Chris, 16 Dec), between Slate and the status rows, each with its hue and copy buttons. When you switch to a palette without these rows, the page hides them (`sec.hidden`).

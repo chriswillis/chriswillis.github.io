@@ -129,6 +129,19 @@ h1 { font-size: 1.7rem; font-weight: 400; letter-spacing: -.02em; margin: .25rem
 #whyfig:empty, #whyk:empty { display: none; }
 #whyfig svg { display: block; overflow: visible; }
 #whyfig text { font: 400 16px var(--sans); fill: var(--tx-2); }
+/* Chart colors: one closed line; six dusty series and Others on the measured background. */
+#chart { margin: .9rem 0 0; color: var(--tx-2); }
+#chart summary { cursor: pointer; width: max-content; max-width: 100%; }
+#chart p { margin: .35rem 0; max-width: 46rem; }
+#chbox { border-radius: .7rem; padding: .75rem; margin: .5rem 0; }
+#chrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
+#chrow .ch { min-height: 5.5rem; border: 0; border-radius: var(--r); padding: .4rem .5rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-size: 1rem; line-height: 1.25; }
+#chrow .ch.oth { outline: 1px dashed currentColor; outline-offset: -4px; }
+#chrow .ch span:last-child { font-family: var(--mono); }
+.chctl { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: .4rem; }
+.chctl label { display: inline-flex; gap: .45rem; align-items: center; }
+.chctl input { width: 1.1rem; height: 1.1rem; }
+@media (max-width: 760px) { #chrow { grid-template-columns: repeat(2, minmax(0, 1fr)); } #chrow .ch { min-height: 3.5rem; } }
 /* Palette shuffle (idea 2): Next and Back beside the palette menu step through the palettes. */
 .palpick { display: inline-flex; gap: .4rem; align-items: center; flex-wrap: wrap; max-width: 100%; }
 .palpick .tool { min-width: 2.25rem; min-height: 2.25rem; color: var(--tx); }
@@ -149,8 +162,8 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
 </head>
 <body>
 <main id="root">
-  <h1>Color Ramp v3 <span class="pill">prototype: diffs + compass + shuffle</span></h1>
-  <p class="lede">Each swatch says what text it can carry on the background below, measured with APCA, with the smallest size that works. When you change your color or palette, the swatches ease to their new values, what happened to your color is said first, and any other swatch that changed is outlined. Below the ramps, a ring shows the palette’s own hues, with yours among them and the nearest house color beside it, one click away. When your color is one of the palette’s own, you get that palette’s ramp exactly as written. Next, beside the palette menu, steps your color through all 16 palettes. Built on the Palette DNA engine; nothing in the engine, palettes or v2 is changed.</p>
+  <h1>Color Ramp v3 <span class="pill">prototype: diffs + compass + shuffle + chart colors</span></h1>
+  <p class="lede">Each swatch says what text it can carry on the background below, measured with APCA, with the smallest size that works. When you change your color or palette, the swatches ease to their new values, what happened to your color is said first, and any other swatch that changed is outlined. Below the ramps, a ring shows the palette’s own hues, with yours among them and the nearest house color beside it, one click away. When your color is one of the palette’s own, you get that palette’s ramp exactly as written. Next, beside the palette menu, steps your color through all 17 palettes, including PaletteDNA Dusty, our own. Built on the Palette DNA engine; nothing in the engine, palettes.js or v2 is changed.</p>
   <div class="top">
     <div class="ctl">
       <label>Your color <input id="c1" type="text" value="#9D58BA" spellcheck="false" autocomplete="off" aria-describedby="c1hint msg" /><input id="c1p" type="color" value="#9D58BA" aria-label="Pick your color" /></label>
@@ -170,6 +183,7 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
   <p id="c1hint" class="sub">Type a six-digit hex, or press Enter for other formats. In the color field, the up and down arrow keys nudge lightness (Shift for more); nudging back returns to exactly where you started.</p>
   <div class="stage" id="stage"></div>
   <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
+  <details id="chart"><summary>Chart colors</summary><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
   <p class="legend" id="legend"></p>
   <section class="compass" aria-labelledby="cmph">
     <div class="fig" id="cmpfig" role="img" aria-label="Hue compass"></div>
@@ -182,15 +196,18 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
   <div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
   <div id="alert" class="sr" role="alert"></div>
   <div class="toast" id="toast" role="status"></div>
-  <footer>Prototype for review. Size bands and diff logic: diffs.js. Compass: compass.js. Shuffle: dialects.js. Why this ramp: why.js. Text sizes: APCA font lookup table (apca-font-lookup.js, from Myndex's apca-w3, public beta, used under its W3 licence). Engine: assets/palette-dna/engine.js. Palettes belong to their authors.</footer>
+  <footer>Prototype for review. Size bands and diff logic: diffs.js. Compass: compass.js. Shuffle: dialects.js. Why this ramp: why.js. PaletteDNA Dusty: palettes-original.js. Chart colors: dusty.js, with the color-blind simulation from assets/palette-dna/builder.js. Text sizes: APCA font lookup table (apca-font-lookup.js, from Myndex's apca-w3, public beta, used under its W3 licence). Engine: assets/palette-dna/engine.js. Palettes belong to their authors.</footer>
 </main>
 <script src="../assets/palette-dna/palettes.js?v=2026-11-20"></script>
+<script src="palettes-original.js?v=2026-12-16"></script>
 <script src="../assets/palette-dna/engine.js?v=2026-11-20"></script>
 <script src="apca-font-lookup.js?v=0.1.9"></script>
 <script src="diffs.js?v=2026-12-07c"></script>
 <script src="compass.js?v=2026-12-07"></script>
 <script src="dialects.js?v=2026-12-08b"></script>
 <script src="why.js?v=2026-12-08b"></script>
+<script src="../assets/palette-dna/builder.js?v=2026-11-20"></script>
+<script src="dusty.js?v=2026-12-16"></script>
 <script>
 (function () {
   'use strict';
@@ -248,6 +265,17 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     var bgLab = E.parse(S.bg === 'dark' ? p.poles.dark : p.poles.light);
     var bgName = (p.poleNames && p.poleNames[S.bg]) || (S.bg === 'dark' ? 'the dark background' : 'the light background');
     var ramps = [brand, neu], grades = {};
+    // A palette of our own (showRamps) shows every one of its ramps too, so its chosen hues can be seen and copied whole.
+    if (p.showRamps) Object.keys(p.ramps).forEach(function (k) {
+      var l5 = E.parse(p.ramps[k][Math.floor(p.ramps[k].length / 2)]);
+      ramps.push({ id: 'ramp-' + k, name: cap(k), title: cap(k), steps: p.steps.map(String), labs: p.ramps[k].map(E.parse), anchor: -1,
+        meta: 'Hue ' + Math.round((Math.atan2(l5[2], l5[1]) * 180 / Math.PI + 360) % 360) + '\u00b0.' });
+    });
+    // PaletteDNA Dusty's status colors: shown for UI states, never part of the ramps the engine learns from.
+    if (p.status) Object.keys(p.status).forEach(function (k) {
+      ramps.push({ id: 'status-' + k, name: cap(k), title: 'Status ' + k, steps: p.steps.map(String), labs: p.status[k].map(E.parse), anchor: -1,
+        meta: 'A livelier ' + k + ' for UI states. Kept out of the palette\u2019s ramps, so it never changes yours.' });
+    });
     ramps.forEach(function (rp) {
       rp.cells = rp.labs.map(function (l, k) {
         // Measure the color that is painted and copied: the 8-bit sRGB hex, not the unclipped engine value.
@@ -301,6 +329,7 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     }
     lastAnchor = anchorNow;
     stage.style.backgroundColor = m.bgHex; stage.style.color = ink(m.bgLab); stage.style.setProperty('--ring-in', m.bgHex);
+    Object.keys(NODES).forEach(function (id) { NODES[id].sec.hidden = !m.ramps.some(function (r) { return r.id === id; }); }); // status rows belong to one palette
     m.ramps.forEach(function (rp) {
       var n = rampNode(rp), want = {};
       setText(n.name, rp.title); setText(n.meta, rp.meta);
@@ -520,7 +549,7 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     clearTimeout(settleT); settleT = 0;
     var wasDragging = dragging();
     $('root').classList.remove('dragging');
-    if (wasDragging && cur) { paint(cur); paintCompass(cur); } // the snap suggestion waits for the gesture to settle
+    if (wasDragging && cur) { paint(cur); paintCompass(cur); paintChart(cur); } // the snap suggestion waits for the gesture to settle
     if (!cur) return;
     var next = cur.grades, steps = {};
     cur.ramps.forEach(function (rp) { steps[rp.id] = rp.steps; });
@@ -564,7 +593,7 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
   }
   // The palette menu marks the systems that cannot build the current color, so they are known before choosing and the
-  // arrow keys skip them. Done on settle only (it tries all 16).
+  // arrow keys skip them. Done on settle only (it tries every palette).
   var markT = 0;
   function markPalettes() {
     var lab; try { lab = E.parse(S.color); } catch (e) { return; }
@@ -628,7 +657,7 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     cur = m;
     if (!m.hit || m.own) S.snap = ''; // the switch-off lasts only while the color stays on that authored step (and only if a ramp can be worked out)
     GOOD = JSON.stringify(S);
-    paint(m); paintCompass(m); syncControls();
+    paint(m); paintCompass(m); paintChart(m); syncControls();
     return true;
   }
   // A continuous gesture: paint the true ramp now, judge the consequence once it settles. No pin, no hysteresis.
@@ -715,6 +744,35 @@ footer { color: var(--tx-2); font-size: 1rem; padding-top: 2rem; }
     var o = nudgeO; liveChange(SETTLE_PICK); nudgeO = o;
   }
 
+  // ---------- chart colors (dusty.js): only worked out while the line is open ----------
+  var DU = Dusty.make(E, PaletteBuilder.simulate), chartKey = '', chartPlan = null;
+  function paintChart(m) {
+    if (!$('chart').open || !m || m.err || dragging()) return; // worked out once a drag settles
+    var tri = $('tri').checked, dark = S.bg === 'dark', key = [m.p.id, hx(m.ramps[0].labs[0]), m.ramps[0].labs.length, hx(m.ramps[0].labs[m.ramps[0].labs.length - 1]), S.color, S.mode, S.bg, tri].join('|');
+    if (key === chartKey) return;
+    var r; try { r = DU.plan({ pal: m.p, brand: m.ramps[0].labs, bg: m.bgLab, dark: dark, tritan: tri }); } catch (e) { r = null; }
+    chartKey = key; chartPlan = r;
+    $('chbox').style.background = m.bgHex;
+    if (!r) { $('chrow').innerHTML = ''; setText($('cht'), 'No chart colors could be worked out for this color.'); return; }
+    var all = r.seq.concat([r.other]);
+    $('chrow').innerHTML = all.map(function (c, k) {
+      var label = c.name === 'yours' ? 'Yours' : c.name === 'others' ? 'Others' : cap(c.name);
+      return '<button type="button" class="ch' + (c.name === 'others' ? ' oth' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + ';color:' + ink(c.lab) + '" aria-label="' + esc((k < r.seq.length ? 'Series ' + (k + 1) + ', ' : '') + label + ', ' + c.hex) + '"><span>' + esc(label) + '</span><span>' + c.hex + '</span></button>';
+    }).join('');
+    setText($('chi'), 'Six chart series, read off ' + poss(m.p.name) + ' own ramps at about the same middle lightness and kept dusty, with your color first. Others is the gray, set back toward ' + m.bgName + ' so it recedes. Select a color to copy it.');
+    var t = Dusty.sentences(r, m.p.name), faint = r.seq.filter(function (c) { return c.lc < 30; });
+    if (faint.length) t.push(cap(faint.map(function (c) { return c.name === 'yours' ? 'your color' : c.name; }).join(' and ')) + (faint.length > 1 ? ' are' : ' is') + ' too faint on ' + m.bgName + ' for icons and UI.');
+    else t.push('Every series is strong enough for icons and UI on ' + m.bgName + '.');
+    setText($('cht'), t.join(' '));
+  }
+  $('chart').addEventListener('toggle', function () { if (cur) paintChart(cur); });
+  $('tri').addEventListener('change', function () { if (cur) paintChart(cur); });
+  $('chrow').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.hex) copy(b.dataset.hex, 'Copied ' + b.dataset.hex); });
+  $('chcopy').addEventListener('click', function () {
+    if (!$('chart').open || !chartPlan || !cur) return;
+    var head = '/* Chart colors, ' + cur.p.name + ', ' + S.bg + ' background, from ' + String(S.color).toUpperCase() + ' */\n';
+    copy(head + chartPlan.seq.map(function (c, k) { return '--chart-' + (k + 1) + ': ' + c.hex + ';'; }).join('\n') + '\n--chart-others: ' + chartPlan.other.hex + ';\n', 'Copied ' + (chartPlan.seq.length + 1) + ' chart colors');
+  });
   // ---------- copy ----------
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 1400); }
   function copy(text, msg) { try { navigator.clipboard.writeText(text).then(function () { toast(msg); }, function () { toast('Copying is blocked here'); }); } catch (e) { toast('Copying is blocked here'); } }

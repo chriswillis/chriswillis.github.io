@@ -5,6 +5,10 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 for (const f of ['palettes', 'engine']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/palette-dna', f + '.js'), 'utf8'), ctx);
+// PaletteDNA Dusty (palettes-original.js) joins the list as the page loads it; the 16 palettes from palettes.js must come through untouched.
+const BEFORE16 = JSON.stringify(ctx.PALETTES);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'palettes-original.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname, 'palettes-original.js'), 'utf8'), ctx); // loading twice must not add it twice
 const { PALETTES, Engine: E } = ctx, R = require('./diffs.js'), F = require('./apca-font-lookup.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 
@@ -158,5 +162,46 @@ for (const p of PALETTES) { const M = MC[p.id], rg = C.ring(E, M);
   } }
 ok(W.measure([[1, 0, 0]], [[1, 0, 0]], [[1, 0, 0]]) === null && W.measure(null) === null, 'unmeasurable ramps give null');
 console.log('why:', wy, 'ramps measured;', wAll, 'have every step inside their neighbors\' lightness; vividness grades (much more muted, more muted, about as vivid, more vivid):', wg.join(', '));
+// 8. Chart colors (dusty.js): six dusty series and Others, checked here without dusty.js's own helpers.
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/palette-dna', 'builder.js'), 'utf8') + '\n;this.PaletteBuilder=PaletteBuilder;', ctx);
+const Du = require('./dusty.js'), DU = Du.make(E, ctx.PaletteBuilder.simulate);
+const VIS = ['normal', 'protanopia', 'deuteranopia', 'tritanopia'], hg = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const lchOf = hex => { const l = E.parse(hex); return [l[0], Math.hypot(l[1], l[2]), (Math.atan2(l[2], l[1]) * 180 / Math.PI + 360) % 360]; };
+let dn = 0, dfull = { dark: 0, light: 0 }, dtot = { dark: 0, light: 0 }, dtriDown = 0, dfaint = 0, dothClose = 0, tDu = 0;
+for (const p of PALETTES) { const M = MC[p.id] || (MC[p.id] = E.build(p, p.neutral, p.gamut));
+  for (const c of SEEDS) for (const mode of ['through', 'fit']) { const lab = E.parse(c), g = M.genAnchors([{ lab, map: M.seedMap(lab) }], { cap: mode === 'fit' }); if (!g || !g.length) continue;
+    for (const bgKey of ['light', 'dark']) { const dark = bgKey === 'dark', bg = E.parse(p.poles[bgKey]), base = { pal: p, brand: g.map(x => [x.L, x.a, x.b]), bg, dark };
+      const t0 = Date.now(), r = DU.plan(base), rt = DU.plan(Object.assign({ tritan: true }, base)); tDu = Math.max(tDu, (Date.now() - t0) / 2); dn++;
+      const tag = p.id + ' ' + c + ' ' + mode + ' ' + bgKey, L0 = dark ? Du.L_DARK : Du.L_LIGHT;
+      ok(r.seq.length === 6 && r.seq[0].name === 'yours' && new Set(r.seq.map(x => x.name)).size === 6, tag + ': six series, yours first, one per ramp');
+      r.seq.slice(1).forEach(x => { const q = lchOf(x.hex); ok(p.ramps[x.name] && Math.abs(q[0] - L0) <= Du.SPREAD + 0.01 && q[1] <= Du.C_MAX + 0.006, tag + ' ' + x.name + ' sits in the dusty band (L ' + q[0].toFixed(3) + ', C ' + q[1].toFixed(3) + ')'); });
+      // recount the closest pair from the hexes, with the simulation, independently
+      const sims = r.seq.map(x => VIS.slice(0, 3).map(v => E.parse(v === 'normal' ? x.hex : ctx.PaletteBuilder.simulate(x.hex, v))));
+      let cap = 1; for (let n = 2; n <= 6; n++) { let d = 1e9; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = lchOf(r.seq[i].hex), b = lchOf(r.seq[j].hex); d = Math.min(d, hg(a[2], b[2]) < Du.HUE_GAP && a[1] >= 0.03 && b[1] >= 0.03 ? 0 : Math.min(...[0, 1, 2].map(k => E.dE(sims[i][k], sims[j][k])))); } if (d >= Du.DISTINCT) cap = n; else break; }
+      ok(cap === Math.max(r.cap, 1), tag + ': series that stay apart, recounted ' + cap + ' vs ' + r.cap);
+      dtot[bgKey]++; if (r.cap >= 6) dfull[bgKey]++; if (rt.cap < r.cap) dtriDown++;
+      if (r.seq.some(x => x.lc < 30)) dfaint++;
+      if (r.pairWithOther.d < Du.DISTINCT && r.pairWithOther.j === 6) dothClose++;
+      const ss = Du.sentences(r, p.name).concat(Du.sentences(rt, p.name));
+      ok(ss.length && ss.every(t => t.length > 10 && !/undefined|NaN/.test(t)) && (r.cap >= 6) === /^All 6/.test(Du.sentences(r, p.name)[0]), tag + ': sentences agree with the count');
+    } } }
+ok(tDu < 400, 'a chart plan takes under 400ms (slowest ' + tDu + 'ms)');
+console.log('chart colors:', dn, 'plans; all six stay apart in', dfull.dark + '/' + dtot.dark, 'dark and', dfull.light + '/' + dtot.light, 'light; blue-yellow check lowers the count in', dtriDown, '; a series under Lc 30 in', dfaint, '; Others too close to a series in', dothClose, '; slowest', tDu + 'ms');
+// 9. PaletteDNA Dusty itself.
+{ const P = PALETTES.find(p => p.id === 'dna-dusty'), HCq = require('./compass.js');
+  ok(PALETTES.length === 17 && PALETTES[16] === P && JSON.stringify(PALETTES.slice(0, 16)) === BEFORE16, 'Dusty is added once, last, and the 16 others are unchanged');
+  const names = Object.keys(P.ramps), lch = h => { const l = E.parse(h); return [l[0], Math.hypot(l[1], l[2]), (Math.atan2(l[2], l[1]) * 180 / Math.PI + 360) % 360]; };
+  ok(names.length === 12 && P.steps.length === 11 && names.every(n => P.ramps[n].length === 11 && P.ramps[n].every(h => /^#[0-9A-F]{6}$/.test(h))), 'Dusty: 12 ramps of 11 hex steps');
+  P.steps.forEach((st, k) => { const Ls = names.map(n => lch(P.ramps[n][k])[0]); ok(Math.max(...Ls) - Math.min(...Ls) < 0.012, 'Dusty step ' + st + ' has one lightness across ramps'); });
+  ok(names.every(n => P.ramps[n].every(h => lch(h)[1] <= 0.125)), 'Dusty ramps stay at or under chroma 0.12');
+  const hs = names.map(n => lch(P.ramps[n][5])[2]).sort((a, b) => a - b); ok(hs.every((h, i) => ((hs[(i + 1) % hs.length] - h + 360) % 360 || 360) >= 21), 'Dusty hues at least 22 degrees apart (step 500, after rounding)');
+  ok(['red', 'green', 'yellow'].every(k => !names.some(n => P.ramps[n].some(h => P.status[k].includes(h)))) && ['red', 'green', 'yellow'].every(k => P.status[k] && P.status[k].length === 11), 'status colors are kept out of the ramps');
+  const Yh = h => { const l = E.parse(h); return E.apcaY(l[0], l[1], l[2]); }, lcq = (t, b) => Math.abs(E.apca(Yh(t), Yh(b))), si = st => P.steps.indexOf(P.text[st]);
+  ok(names.every(n => lcq(P.ramps[n][si('light')], P.poles.light) >= 75 && lcq(P.ramps[n][si('dark')], P.poles.dark) >= 75), 'Dusty text steps carry body text (Lc 75+) on every ramp, both backgrounds');
+  const fq = HCq.fit(E, MC['dna-dusty']); ok(fq.med < 0.5, 'Dusty is very regular to the engine (hold-out median ' + fq.med.toFixed(2) + ')');
+  const withStatus = JSON.parse(JSON.stringify(P)); Object.assign(withStatus.ramps, P.status);
+  const blendPeak = pp => { const M = E.build(pp, pp.neutral, pp.gamut), lab = E.parse('#E5484D'), g = M.genAnchors([{ lab, map: M.seedMap(lab) }], { cap: true }); return Math.max(...g.map(x => Math.hypot(x.a, x.b))); };
+  const bp = blendPeak(P); ok(bp <= 0.125, 'Blend turns a vivid red dusty (peak chroma ' + bp.toFixed(3) + ')');
+  console.log('PaletteDNA Dusty: fit', fq.med.toFixed(2), '; Blend peak chroma for #E5484D', bp.toFixed(3), 'vs', blendPeak(withStatus).toFixed(3), 'if status colors were ramps'); }
 console.log(fails ? fails + ' check(s) failed' : 'all checks passed');
 process.exit(fails ? 1 : 0);

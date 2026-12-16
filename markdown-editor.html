@@ -576,6 +576,72 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
   ::highlight(adopted) { background-color: rgb(106 155 204 / 0.24); }
   ::highlight(rest) { color: rgb(239 239 239 / 0.26); }
 }
+/* The outline: one dash for each heading, in the left margin. Pointing at it shows the headings by name. */
+#outline { position: fixed; top: 50%; z-index: 6; transform: translateY(-50%); }
+#editor .block { scroll-margin-top: 120px; }
+#outline-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  max-height: 60vh;
+  overflow: hidden;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+#outline-rail:focus-visible { outline: 2px solid var(--accent); }
+#outline-rail i { display: block; flex: none; width: 6px; height: 2px; border-radius: 1px; background: var(--ui-input); }
+#outline-rail i[data-depth="0"] { width: 18px; }
+#outline-rail i[data-depth="1"] { width: 12px; }
+#outline-rail i[data-depth="2"] { width: 8px; }
+#outline-rail i.is-here { background: var(--ui-foreground); }
+#outline-panel {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 280px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px;
+  transform: translateY(-50%);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow, 0 6px 24px rgb(0 0 0 / 0.18));
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#outline-list { margin: 0; padding: 0; list-style: none; }
+#outline-hint { margin: 6px 0 0; padding: 6px 12px 2px; border-top: 1px solid var(--ui-border); color: var(--ui-muted-foreground); font-size: 11px; }
+#outline-list li.is-moving { opacity: 0.45; }
+#outline-list li.drop-before { box-shadow: 0 -2px 0 var(--accent); }
+#outline-list li.drop-after { box-shadow: 0 2px 0 var(--accent); }
+#outline-list.is-dragging button { cursor: grabbing; }
+#outline-list button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px 6px calc(12px + var(--depth, 0) * 16px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ui-muted-foreground);
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#outline-list button:hover, #outline-list button:focus-visible { background: var(--hover); color: var(--ui-foreground); outline: none; }
+#outline-list button { position: relative; }
+#outline-list button.is-here { color: var(--ui-foreground); }
+#outline-list button.is-here::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 0; width: 2px; border-radius: 1px; background: var(--ui-foreground); }
+@media print { #outline { display: none; } }
+
 #notes {
   position: fixed;
   z-index: 11;
@@ -900,6 +966,13 @@ body.is-loading #editor { visibility: hidden; }
     <button type="button" class="ghost" id="share-download" data-tip="Save a .md file to send as an attachment">Download .md instead</button>
   </div>
 </div>
+<nav id="outline" aria-label="Outline" hidden>
+  <button type="button" id="outline-rail" aria-expanded="false" aria-controls="outline-panel"></button>
+  <div id="outline-panel" hidden>
+    <ol id="outline-list"></ol>
+    <p id="outline-hint"></p>
+  </div>
+</nav>
 <div id="notes" role="dialog" aria-label="Editor notes" hidden>
   <div class="share-head"><strong>Suggestions</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
   <p id="notes-empty">Nothing right now.</p>
@@ -1708,7 +1781,28 @@ const syllables = (word) => Math.max(1, (word.toLowerCase().replace(/(?:[^laeiou
 const per1000 = (count, words) => (words ? Math.round((count / words) * 10000) / 10 : 0)
 const shareOf = (count, total) => (total ? Math.round((count / total) * 100) : 0)
 
+/* Word entropy: how evenly the words in a stretch of text are spread, in bits. A stretch that
+   repeats a few words scores low; one where every word is different scores the most possible.
+   It rises with length, so it is taken over stretches of 200 words, never across two pieces, and
+   averaged. Text shorter than one stretch has none. */
+const ENTROPY_WORDS = 200
+function entropies(words) {
+  const scores = []
+  for (let from = 0; from + ENTROPY_WORDS <= words.length; from += ENTROPY_WORDS) {
+    const counts = new Map()
+    for (let at = from; at < from + ENTROPY_WORDS; at++) {
+      const word = words[at].toLowerCase().replace(/’/g, "'")
+      counts.set(word, (counts.get(word) ?? 0) + 1)
+    }
+    let bits = 0
+    for (const count of counts.values()) bits -= (count / ENTROPY_WORDS) * Math.log2(count / ENTROPY_WORDS)
+    scores.push(bits)
+  }
+  return scores
+}
+
 function measure(texts) {
+  const stretches = []
   const lengths = []
   const paragraphs = []
   const pool = []
@@ -1727,8 +1821,10 @@ function measure(texts) {
     headings += (body.match(/^#{1,6}\s/gm) ?? []).length
     items += (body.match(/^\s*([-*+]|\d+[.)])\s/gm) ?? []).length
     bold += (body.match(/\*\*[^*\n]+\*\*/g) ?? []).length
+    const run = []
     for (const paragraph of plainParagraphs(text)) {
       const words = wordsIn(paragraph)
+      run.push(...words)
       paragraphs.push(words.length)
       prose += paragraph + "\n"
       for (const word of words) {
@@ -1746,6 +1842,7 @@ function measure(texts) {
         if (each.words >= 10 && each.words <= 28 && !sentence.includes("\n")) pool.push({ sentence, words: each.words, doc })
       }
     }
+    stretches.push(...entropies(run))
   })
   const words = paragraphs.reduce((sum, each) => sum + each, 0)
   const sorted = [...lengths].sort((a, b) => a - b)
@@ -1782,6 +1879,7 @@ function measure(texts) {
     secondPerson: per1000(count(/\b(you|your|yours)\b/gi), words),
     wordLetters: words ? Math.round((letters / words) * 10) / 10 : 0,
     longWords: shareOf(long, words),
+    wordEntropy: stretches.length ? Math.round((stretches.reduce((sum, each) => sum + each, 0) / stretches.length) * 100) / 100 : null,
     grade: words && lengths.length ? Math.round((0.39 * (words / lengths.length) + 11.8 * (beats / words) - 15.59) * 10) / 10 : 0,
     headings: per1000(headings, words),
     listItems: per1000(items, words),
@@ -1828,6 +1926,7 @@ const VOICE_ROWS = [
   ["You, your per 1,000 words", (v) => v.secondPerson],
   ["Letters in an average word", (v) => v.wordLetters],
   ["Words of 9 letters or more", (v) => v.longWords + "%"],
+  ["Word entropy, bits per 200 words", (v) => v.wordEntropy ?? "needs 200 words"],
   ["Reading grade, roughly", (v) => v.grade],
   ["Headings per 1,000 words", (v) => v.headings],
   ["List items per 1,000 words", (v) => v.listItems],
@@ -1847,7 +1946,7 @@ function profileMarkdown(draft) {
   const compare = draft && draft.measured.sentences >= 5
   lines.push(compare ? `| Measure | You | ${draft.name} |` : "| Measure | You |", compare ? "| --- | --- | --- |" : "| --- | --- |")
   for (const [label, read] of VOICE_ROWS) lines.push(`| ${label} | ${read(voice)} |` + (compare ? ` ${read(draft.measured)} |` : ""))
-  lines.push("")
+  lines.push("", `Word entropy is how evenly your words are spread across a stretch of ${ENTROPY_WORDS} words. Higher means more varied wording; the most possible is ${Math.log2(ENTROPY_WORDS).toFixed(2)}.`, "")
   if (voice.examples.length) lines.push("## Sentences that sound like you", "", "Chosen only because their length is typical for you, taking each piece in turn.", "", ...voice.examples.flatMap((each) => ["> " + each, ""]))
   lines.push("## How this is used", "", "The editor compares a draft with these numbers. When you ask a model, it gets them with the sentences above, so the wordings it offers stay close to yours. They describe your habits, good and bad. They are not a target.", "", "This page is a report. Editing it changes nothing.", "")
   return lines.join("\n")
@@ -3894,6 +3993,222 @@ async function openWhy() {
   } catch {}
   await openShared("Why I built this", text)
 }
+
+/* ---------- Outline ---------- */
+
+/* A dash for each heading sits in the left margin, longer for higher levels, with the one you are
+   reading lit. Pointing at the dashes, or pressing them, lists the headings by name; choosing one
+   scrolls to it. It only shows when there are two or more headings and room beside the text. */
+const outline = $("#outline")
+const outlineRail = $("#outline-rail")
+const outlineList = $("#outline-list")
+const outlinePanel = $("#outline-panel")
+$("#outline-hint").textContent = `Drag a heading to move its section, or ${/Mac|iPhone|iPad/.test(navigator.platform) ? "Option" : "Alt"} ↑ ↓`
+let outlineBlocks = []
+let outlineKey = ""
+let outlineTimer = 0
+
+function openOutline(on) {
+  clearTimeout(outlineTimer)
+  if (!on && outlineDrag?.active) return
+  outlinePanel.hidden = !on
+  outlineRail.setAttribute("aria-expanded", String(on))
+}
+
+function markOutline() {
+  if (outline.hidden) return
+  let here = -1
+  outlineBlocks.forEach((block, at) => {
+    if (block.getBoundingClientRect().top <= innerHeight * 0.3) here = at
+  })
+  ;[...outlineRail.children].forEach((dash, at) => dash.classList.toggle("is-here", at === here))
+  ;[...outlineList.children].forEach((item, at) => item.firstChild.classList.toggle("is-here", at === here))
+}
+
+function readOutline() {
+  outlineBlocks = [...editor.children].filter((block) => /^h[1-6]$/.test(typeOf(block)) && textOf(block).trim())
+  const gutter = $("#page").getBoundingClientRect().left
+  outline.hidden = editor.hidden || outlineBlocks.length < 2 || gutter < 48
+  if (outline.hidden) return openOutline(false)
+  outline.style.left = Math.max(14, gutter - 72) + "px"
+  const levels = outlineBlocks.map((block) => Number(typeOf(block)[1]))
+  const top = Math.min(...levels)
+  const names = outlineBlocks.map((block) => textOf(block).trim())
+  const key = JSON.stringify([levels, names])
+  if (key !== outlineKey) {
+    outlineKey = key
+    outlineRail.setAttribute("aria-label", `Outline, ${names.length} headings`)
+    outlineRail.replaceChildren(
+      ...levels.map((level) => {
+        const dash = document.createElement("i")
+        dash.dataset.depth = level - top
+        return dash
+      })
+    )
+    outlineList.replaceChildren(
+      ...names.map((name, at) => {
+        const item = document.createElement("li")
+        const button = Object.assign(document.createElement("button"), { type: "button", textContent: name, title: name })
+        button.style.setProperty("--depth", levels[at] - top)
+        button.addEventListener("click", () => {
+          if (outlineDragged) return
+          outlineBlocks[at]?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+          openOutline(false)
+        })
+        item.append(button)
+        return item
+      })
+    )
+  }
+  markOutline()
+}
+
+let outlineSoon = 0
+const scheduleOutline = () => {
+  clearTimeout(outlineSoon)
+  outlineSoon = setTimeout(readOutline, 200)
+}
+new MutationObserver(scheduleOutline).observe(editor, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-type", "hidden"] })
+addEventListener("resize", scheduleOutline)
+let outlineFrame = 0
+addEventListener("scroll", () => (outlineFrame ||= requestAnimationFrame(() => ((outlineFrame = 0), markOutline()))), { passive: true })
+outline.addEventListener("mouseenter", () => {
+  clearTimeout(outlineTimer)
+  outlineTimer = setTimeout(() => openOutline(true), 120)
+})
+outline.addEventListener("mouseleave", () => {
+  clearTimeout(outlineTimer)
+  outlineTimer = setTimeout(() => openOutline(false), 250)
+})
+outlineRail.addEventListener("click", () => openOutline(outlinePanel.hidden))
+/* Checked a moment later: rebuilding the list drops focus for an instant before it is put back. */
+outline.addEventListener("focusout", () => setTimeout(() => outline.contains(document.activeElement) || outline.matches(":hover") || openOutline(false)))
+
+/* Moving a section. A heading's section is the heading and everything under it, up to the next
+   heading at its level or above. Dragging a heading in the list, or Alt with an arrow, moves the
+   whole section; it is one ordinary edit, so undo puts it back. */
+const levelOf = (block) => Number(typeOf(block)[1])
+
+function sectionOf(block) {
+  const group = [block]
+  for (let next = block.nextElementSibling; next; next = next.nextElementSibling) {
+    if (/^h[1-6]$/.test(typeOf(next)) && levelOf(next) <= levelOf(block)) break
+    group.push(next)
+  }
+  return group
+}
+
+/* Whether heading `from` may go in front of heading `to` (or to the end, when `to` is past the last). */
+function canMoveSection(from, to) {
+  const group = sectionOf(outlineBlocks[from])
+  const target = outlineBlocks[to] ?? null
+  if (target && group.includes(target)) return false
+  const after = group.at(-1).nextElementSibling
+  return target ? after !== target : !!after
+}
+
+function moveSection(from, to) {
+  if (!canMoveSection(from, to)) return false
+  const block = outlineBlocks[from]
+  const group = sectionOf(block)
+  const target = outlineBlocks[to] ?? null
+  if (target) target.before(...group)
+  else editor.append(...group)
+  changed()
+  readOutline()
+  const under = group.length - 1
+  say(`Moved “${textOf(block).trim().slice(0, 40)}”` + (under ? ` and the ${under} ${under === 1 ? "block" : "blocks"} under it.` : "."), { label: "Undo", run: () => travel(-1) })
+  return true
+}
+
+let outlineDrag = null
+let outlineDragged = false
+
+function endOutlineDrag() {
+  outlineDrag = null
+  outlineList.classList.remove("is-dragging")
+  for (const item of outlineList.children) item.classList.remove("is-moving", "drop-before", "drop-after")
+}
+
+outlineList.addEventListener("pointerdown", (event) => {
+  const item = event.target.closest("li")
+  if (!item || event.button) return
+  outlineDrag = { from: [...outlineList.children].indexOf(item), y: event.clientY, to: -1, active: false }
+})
+addEventListener("pointermove", (event) => {
+  if (!outlineDrag) return
+  if (!outlineDrag.active && Math.abs(event.clientY - outlineDrag.y) < 5) return
+  const items = [...outlineList.children]
+  if (!outlineDrag.active) {
+    outlineDrag.active = true
+    outlineList.classList.add("is-dragging")
+    const group = sectionOf(outlineBlocks[outlineDrag.from])
+    items.forEach((item, at) => item.classList.toggle("is-moving", group.includes(outlineBlocks[at])))
+  }
+  let to = items.findIndex((item) => {
+    const box = item.getBoundingClientRect()
+    return event.clientY < box.top + box.height / 2
+  })
+  if (to < 0) to = items.length
+  outlineDrag.to = canMoveSection(outlineDrag.from, to) ? to : -1
+  items.forEach((item, at) => {
+    item.classList.toggle("drop-before", at === outlineDrag.to)
+    item.classList.toggle("drop-after", outlineDrag.to === items.length && at === items.length - 1)
+  })
+})
+addEventListener("pointerup", () => {
+  if (!outlineDrag) return
+  const { from, to, active } = outlineDrag
+  endOutlineDrag()
+  if (!active) return
+  outlineDragged = true
+  setTimeout(() => (outlineDragged = false))
+  if (to >= 0) moveSection(from, to)
+  if (!outline.matches(":hover")) openOutline(false)
+})
+addEventListener("pointercancel", endOutlineDrag)
+
+outline.addEventListener("keydown", (event) => {
+  if (outlinePanel.hidden) return
+  if (event.key === "Escape") {
+    event.stopPropagation()
+    if (outlineDrag) return endOutlineDrag()
+    openOutline(false)
+    return outlineRail.focus()
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+    event.preventDefault()
+    const was = [...outlineList.children].indexOf(event.target.closest("li"))
+    travel(event.shiftKey ? 1 : -1)
+    readOutline()
+    /* Undo puts the caret back in the text; stay in the list so the next key lands here. */
+    if (outline.hidden) return
+    openOutline(true)
+    return (outlineList.children[Math.max(0, Math.min(was, outlineList.children.length - 1))]?.firstChild ?? outlineRail).focus()
+  }
+  const from = [...outlineList.children].indexOf(event.target.closest("li"))
+  if (from < 0 || !event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return
+  event.preventDefault()
+  const block = outlineBlocks[from]
+  const level = levelOf(block)
+  const peer = (at) => levelOf(outlineBlocks[at]) <= level
+  let to = -1
+  if (event.key === "ArrowUp") {
+    for (to = from - 1; to > 0 && !peer(to); to--);
+  } else {
+    /* Past the next section at this level or above: find where that one ends. */
+    let next = from + 1
+    while (next < outlineBlocks.length && !peer(next)) next++
+    if (next >= outlineBlocks.length) return
+    const edge = levelOf(outlineBlocks[next])
+    /* A higher heading comes next: go in under it. Otherwise go past that whole section. */
+    to = next + 1
+    if (edge >= level) while (to < outlineBlocks.length && levelOf(outlineBlocks[to]) > edge) to++
+  }
+  if (to < 0 || !moveSection(from, to)) return
+  openOutline(true)
+  outlineList.children[outlineBlocks.indexOf(block)]?.firstChild.focus()
+})
 
 /* ---------- Tooltips ---------- */
 
