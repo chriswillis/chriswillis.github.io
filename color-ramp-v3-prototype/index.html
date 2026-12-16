@@ -129,6 +129,12 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 /* Chart colors: six dusty series and Others. */
 #chart p { margin: .35rem 0; max-width: 46rem; }
 #chbox { margin: .5rem 0; }
+/* Chart examples: made-up data, drawn with the chart colors on the measured background. */
+#chfig { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: .9rem; }
+#chfig figure { margin: 0; }
+#chfig figcaption { font-size: .85rem; margin-bottom: .3rem; }
+#chfig svg { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { #chfig { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #chrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 #chrow .ch { min-height: 5.5rem; border: 0; border-radius: .4rem; padding: .4rem .5rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-size: .85rem; line-height: 1.25; }
 #chrow .ch.oth { outline: 1px dashed currentColor; outline-offset: -4px; }
@@ -230,7 +236,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
         <div class="stage" id="stage"></div>
         <p class="sub" id="legend"></p>
         <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
-        <details id="chart"><summary>Chart colors</summary><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
+        <details id="chart"><summary>Chart colors</summary><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
         
       </div>
     </section>
@@ -805,6 +811,35 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     var t = Dusty.sentences(r, m.p.name), faint = r.seq.filter(function (c) { return c.lc < 30; });
     if (faint.length) t.push(cap(faint.map(function (c) { return c.name === 'yours' ? 'your color' : c.name; }).join(' and ')) + (faint.length > 1 ? ' are' : ' is') + ' too faint on ' + m.bgName + ' for icons and UI.');
     setText($('cht'), t.join(' '));
+    $('chbox').style.color = ink(m.bgLab);
+    $('chfig').innerHTML = chartExamples(all.map(function (c) { return c.hex; }), m.bgHex);
+  }
+  // Four common charts with made-up data (fixed seed, so they never jump), in the plan's order: series 1 first, Others last.
+  function chartExamples(cols, bg) {
+    var s = 7, rnd = function () { s = s * 16807 % 2147483647; return s / 2147483647; }, n = cols.length, W = 240, H = 150, i, k, out = [];
+    var fig = function (cap, body) { return '<figure><figcaption>' + cap + '</figcaption><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + cap + ' example in these chart colors">' + body + '</svg></figure>'; };
+    // stacked bars: 10 bars, series stacked bottom up, a background-colored hairline between segments
+    var bars = [], top = 0;
+    for (i = 0; i < 10; i++) { var seg = []; for (k = 0; k < n; k++) seg.push((k === n - 1 ? 0.6 : 1.4 - k * 0.15) * (0.4 + rnd()) * (0.6 + i / 12)); bars.push(seg); top = Math.max(top, seg.reduce(function (a, b) { return a + b; }, 0)); }
+    var bw = W / 10, sb = '';
+    bars.forEach(function (seg, i) { var y = H; seg.forEach(function (v, k) { var h = v / top * (H - 4); y -= h; sb += '<rect x="' + (i * bw + 2).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (bw - 4).toFixed(1) + '" height="' + Math.max(0, h - 1).toFixed(1) + '" fill="' + cols[k] + '"/>'; }); });
+    out.push(fig('Stacked bars', sb));
+    // lines: one per series (Others dashed), 12 points
+    var ln = '';
+    for (k = 0; k < n; k++) { var v = 20 + rnd() * 110, pts = []; for (i = 0; i < 12; i++) { v = Math.max(8, Math.min(H - 8, v + (rnd() - 0.5) * 30)); pts.push((i * (W - 8) / 11 + 4).toFixed(1) + ',' + v.toFixed(1)); }
+      ln += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + cols[k] + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"' + (k === n - 1 ? ' stroke-dasharray="4 4"' : '') + '/>'; }
+    out.push(fig('Lines', ln));
+    // bubbles: three per series, background-colored rim so overlaps stay readable
+    var bb = '';
+    for (i = 0; i < 3; i++) for (k = 0; k < n; k++) { var r = 6 + rnd() * 16; bb += '<circle cx="' + (r + rnd() * (W - 2 * r)).toFixed(1) + '" cy="' + (r + rnd() * (H - 2 * r)).toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + cols[k] + '" stroke="' + bg + '" stroke-width="1.5"/>'; }
+    out.push(fig('Bubbles', bb));
+    // donut: shares fall off by series, background-colored gaps between slices
+    var sh = cols.map(function (c, k) { return k === n - 1 ? 0.8 : 2.2 - k * 0.3; }), tot = sh.reduce(function (a, b) { return a + b; }, 0), a0 = -Math.PI / 2, cx = W / 2, cy = H / 2, R = 66, r0 = 38, dn = '';
+    var pt = function (a, rr) { return (cx + rr * Math.cos(a)).toFixed(2) + ',' + (cy + rr * Math.sin(a)).toFixed(2); };
+    sh.forEach(function (v, k) { var a1 = a0 + v / tot * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+      dn += '<path d="M' + pt(a0, R) + 'A' + R + ',' + R + ' 0 ' + big + ' 1 ' + pt(a1, R) + 'L' + pt(a1, r0) + 'A' + r0 + ',' + r0 + ' 0 ' + big + ' 0 ' + pt(a0, r0) + 'Z" fill="' + cols[k] + '" stroke="' + bg + '" stroke-width="2"/>'; a0 = a1; });
+    out.push(fig('Donut', dn));
+    return out.join('');
   }
   $('chart').addEventListener('toggle', function () { if (cur) paintChart(cur); });
   $('tri').addEventListener('change', function () { if (cur) paintChart(cur); });
