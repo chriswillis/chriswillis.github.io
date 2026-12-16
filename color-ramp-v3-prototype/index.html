@@ -115,6 +115,9 @@ footer { color: var(--tx-2); font-size: .8rem; padding: 1.5rem 0 .5rem; }
 .dragging .badge.chg .g { box-shadow: none; }
 .dragging .badge .was { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sw, .result, .dragging.hop .sw, .toast { transition: none; } .badge.chg .g { animation: none; } }
+/* Text inside the closed lines (Why, Chart colors, How this is judged) reads like the intro at the top (Chris, 16 Dec). */
+#why p, #chart p, #cmpd p { font-size: .95rem; font-weight: 300; color: var(--lede, var(--tx-2)); }
+.result { --lede: #6F6E69; } .result.dark { --lede: #878580; } /* the intro's own grays (v2's --tx-2), by the panel's background */
 details > summary { cursor: pointer; width: max-content; max-width: 100%; color: var(--tx-2); min-height: 2rem; }
 /* Why this ramp (ideas 6 and 7): one closed line under the ramps; sentences and one small chart. */
 #why, #chart { border-top: 1px solid var(--ws-line); padding-top: .75rem; }
