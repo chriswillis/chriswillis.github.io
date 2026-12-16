@@ -234,7 +234,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     <div class="fig" id="cmpfig" role="img" aria-label="Hue compass"></div>
     <div class="ctxt">
       <h2 id="cmph">The nearest house color</h2>
-      <div id="snapbox"><span id="snappair" hidden><span class="chip"><i id="snapa"></i><span id="snapal"></span></span><span class="chip"><i id="snapb"></i><span id="snapbl"></span></span></span><p id="snapt" tabindex="-1"></p><p id="snapt2" class="sub"></p><a id="snapgo" href="#ownsw" hidden>Go to that color</a><button type="button" class="tool" id="snap" hidden></button></div>
+      <div id="snapbox"><span id="snappair" hidden><span class="chip"><i id="snapa"></i><span id="snapal"></span></span><span class="chip"><i id="snapb"></i><span id="snapbl"></span></span></span><p id="snapt" tabindex="-1"></p><p id="snapt2" class="sub"></p><a id="snapgo" href="#stage" hidden>Go to that color</a><button type="button" class="tool" id="snap" hidden></button></div>
       <details id="cmpd"><summary>How this is judged</summary><p id="cmp1"></p><p id="cmp2"></p><p id="cmp3" class="sub"></p></details>
     </div>
   </section>
@@ -901,7 +901,8 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   $('undo').addEventListener('click', undo);
   // Snap is a suggestion: it happens only on this click, and Undo reverses it.
   // On a phone the top bar is not sticky, so the box offers a way to reach the button it names. It only moves; it changes nothing.
-  $('snapgo').addEventListener('click', function (e) { e.preventDefault(); var sw = $('ownsw'); if (sw.hidden) return; sw.scrollIntoView({ block: 'center' }); sw.focus({ preventScroll: true }); });
+  // Go to that color (Chris, 16 Dec): your own swatch in the ramp, made the ramp's tab stop and focused.
+  $('snapgo').addEventListener('click', function (e) { e.preventDefault(); var n = NODES.yours; if (!n || !cur) return; var st = cur.brand.step, s = n.sw[st]; if (!s) return; n.roving = st; Object.keys(n.sw).forEach(function (k) { n.sw[k].el.tabIndex = k === st ? 0 : -1; }); s.el.scrollIntoView({ block: 'center' }); s.el.focus({ preventScroll: true }); });
   $('ownsw').addEventListener('click', function () { if (!cur || !cur.hit) return; if (settleT) commit('settle'); S.snap = cur.own ? 'off' : ''; discreteChange(); });
   $('snap').addEventListener('click', function () {
     // If a change was still settling, the box on screen was for the earlier color. Settle it, show the new offer, and
