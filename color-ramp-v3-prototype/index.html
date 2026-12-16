@@ -120,7 +120,7 @@ footer { color: var(--tx-2); font-size: .8rem; padding: 1.5rem 0 .5rem; }
 .badge { display: flex; flex-direction: column; align-items: flex-start; max-width: 100%; }
 .badge .g { font-weight: 500; padding: 0; border-radius: .7rem; line-height: 1.4; max-width: 100%; overflow-wrap: anywhere; }
 .badge.b0:not(.chg) .g { visibility: hidden; } /* a faint step is the normal state: no badge, unless it just changed */
-.badge.chg .g { padding: 0 .4rem; box-shadow: 0 0 0 2px var(--ring-in), 0 0 0 4px currentColor; animation: pop .6s ease-out; }
+.badge.chg .g { animation: pop .6s ease-out; } /* no ring (Chris, 16 Dec): the arrow line under it already says it changed */
 .badge .px { margin-top: .1rem; }
 .badge .px:empty, .badge .bd:empty, .badge .was:empty { display: none; }
 .badge .px, .badge .bd { display: block; overflow-wrap: anywhere; }
@@ -129,7 +129,6 @@ footer { color: var(--tx-2); font-size: .8rem; padding: 1.5rem 0 .5rem; }
 .wc:empty { display: none; }
 .dragging .sw, .dragging .result { transition: none; }
 .dragging.hop .sw { transition: background-color .18s ease-out, color .18s ease-out; }
-.dragging .badge.chg .g { box-shadow: none; }
 .dragging .badge .was { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sw, .result, .dragging.hop .sw, .toast { transition: none; } .badge.chg .g { animation: none; } }
 /* Text inside the closed lines (Why, Chart colors, How this is judged) reads like the intro at the top (Chris, 16 Dec). */
@@ -235,7 +234,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     <div class="fig" id="cmpfig" role="img" aria-label="Hue compass"></div>
     <div class="ctxt">
       <h2 id="cmph">The nearest house color</h2>
-      <div id="snapbox"><span id="snappair" hidden><span class="chip"><i id="snapa"></i><span id="snapal"></span></span><span class="chip"><i id="snapb"></i><span id="snapbl"></span></span></span><p id="snapt" tabindex="-1"></p><p id="snapt2" class="sub"></p><a id="snapgo" href="#ownsw" hidden>Go to that button</a><button type="button" class="tool" id="snap" hidden></button></div>
+      <div id="snapbox"><span id="snappair" hidden><span class="chip"><i id="snapa"></i><span id="snapal"></span></span><span class="chip"><i id="snapb"></i><span id="snapbl"></span></span></span><p id="snapt" tabindex="-1"></p><p id="snapt2" class="sub"></p><a id="snapgo" href="#ownsw" hidden>Go to that color</a><button type="button" class="tool" id="snap" hidden></button></div>
       <details id="cmpd"><summary>How this is judged</summary><p id="cmp1"></p><p id="cmp2"></p><p id="cmp3" class="sub"></p></details>
     </div>
   </section>
@@ -429,7 +428,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
       Object.keys(n.sw).forEach(function (st) { n.sw[st].el.tabIndex = st === n.roving ? 0 : -1; });
     });
     if (refocus) { var kids = refocus.n.row.children; if (kids.length) { var el = kids[Math.round(refocus.f * (kids.length - 1))]; refocus.n.roving = el.dataset.step; el.tabIndex = 0; el.focus(); } }
-    $('legend').textContent = 'Each badge is the smallest regular text the color can carry on ' + m.bgName + ', by APCA. Hover a swatch for the numbers. The WCAG mark is the WCAG 2 result. A ringed badge changed in your last change.';
+    $('legend').textContent = 'Each badge is the smallest regular text the color can carry on ' + m.bgName + ', by APCA. Hover a swatch for the numbers. The WCAG mark is the WCAG 2 result. An arrow marks a badge that changed in your last change.';
   }
 
   // ---------- hue compass (idea 1) ----------
