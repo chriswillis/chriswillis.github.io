@@ -30,10 +30,10 @@
   // which step is yours are already said by the compass and the ramp row, so they are not repeated here.
   // o: { pal (possessive), a, b, step, exact (your color kept unchanged), hex (what it became, when not exact) }.
   function sentences(m, o) {
-    var out = [], ab = o.a + ' and ' + o.b, full = o.pal + ' ' + ab + ', the two hues yours falls between';
+    var out = [], ab = o.a + ' and ' + o.b, full = o.pal + ' ' + ab + ', the two hues yours sits between';
     if (!m) return ['Your ramp is worked out between ' + o.pal + ' ' + ab + '.'];
-    out.push(m.inLight === m.n ? 'Every step is as light or dark as the same step of ' + full + ', so it climbs from light to dark the way ' + o.pal + ' ramps do.'
-      : m.inLight + ' of its ' + m.n + ' steps are as light or dark as the same step of ' + full + '. The other' + (m.n - m.inLight === 1 ? ' is' : 's are') + ' shifted, because the ramp bends around step ' + o.step + ' to keep your color\u2019s lightness.');
+    out.push(m.inLight === m.n ? 'Every step is as light as the same step of ' + full + '.'
+      : m.inLight + ' of its ' + m.n + ' steps are as light as the same step of ' + full + '. ' + (m.n - m.inLight === 1 ? 'The other bends' : 'The rest bend') + ' around step ' + o.step + ' to keep your color\u2019s lightness.');
     out.push(['It is much more muted than ' + ab + ', because your color is.', 'It is more muted than ' + ab + ', because your color is.',
       'It is about as vivid as ' + ab + '.', 'It is more vivid than ' + ab + ', because your color is.'][m.grade]);
     if (!o.exact) out.push('Blend changed how vivid your color is, not how light: it became ' + o.hex + ' at step ' + o.step + '.');
