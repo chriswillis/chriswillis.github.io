@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Social preview for Color Ramp v3 (og-color-ramp-v3.png at the site root).
+     One color, #9D58BA, worked out by the live v3 page in six palettes; the dot marks the step your color sits on.
+     Capture: serve the repository root (python3 -m http.server 8000), then run capture-v3.cjs in this folder,
+     which opens this page at 1200x630, deviceScaleFactor 1, waits for data-ready, and screenshots it. -->
+<html lang="en"><meta charset="utf-8"><title>Color Ramp v3 social preview</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#100F0F;color:#CECDC3;font-family:'IBM Plex Sans',sans-serif}
+.wrap{position:absolute;inset:56px 64px}.row{display:flex;align-items:center;height:86.33px;gap:28px}
+.nm{width:220px;font-size:24px;font-weight:300;text-align:right}.r{flex:1;display:flex;gap:4px;height:62px}
+.r i{flex:1 1 0;border-radius:5px;position:relative}.r i.y::after{content:'';position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:currentColor}
+iframe{position:absolute;left:-10000px;width:1400px;height:1000px}
+</style>
+<div class="wrap" id="wrap"></div>
+<script>
+var COLOR = '#9D58BA', PALS = ['dna-dusty', 'tailwind4', 'radix', 'flexoki', 'carbon', 'material3'], left = PALS.length;
+PALS.forEach(function (id) {
+  var row = document.createElement('div'); row.className = 'row'; row.innerHTML = '<div class="nm"></div><div class="r"></div>';
+  document.getElementById('wrap').appendChild(row);
+  var f = document.createElement('iframe'); f.title = 'Source application';
+  f.src = '../../../color-ramp-v3-prototype/index.html?social=20261216&pal=' + id + '&color=' + encodeURIComponent(COLOR);
+  f.onload = function () {
+    setTimeout(function () {
+      var d = f.contentDocument, w = f.contentWindow;
+      row.querySelector('.nm').textContent = d.querySelector('#pal option:checked').textContent.replace(' (generated)', '');
+      [].forEach.call(d.querySelector('#result .ramp').children, function (s) {
+        var i = document.createElement('i'), cs = w.getComputedStyle(s);
+        i.style.background = cs.backgroundColor;
+        if (/\byours\b/.test(s.innerText)) { i.className = 'y'; i.style.color = cs.color; }
+        row.querySelector('.r').appendChild(i);
+      });
+      if (--left === 0) document.body.dataset.ready = '1';
+    }, 600);
+  };
+  document.body.appendChild(f);
+});
+</script>
+</html>
