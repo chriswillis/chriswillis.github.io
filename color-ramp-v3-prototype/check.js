@@ -162,7 +162,7 @@ for (const p of PALETTES) { const M = MC[p.id], rg = C.ring(E, M);
   } }
 ok(W.measure([[1, 0, 0]], [[1, 0, 0]], [[1, 0, 0]]) === null && W.measure(null) === null, 'unmeasurable ramps give null');
 console.log('why:', wy, 'ramps measured;', wAll, 'have every step inside their neighbors\' lightness; vividness grades (much more muted, more muted, about as vivid, more vivid):', wg.join(', '));
-// 8. Chart colors (dusty.js): six series and Others, all exact palette steps, checked here without dusty.js's own helpers.
+// 8. Chart colors (dusty.js): Du.N series and Others, all exact palette steps, checked here without dusty.js's own helpers.
 vm.runInContext(fs.readFileSync(path.join(ROOT, 'assets/palette-dna', 'builder.js'), 'utf8') + '\n;this.PaletteBuilder=PaletteBuilder;', ctx);
 const Du = require('./dusty.js'), DU = Du.make(E, ctx.PaletteBuilder.simulate);
 const VIS = ['normal', 'protanopia', 'deuteranopia', 'tritanopia'], hg = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
@@ -173,7 +173,7 @@ for (const p of PALETTES) { const M = MC[p.id] || (MC[p.id] = E.build(p, p.neutr
     for (const bgKey of ['light', 'dark']) { const dark = bgKey === 'dark', bg = E.parse(p.poles[bgKey]), base = { pal: p, brand: g.map(x => [x.L, x.a, x.b]), bg, dark };
       base.brandSteps = g.map(x => String(x.step)); const t0 = Date.now(), r = DU.plan(base), rt = DU.plan(Object.assign({ tritan: true }, base)); tDu = Math.max(tDu, (Date.now() - t0) / 2); dn++;
       const tag = p.id + ' ' + c + ' ' + mode + ' ' + bgKey, L0 = dark ? Du.L_DARK : Du.L_LIGHT;
-      ok(r.seq.length === 6 && r.seq[0].name === 'yours' && new Set(r.seq.map(x => x.name)).size === 6, tag + ': six series, yours first, one per ramp');
+      ok(r.seq.length === Du.N && r.seq[0].name === 'yours' && new Set(r.seq.map(x => x.hex)).size === Du.N && (Object.keys(p.ramps).length < Du.N || new Set(r.seq.map(x => x.name)).size === Du.N), tag + ': ' + Du.N + ' series, yours first, one per ramp where the palette has enough ramps');
       // Chris, 17 Dec: every chart color is an exact step of the palette's ramps, near the middle lightness.
       r.seq.slice(1).forEach(x => { const q = lchOf(x.hex), k = p.steps.map(String).indexOf(x.step); ok(p.ramps[x.name] && k >= 0 && E.hex(...E.parse(p.ramps[x.name][k])).toUpperCase() === x.hex && Math.abs(q[0] - L0) <= Du.SPREAD + 0.01, tag + ' ' + x.name + ' ' + x.step + ' ' + x.hex + ' is that exact step, near L ' + L0); });
       // Ordering rules (Chris, 17 Dec): a green color gets no red; the series after yours start from your color's hue and
@@ -188,13 +188,13 @@ for (const p of PALETTES) { const M = MC[p.id] || (MC[p.id] = E.build(p, p.neutr
       { const ns = (p.neutralSteps && p.neutralSteps[p.neutral]) || p.steps, k = ns.map(String).indexOf(r.other.step); ok(k >= 0 && E.hex(...E.parse(p.neutrals[p.neutral][k])).toUpperCase() === r.other.hex, tag + ': Others is an exact neutral step'); }
       // recount the closest pair from the hexes, with the simulation, independently
       const sims = r.seq.map(x => VIS.slice(0, 3).map(v => E.parse(v === 'normal' ? x.hex : ctx.PaletteBuilder.simulate(x.hex, v))));
-      let cap = 1; for (let n = 2; n <= 6; n++) { let d = 1e9; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = lchOf(r.seq[i].hex), b = lchOf(r.seq[j].hex); d = Math.min(d, hg(a[2], b[2]) < Du.HUE_GAP && a[1] >= 0.03 && b[1] >= 0.03 ? 0 : Math.min(...[0, 1, 2].map(k => E.dE(sims[i][k], sims[j][k])))); } if (d >= Du.DISTINCT) cap = n; else break; }
+      let cap = 1; for (let n = 2; n <= Du.N; n++) { let d = 1e9; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = lchOf(r.seq[i].hex), b = lchOf(r.seq[j].hex); d = Math.min(d, hg(a[2], b[2]) < Du.HUE_GAP && a[1] >= 0.03 && b[1] >= 0.03 ? 0 : Math.min(...[0, 1, 2].map(k => E.dE(sims[i][k], sims[j][k])))); } if (d >= Du.DISTINCT) cap = n; else break; }
       ok(cap === Math.max(r.cap, 1), tag + ': series that stay apart, recounted ' + cap + ' vs ' + r.cap);
-      dtot[bgKey]++; if (r.cap >= 6) dfull[bgKey]++; if (rt.cap < r.cap) dtriDown++;
+      dtot[bgKey]++; if (r.cap >= Du.N) dfull[bgKey]++; if (rt.cap < r.cap) dtriDown++;
       if (r.seq.some(x => x.lc < 30)) dfaint++;
-      if (r.pairWithOther.d < Du.DISTINCT && r.pairWithOther.j === 6) dothClose++;
+      if (r.pairWithOther.d < Du.DISTINCT && r.pairWithOther.j === Du.N) dothClose++;
       const ss = Du.sentences(r, p.name).concat(Du.sentences(rt, p.name));
-      ok(ss.length && ss.every(t => t.length > 10 && !/undefined|NaN/.test(t)) && (r.cap >= 6) === /^All 6/.test(Du.sentences(r, p.name)[0]), tag + ': sentences agree with the count');
+      ok(ss.length && ss.every(t => t.length > 10 && !/undefined|NaN/.test(t)) && (r.cap >= Du.N) === new RegExp('^All ' + Du.N).test(Du.sentences(r, p.name)[0]), tag + ': sentences agree with the count');
     } } }
 // Scheme buttons (Chris, 17 Dec): Analogous and Color-blind. Same exactness; Color-blind may use one ramp twice and the
 // palette's grays, told apart by lightness alone (dE over normal, protan, deutan, no hue rule).
@@ -203,16 +203,16 @@ for (const p of PALETTES) { const M = MC[p.id];
   for (const c of SEEDS) { const lab = E.parse(c), g = M.genAnchors([{ lab, map: M.seedMap(lab) }], { cap: false }); if (!g || !g.length) continue;
     for (const bgKey of ['light', 'dark']) { const dark = bgKey === 'dark', base = { pal: p, brand: g.map(x => [x.L, x.a, x.b]), brandSteps: g.map(x => String(x.step)), bg: E.parse(p.poles[bgKey]), dark };
       for (const k of Object.keys(sch)) { const r = DU.plan(Object.assign({ scheme: k }, base)), tag = p.id + ' ' + c + ' ' + bgKey + ' ' + k, cb = k === 'colorblind';
-        ok(r.scheme === k && r.seq.length === 6 && r.seq[0].name === 'yours' && new Set(r.seq.map(x => x.hex)).size === 6, tag + ': six different series, yours first');
+        ok(r.scheme === k && r.seq.length === Du.N && r.seq[0].name === 'yours' && new Set(r.seq.map(x => x.hex)).size === Du.N, tag + ': ' + Du.N + ' different series, yours first');
         const ns = (p.neutralSteps && p.neutralSteps[p.neutral]) || p.steps;
         r.seq.slice(1).forEach(x => { const inRamp = p.ramps[x.name] && p.steps.map(String).indexOf(x.step) >= 0 && E.hex(...E.parse(p.ramps[x.name][p.steps.map(String).indexOf(x.step)])).toUpperCase() === x.hex;
           const inN = cb && x.name === p.neutral && ns.map(String).indexOf(x.step) >= 0 && E.hex(...E.parse(p.neutrals[p.neutral][ns.map(String).indexOf(x.step)])).toUpperCase() === x.hex;
           ok(inRamp || inN, tag + ' ' + x.name + ' ' + x.step + ' is an exact step');
           if (cb && x.c >= 0.06 && !['blue', 'orange'].includes(Du.nearestFam(lchOf(x.hex)[2]))) sch[k].borrow++; });
-        sch[k].n++; if (r.cap >= 6) sch[k].six++; sch[k].gap += hg(lchOf(r.seq[1].hex)[2], lchOf(r.seq[0].hex)[2]); } } } }
-console.log('chart schemes:', Object.entries(sch).map(([k, v]) => k + ' six apart ' + v.six + '/' + v.n + ', yours to slot 2 ' + (v.gap / v.n).toFixed(0) + ' deg' + (v.borrow ? ', series borrowed from other hues ' + v.borrow : '')).join('; '));
+        sch[k].n++; if (r.cap >= Du.N) sch[k].six++; sch[k].gap += hg(lchOf(r.seq[1].hex)[2], lchOf(r.seq[0].hex)[2]); } } } }
+console.log('chart schemes:', Object.entries(sch).map(([k, v]) => k + ' all ' + Du.N + ' apart ' + v.six + '/' + v.n + ', yours to slot 2 ' + (v.gap / v.n).toFixed(0) + ' deg' + (v.borrow ? ', series borrowed from other hues ' + v.borrow : '')).join('; '));
 ok(tDu < 400, 'a chart plan takes under 400ms (slowest ' + tDu + 'ms)');
-console.log('chart colors:', dn, 'plans; all six stay apart in', dfull.dark + '/' + dtot.dark, 'dark and', dfull.light + '/' + dtot.light, 'light; blue-yellow check lowers the count in', dtriDown, '; a series under Lc 30 in', dfaint, '; Others too close to a series in', dothClose, '; vivid opposites side by side', dopp, '; slot 2 is the closest hue to yours in', dlead[1] + '/' + (dlead[0] + dlead[1]), '; mean hue gap yours to slot 2', (dred[0] / Math.max(1, dred[1])).toFixed(0) + ' deg', '; mean chroma of series after yours', (dchr / Math.max(1, dn)).toFixed(3), '; green color with a red (forced)', downFam, '; slowest', tDu + 'ms');
+console.log('chart colors:', dn, 'plans; all', Du.N, 'stay apart in', dfull.dark + '/' + dtot.dark, 'dark and', dfull.light + '/' + dtot.light, 'light; blue-yellow check lowers the count in', dtriDown, '; a series under Lc 30 in', dfaint, '; Others too close to a series in', dothClose, '; vivid opposites side by side', dopp, '; slot 2 is the closest hue to yours in', dlead[1] + '/' + (dlead[0] + dlead[1]), '; mean hue gap yours to slot 2', (dred[0] / Math.max(1, dred[1])).toFixed(0) + ' deg', '; mean chroma of series after yours', (dchr / Math.max(1, dn)).toFixed(3), '; green color with a red (forced)', downFam, '; slowest', tDu + 'ms');
 // 9. PaletteDNA Dusty itself.
 { const P = PALETTES.find(p => p.id === 'dna-dusty'), HCq = require('./compass.js');
   ok(PALETTES.length === 17 && PALETTES[16] === P && JSON.stringify(PALETTES.slice(0, 16)) === BEFORE16, 'Dusty is added once, last, and the 16 others are unchanged');

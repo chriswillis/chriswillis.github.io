@@ -9,7 +9,7 @@
   else root.Dusty = factory();
 })(this, function () {
   'use strict';
-  var N = 6;                       // series, plus Others
+  var N = 8;                       // series, plus Others (Chris, 17 Dec: 8 + Others, was 6)
   var L_DARK = 0.72, L_LIGHT = 0.60; // OKLab lightness the series centre on
   var SPREAD = 0.20;               // how far a step may sit from that lightness (exact steps need room: 0.10 gave 6 apart in 71/136 dark)
   var C_MIN = 0.06;                // a step quieter than this reads as gray, so it is not a series
@@ -90,10 +90,10 @@
       // balanced: signed hue offset from yours that each slot aims for. Slot 2 is the nearest hue on either side; then
       // the far side of the wheel, then the other side of yours, so both warm and cool arrive early (no rainbow walk).
       var off = function (c) { return ((c.h - y.h + 540) % 360) - 180; }, side = 1;
-      var aimAt = function (slot) { return [0, 0, 0, -side * 115, side * 70, -side * 55, 180][slot]; };
+      var aimAt = function (slot) { return [0, 0, 0, -side * 115, side * 70, -side * 55, 180, side * 130, -side * 85][slot]; };
       // colorblind: Tableau's Color Blind order of kinds: blue, orange, gray, gray, blue, orange (from the one after yours)
       var yk = y.c < C_MIN ? 'gray' : nearestFam(y.h) === 'orange' ? 'orange' : 'blue';
-      var KINDS = yk === 'blue' ? ['orange', 'gray', 'gray', 'blue', 'orange'] : yk === 'orange' ? ['blue', 'gray', 'gray', 'orange', 'blue'] : ['blue', 'orange', 'gray', 'blue', 'orange'];
+      var KINDS = yk === 'blue' ? ['orange', 'gray', 'gray', 'blue', 'orange', 'blue', 'gray'] : yk === 'orange' ? ['blue', 'gray', 'gray', 'orange', 'blue', 'orange', 'gray'] : ['blue', 'orange', 'gray', 'blue', 'orange', 'blue', 'orange'];
       var kindOf = function (c) { return c.c < C_MIN ? 'gray' : nearestFam(c.h) === 'orange' ? 'orange' : nearestFam(c.h) === 'blue' ? 'blue' : 'other'; };
       var score = function (c) {
         var prev = seq[seq.length - 1], slot = seq.length, g = hueGap(c.h, y.h), h;
@@ -110,7 +110,7 @@
       }
       // Color-blind in a palette short of blues or oranges (Meridian): borrow from the other ramps, most distinct first
       if (cb && seq.length < n) Object.keys(p.ramps).forEach(function (name) { near(name, p.ramps[name], p.steps, L0, sims, false, o.bg).forEach(function (c) { if (!pool.some(function (q) { return q.hex === c.hex; })) pool.push(c); }); });
-      // a palette that can't give six that way (Primer, dark): fill from what is left, the most distinct first; red
+      // a palette that can't give them all that way (Primer, dark): fill from what is left, the most distinct first; red
       // beside a green color only if nothing else is left
       [function (fm) { return !(noRed && fm === 'red'); }, function () { return true; }].forEach(function (allow) {
         while (seq.length < n) {
@@ -119,6 +119,13 @@
           if (!b2) break; seq.push(b2);
         }
       });
+      // a palette with fewer ramps than series (Meridian has 6): a second step of a ramp already used, the most distinct
+      // first; it counts as too close in hue, so the sentence says how many stay apart
+      while (seq.length < n) {
+        var b3 = null, d3 = -1;
+        pool.forEach(function (c) { if (seq.some(function (q) { return q.hex === c.hex; })) return; var d = 1e9; seq.forEach(function (q) { d = Math.min(d, dEw(q, c)[0]); }); if (d > d3) { d3 = d; b3 = c; } });
+        if (!b3) break; seq.push(b3);
+      }
       var ord = seq;
       var nst = (p.neutralSteps && p.neutralSteps[p.neutral]) || p.steps;
       // Others: a neutral step on the background's side of the series, so it recedes; of those, the one farthest from

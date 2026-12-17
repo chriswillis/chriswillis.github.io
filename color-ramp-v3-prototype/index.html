@@ -151,8 +151,8 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 #chfig figcaption { font-size: .85rem; margin-bottom: .3rem; }
 #chfig svg { display: block; width: 100%; height: auto; }
 @media (max-width: 760px) { #chfig { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-#chrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-#chrow .ch { min-height: 5.5rem; border: 0; border-radius: .4rem; padding: .4rem .5rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-size: .85rem; line-height: 1.25; }
+#chrow { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
+#chrow .ch { min-height: 5.5rem; border: 0; border-radius: .4rem; padding: .4rem .45rem; overflow-wrap: anywhere; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-size: .85rem; line-height: 1.25; }
 #chrow .ch.oth { outline: 1px dashed currentColor; outline-offset: -4px; }
 #chrow .ch span:last-child { font-family: var(--mono); }
 .chseg { margin: .5rem 0 .15rem; }
@@ -253,7 +253,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
         <div class="stage" id="stage"></div>
         <p class="sub" id="legend"></p>
         <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
-        <details id="chart"><summary>Chart colors</summary><div class="seg chseg" role="group" aria-label="Chart color scheme"><button type="button" data-scheme="balanced">Balanced</button><button type="button" data-scheme="analogous">Analogous</button></div><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
+        <details id="chart"><summary>Chart colors</summary><div class="seg chseg" role="group" aria-label="Chart color scheme"><button type="button" data-scheme="balanced">Balanced</button><button type="button" data-scheme="analogous">Analogous</button></div><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button><button type="button" class="tool" id="chhex">Copy hex list</button></div></details>
         
       </div>
     </section>
@@ -824,7 +824,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
       var label = (c.name === 'yours' ? 'Yours' : c.name === 'others' ? 'Others' : cap(c.name)) + ' ' + c.step; // the step it is, so it can be found in the ramps
       return '<button type="button" class="ch' + (c.name === 'others' ? ' oth' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + ';color:' + ink(c.lab) + '" aria-label="' + esc((k < r.seq.length ? 'Series ' + (k + 1) + ', ' : '') + label + ', ' + c.hex) + '"><span>' + esc(label) + '</span><span>' + c.hex + '</span></button>';
     }).join('');
-    setText($('chi'), 'Six series from ' + poss(m.p.name) + ' ramps, yours first, and a gray for Others. ' + ({ balanced: 'Nearest hue next, then across the wheel, near and far in turn.', analogous: 'Your color\u2019s neighbors on the wheel, nearest first.', colorblind: 'Blues, oranges and grays told apart by lightness, the pairs red-green color blindness keeps.' })[r.scheme] + ' Select one to copy it.');
+    setText($('chi'), cap(words(r.seq.length)) + ' series from ' + poss(m.p.name) + ' ramps, yours first, and a gray for Others. ' + ({ balanced: 'Nearest hue next, then across the wheel, near and far in turn.', analogous: 'Your color\u2019s neighbors on the wheel, nearest first.', colorblind: 'Blues, oranges and grays told apart by lightness, the pairs red-green color blindness keeps.' })[r.scheme] + ' Select one to copy it.');
     var t = Dusty.sentences(r, m.p.name), faint = r.seq.filter(function (c) { return c.lc < 30; });
     if (faint.length) t.push(cap(faint.map(function (c) { return c.name === 'yours' ? 'your color' : c.name; }).join(' and ')) + (faint.length > 1 ? ' are' : ' is') + ' too faint on ' + m.bgName + ' for icons and UI.');
     setText($('cht'), t.join(' '));
@@ -873,6 +873,12 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     var head = '/* Chart colors, ' + cur.p.name + ', ' + S.bg + ' background, from ' + String(S.color).toUpperCase() + ' */\n';
     copy(head + chartPlan.seq.map(function (c, k) { return '--chart-' + (k + 1) + ': ' + c.hex + ';'; }).join('\n') + '\n--chart-others: ' + chartPlan.other.hex + ';\n', 'Copied ' + (chartPlan.seq.length + 1) + ' chart colors');
   });
+  // a plain list, series in order then Others, for pasting into a chart tool or a palette checker (Chris, 17 Dec)
+  $('chhex').addEventListener('click', function () {
+    if (!$('chart').open || !chartPlan) return;
+    copy(chartPlan.seq.concat([chartPlan.other]).map(function (c) { return c.hex; }).join(', '), 'Copied ' + (chartPlan.seq.length + 1) + ' hexes');
+  });
+  function words(n) { return ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n); }
   // ---------- copy ----------
   function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('on'); }, 1400); }
   function copy(text, msg) { try { navigator.clipboard.writeText(text).then(function () { toast(msg); }, function () { toast('Copying is blocked here'); }); } catch (e) { toast('Copying is blocked here'); } }
