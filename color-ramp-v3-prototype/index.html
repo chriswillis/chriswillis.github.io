@@ -155,6 +155,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 #chrow .ch { min-height: 5.5rem; border: 0; border-radius: .4rem; padding: .4rem .5rem; text-align: left; display: flex; flex-direction: column; justify-content: space-between; font-size: .85rem; line-height: 1.25; }
 #chrow .ch.oth { outline: 1px dashed currentColor; outline-offset: -4px; }
 #chrow .ch span:last-child { font-family: var(--mono); }
+.chseg { margin: .5rem 0 .15rem; }
 .chctl { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-top: .4rem; }
 .chctl label { display: inline-flex; gap: .45rem; align-items: center; }
 .chctl input { width: 1.1rem; height: 1.1rem; accent-color: var(--ac); }
@@ -252,7 +253,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
         <div class="stage" id="stage"></div>
         <p class="sub" id="legend"></p>
         <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
-        <details id="chart"><summary>Chart colors</summary><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
+        <details id="chart"><summary>Chart colors</summary><div class="seg chseg" role="group" aria-label="Chart color scheme"><button type="button" data-scheme="balanced">Balanced</button><button type="button" data-scheme="analogous">Analogous</button></div><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button></div></details>
         
       </div>
     </section>
@@ -276,7 +277,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, E = Engine, R = RampDiffs, HC = HueCompass, D = Dialects;
-  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', snap: '' }; // snap: 'off' = show the worked-out ramp even though the color is one of the palette's own steps
+  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', snap: '', scheme: 'balanced' }; // snap: 'off' = show the worked-out ramp even though the color is one of the palette's own steps
   try { var q = new URLSearchParams(location.search); Object.keys(S).forEach(function (k) { if (q.get(k)) S[k] = q.get(k); }); } catch (e) {}
   S.snap = S.snap === 'off' ? 'off' : '';
   if (!PALETTES.some(function (p) { return p.id === S.pal; })) S.pal = 'tailwind4';
@@ -654,7 +655,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     var sn = JSON.stringify(S); if (hist[hist.length - 1] !== sn) hist.push(sn);
     if (hist.length > 60) hist.shift();
     setUndo(); clearTimeout(markT); markT = setTimeout(markPalettes, 80); // after paint: the first pass builds every palette
-    try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
+    try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); if (S.scheme === 'balanced') us.delete('scheme'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
   }
   // The palette menu marks the systems that cannot build the current color, so they are known before choosing and the
   // arrow keys skip them. Done on settle only (it tries every palette).
@@ -812,18 +813,18 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   var DU = Dusty.make(E, PaletteBuilder.simulate), chartKey = '', chartPlan = null;
   function paintChart(m) {
     if (!$('chart').open || !m || m.err || dragging()) return; // worked out once a drag settles
-    var tri = $('tri').checked, dark = S.bg === 'dark', key = [m.p.id, hx(m.ramps[0].labs[0]), m.ramps[0].labs.length, hx(m.ramps[0].labs[m.ramps[0].labs.length - 1]), S.color, S.mode, S.bg, tri].join('|');
+    var tri = $('tri').checked, dark = S.bg === 'dark', key = [m.p.id, hx(m.ramps[0].labs[0]), m.ramps[0].labs.length, hx(m.ramps[0].labs[m.ramps[0].labs.length - 1]), S.color, S.mode, S.bg, tri, S.scheme].join('|');
     if (key === chartKey) return;
-    var r; try { r = DU.plan({ pal: m.p, brand: m.ramps[0].labs, bg: m.bgLab, dark: dark, tritan: tri }); } catch (e) { r = null; }
+    var r; try { r = DU.plan({ pal: m.p, brand: m.ramps[0].labs, brandSteps: m.ramps[0].steps, bg: m.bgLab, dark: dark, tritan: tri, scheme: S.scheme }); } catch (e) { r = null; }
     chartKey = key; chartPlan = r;
     
     if (!r) { $('chrow').innerHTML = ''; setText($('cht'), 'No chart colors could be worked out for this color.'); return; }
     var all = r.seq.concat([r.other]);
     $('chrow').innerHTML = all.map(function (c, k) {
-      var label = c.name === 'yours' ? 'Yours' : c.name === 'others' ? 'Others' : cap(c.name);
+      var label = (c.name === 'yours' ? 'Yours' : c.name === 'others' ? 'Others' : cap(c.name)) + ' ' + c.step; // the step it is, so it can be found in the ramps
       return '<button type="button" class="ch' + (c.name === 'others' ? ' oth' : '') + '" data-hex="' + c.hex + '" style="background:' + c.hex + ';color:' + ink(c.lab) + '" aria-label="' + esc((k < r.seq.length ? 'Series ' + (k + 1) + ', ' : '') + label + ', ' + c.hex) + '"><span>' + esc(label) + '</span><span>' + c.hex + '</span></button>';
     }).join('');
-    setText($('chi'), 'Six series from ' + poss(m.p.name) + ' ramps, yours first, and a gray for Others. Select one to copy it.');
+    setText($('chi'), 'Six series from ' + poss(m.p.name) + ' ramps, yours first, and a gray for Others. ' + ({ balanced: 'Nearest hue next, then across the wheel, near and far in turn.', analogous: 'Your color\u2019s neighbors on the wheel, nearest first.', colorblind: 'Blues, oranges and grays told apart by lightness, the pairs red-green color blindness keeps.' })[r.scheme] + ' Select one to copy it.');
     var t = Dusty.sentences(r, m.p.name), faint = r.seq.filter(function (c) { return c.lc < 30; });
     if (faint.length) t.push(cap(faint.map(function (c) { return c.name === 'yours' ? 'your color' : c.name; }).join(' and ')) + (faint.length > 1 ? ' are' : ' is') + ' too faint on ' + m.bgName + ' for icons and UI.');
     setText($('cht'), t.join(' '));
@@ -859,6 +860,13 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   }
   $('chart').addEventListener('toggle', function () { if (cur) paintChart(cur); });
   $('tri').addEventListener('change', function () { if (cur) paintChart(cur); });
+  function setScheme() { document.querySelectorAll('[data-scheme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.scheme === S.scheme)); }); }
+  if (['balanced', 'analogous'].indexOf(S.scheme) < 0) S.scheme = 'balanced'; // Color-blind is built in dusty.js but not offered (Chris, 17 Dec: Balanced and Analogous for now)
+  setScheme();
+  document.querySelectorAll('[data-scheme]').forEach(function (b) { b.addEventListener('click', function () {
+    S.scheme = b.dataset.scheme; setScheme(); if (cur) paintChart(cur);
+    try { var us = new URLSearchParams(location.search); if (S.scheme === 'balanced') us.delete('scheme'); else us.set('scheme', S.scheme); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
+  }); });
   $('chrow').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.hex) copy(b.dataset.hex, 'Copied ' + b.dataset.hex); });
   $('chcopy').addEventListener('click', function () {
     if (!$('chart').open || !chartPlan || !cur) return;
