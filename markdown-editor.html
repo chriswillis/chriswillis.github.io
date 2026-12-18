@@ -881,7 +881,7 @@ body.is-loading #editor { visibility: hidden; }
     <button type="button" class="ghost" data-stage="refine" aria-pressed="true" data-tip="Improving what is written. The editor reads wording too">Refine</button>
   </div>
   <button type="button" class="ghost" id="skeleton" aria-pressed="false" data-tip="Dim everything but headings and first sentences, to read the structure">Skeleton</button>
-  <button type="button" class="ghost" id="ask-button" hidden data-tip="Testing only. Sends this draft, and the start of your five most recent documents, to your own test model. Click again to stop">Ask the editor</button>
+  <button type="button" class="ghost" id="ask-button" hidden data-tip="Testing only. Sends this draft, and passages from up to five of your documents that share the most with it, to your own test model. Click again to stop">Ask the editor</button>
   <button type="button" class="ghost" id="notes-button" aria-haspopup="dialog" aria-expanded="false" data-tip="Questions from the editor. It never changes your words">Editor</button>
 </section>
 
@@ -2001,8 +2001,15 @@ function pointNote(prose) {
     if (paragraph < 4) return null
     return { key: "point:late:" + paragraph, block, serves: "point", text: `Your point first appears in paragraph ${paragraph}.` }
   }
-  return { key: "point:missing:" + compass.point, block: null, serves: "point", text: "No paragraph states your point yet." }
+  /* Not finding the point's words is not evidence the point is missing: a writer can make it in other
+     words, and a long Point line almost never matches. So the check speaks only when it finds the
+     point late, and is otherwise silent. */
+  return null
 }
+
+/* Gaps the writer left on purpose: [ANECDOTE PLACEHOLDER], [TK], TODO and the like. Capitals only,
+   so ordinary brackets are not caught. A human editor circles these first. */
+const PLACEHOLDER = /\[[^\]\n]*?\b(?:PLACEHOLDER|TODO|TBD|TK|XX+|INSERT|ADD|FILL|CITE|CITATION|SOURCE|LINK|ANECDOTE|EXAMPLE|QUOTE|STAT|FACT|CHECK)\b[^\]\n]*\]?|\b(?:TODO|TBD|TK)\b|\bX{3,}\b/
 
 function updateLens() {
   const marks = { clutter: [], long: [], echo: [], adopted: [], rest: [] }
@@ -2025,6 +2032,12 @@ function updateLens() {
     }
     const quiet = block === lensBlock
     const mine_ = []
+    const gap = text.match(PLACEHOLDER)
+    if (gap) {
+      marks.clutter.push(rangeIn(block, gap.index, gap.index + gap[0].length))
+      const words = gap[0].split(/\s+/)
+      mine_.push({ key: "open:" + gap[0].slice(0, 60), block, serves: "open", at: gap[0], text: `Still to write: “${words.slice(0, 6).join(" ")}${words.length > 6 ? "…" : ""}”` })
+    }
     const echo = stage !== "draft" && list.find((each) => each.words >= 7 && echoes.has(sentenceKey(text.slice(each.start, each.end))))
     if (echo) {
       marks.echo.push(rangeIn(block, echo.start, echo.end))
@@ -2077,7 +2090,7 @@ function updateLens() {
   renderNotes()
 }
 
-const NOTE_LABELS = { intent: "Intent", audience: "Reader", point: "Point", compass: "Compass", own: "You", checked: "Confirmed", recalled: "Unchecked" }
+const NOTE_LABELS = { intent: "Intent", audience: "Reader", point: "Point", compass: "Compass", open: "Open", own: "You", checked: "Confirmed", recalled: "Unchecked" }
 
 /* The passage a note is about: the words it names if they are still there, otherwise its whole block. */
 function noteRange(each) {
@@ -2317,6 +2330,35 @@ function stopScan(now) {
 
 let asking = null /* the request in flight, so the writer can stop it */
 
+/* The writer's other documents that share the most with this draft, and from each the paragraphs
+   that share the most, in their own order. So the model sees the earlier idea that is related, not
+   only the newest documents' first lines. Shared words are a rough signal; the model judges. */
+function relatedLibrary(docs, draftText, most = 5, chars = 2500) {
+  const terms = (text) => new Set(wordsIn(text.toLowerCase()).filter((word) => word.length > 3 && !STOP.has(word)).map((word) => word.replace(/(es|s)$/, "")))
+  const here = terms(draftText)
+  const shared = (text) => [...terms(text)].filter((word) => here.has(word)).length
+  return docs
+    .map((doc) => {
+      const paragraphs = plainParagraphs(doc.text).map((text, at) => ({ text: text.replace(/\s+/g, " ").trim(), at, score: shared(text) }))
+      const all = terms(paragraphs.map((each) => each.text).join(" "))
+      return { doc, paragraphs, score: [...all].filter((word) => here.has(word)).length / Math.sqrt(all.size + 1) }
+    })
+    .filter((each) => each.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, most)
+    .map(({ doc, paragraphs }) => {
+      let room = chars
+      const kept = []
+      for (const each of [...paragraphs].sort((a, b) => b.score - a.score)) {
+        if (each.score < 2 || each.text.length > room) continue
+        kept.push(each)
+        room -= each.text.length
+      }
+      if (!kept.length && paragraphs.length) kept.push({ ...paragraphs[0], text: paragraphs[0].text.slice(0, chars) })
+      return { name: doc.name, text: kept.sort((a, b) => a.at - b.at).map((each) => each.text).join("\n…\n") }
+    })
+}
+
 async function askEditor() {
   const button = $("#ask-button")
   if (asking) return asking.abort()
@@ -2326,10 +2368,10 @@ async function askEditor() {
   if (!sent.length) return say("There is nothing to read yet.")
   const blocks = sent.map((block) => ({ index: all.indexOf(block), type: typeOf(block), text: textOf(block) }))
   const sentAt = new Map(blocks.map((block, at) => [block.index, sent[at]]))
-  const library = (await listDocs())
-    .filter((doc) => shared || doc.id !== mine?.id)
-    .slice(0, 5)
-    .map((doc) => ({ name: doc.name, text: splitDoc(doc.text).body.slice(0, 2500) }))
+  const library = relatedLibrary(
+    (await listDocs()).filter((doc) => shared || doc.id !== mine?.id),
+    blocks.map((block) => block.text).join("\n")
+  )
   const request = (asking = new AbortController())
   button.textContent = "Stop"
   startScan(sent)
