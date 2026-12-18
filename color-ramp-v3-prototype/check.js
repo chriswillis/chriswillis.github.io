@@ -229,5 +229,34 @@ console.log('chart colors:', dn, 'plans; all', Du.N, 'stay apart in', dfull.dark
   const blendPeak = pp => { const M = E.build(pp, pp.neutral, pp.gamut), lab = E.parse('#E5484D'), g = M.genAnchors([{ lab, map: M.seedMap(lab) }], { cap: true }); return Math.max(...g.map(x => Math.hypot(x.a, x.b))); };
   const bp = blendPeak(P); ok(bp <= 0.125, 'Blend turns a vivid red dusty (peak chroma ' + bp.toFixed(3) + ')');
   console.log('PaletteDNA Dusty: fit', fq.med.toFixed(2), '; Blend peak chroma for #E5484D', bp.toFixed(3), 'vs', blendPeak(withStatus).toFixed(3), 'if status colors were ramps'); }
+// 10. Wada pairings (wada.js): the book's data as published, every color an exact step or a new ramp built the page's way.
+{ const Wd = require('./wada.js'), WA = Wd.make(E, ctx.PaletteBuilder.simulate), dl = (a, b) => E.dE(E.parse(a), E.parse(b));
+  const sizes = {}; Object.values(WA.sets).forEach(s => { sizes[s.length] = (sizes[s.length] || 0) + 1; });
+  ok(WA.colors.length === 159 && Object.keys(WA.sets).length === 348 && sizes[2] === 120 && sizes[3] === 120 && sizes[4] === 108, 'Wada data: 159 colors, 348 sets of 2, 3 and 4');
+  ok(WA.colors.every(w => /^#[0-9A-F]{6}$/.test(w.hex)), 'Wada hexes are 6-digit sRGB');
+  // Chris, 18 Dec: Artemesia Green in Radix was Gray 9 (dE 4, its green lost); it now gets its own ramp.
+  const rad = PALETTES.find(p => p.id === 'radix'), ai = WA.colors.findIndex(w => w.name === 'Artemesia Green'), ar = WA.resolve(rad, MC.radix || E.build(rad, rad.neutral, rad.gamut), ai, {});
+  ok(ar.kind === 'new' && ar.d < 1, 'Radix: Artemesia Green gets a new ramp (dE ' + ar.d.toFixed(2) + ')');
+  let plans = 0, cols = 0, nNew = 0, exact = 0, bad = 0, rgOk = 0, sets = 0, med = [];
+  PALETTES.forEach(p => {
+    const M = MC[p.id] || (MC[p.id] = E.build(p, p.neutral, p.gamut)), steps = new Set(WA.steps(p).map(s => s.hex));
+    // seeds: every fifth chromatic step of the palette, the way the page builds your ramp from it
+    WA.steps(p).filter((s, i) => !s.neutral && i % 5 === 2 && Math.hypot(s.lab[1], s.lab[2]) >= 0.06).forEach(s => {
+      const g = M.genAnchors([{ lab: s.lab, map: M.seedMap(s.lab) }], { cap: false }); if (!g || !g.some(x => x.anchor)) return;
+      const ramp = { steps: g.map(x => String(x.step)), labs: g.map(x => [x.L, x.a, x.b]), anchor: g.findIndex(x => x.anchor) }, yh = E.hex(...ramp.labs[ramp.anchor]).toUpperCase();
+      const r = WA.plan({ pal: p, M, you: { hex: yh, lab: E.parse(yh), ramp } }); plans++;
+      ok(r.sets.length === r.wada.count && r.sets.every(x => x.cols.filter(c => c.kind === 'yours').length === 1), p.id + ' ' + s.hex + ': every set of the nearest Wada color, yours once');
+      r.sets.forEach(x => { sets++; if (x.rgOk) rgOk++;
+        ok(new Set(x.cols.map(c => c.hex)).size === x.cols.length, p.id + ' set ' + x.id + ': no step used twice');
+        x.cols.forEach(c => { if (c.kind === 'yours') return; cols++; med.push(c.d);
+          if (c.kind === 'new') { nNew++; if (!(c.ramp.some(q => q.hex === c.hex && q.anchor))) bad++; }
+          else { exact++; if (!steps.has(c.hex)) bad++; } }); });
+      const rows = WA.ramps(p, r.sets[0], ramp); ok(rows[0].kind === 'yours' && rows.every(rw => rw.marks.every(m => rw.steps.includes(m))), p.id + ': ramps start with yours and mark real steps');
+    });
+  });
+  med.sort((a, b) => a - b);
+  ok(bad === 0, 'every Wada color is a painted palette step or the anchor of its new ramp (' + bad + ' not)');
+  ok(plans > 150 && nNew > 0 && exact > 0, 'plans cover palette steps and new ramps');
+  console.log('Wada pairings:', plans, 'seeds,', sets, 'sets;', Math.round(100 * nNew / cols) + '% of colors get a new ramp; median match dE', med[Math.floor(med.length / 2)].toFixed(1) + ';', Math.round(100 * rgOk / sets) + '% of sets pass red-green'); }
 console.log(fails ? fails + ' check(s) failed' : 'all checks passed');
 process.exit(fails ? 1 : 0);

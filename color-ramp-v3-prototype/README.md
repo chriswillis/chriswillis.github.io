@@ -494,3 +494,15 @@ Chris chose an original palette in its own file, with these defaults (cards, 16 
 - check.js runs every palette, so it covers this one automatically. Section 9 checks that it is added once and that the other 16 are byte-identical, plus its steps, chroma, hue spacing, text steps, fit and the Blend chroma.
 - Hues were tuned so 6 chart series stay apart. Eight series held for only 77 of 240 untuned colors, so 8 is not claimed.
 - `showRamps: true` makes the page show all 12 Dusty ramps as rows (Chris, 16 Dec), between Slate and the status rows, each with its hue and copy buttons. When you switch to a palette without these rows, the page hides them (`sec.hidden`).
+
+## Wada pairings (wada.js), added 18 Dec
+
+Chris, 17-18 Dec: "Love the Ramps from Wada", then "Go for it". One closed line, **Wada pairings**, under Chart colors. It is only worked out while open.
+
+- Data: Sanzo Wada, *A Dictionary of Color Combinations* (1933-34): 159 colors, 348 sets of 2, 3 and 4. Taken from mattdesl/dictionary-of-colour-combinations (MIT, notice in wada.js), which forks dblodorn/sanzo-wada and converts CMYK through SWOP v2. Wada died in 1967, so his own work is public domain in Japan from 2018. Japan's life+70 extension was not retroactive. The names come from Ridgway (1912). Nothing from Seigensha's edition is used.
+- Your color is the anchor step of your ramp. The page finds the nearest Wada color and shows every set that holds it, using Back and Next. Sets the palette already covers come first, then the ones closest to the book. Past ΔE 8 the line says these are sets for a nearby color.
+- Each other color is the nearest palette step (color ramps and the default neutral, no step used twice), but only if that step is within ΔE 6 **and keeps Wada's color**: at least 60% of his chroma and within 25° of his hue. Grays under chroma 0.03 are exempt. Otherwise it gets a **new ramp** built from Wada's color the way the page builds yours (seedMap -> genAnchors, "Through your color"), in the palette's style. Example: Radix's Artemesia Green was Gray 9 (ΔE 4, green lost). It is now its own sage ramp, ΔE 0.
+- Under the set: a thin strip as printed in the book, then the ramps the set asks for. Yours comes first, and a palette ramp shows once with its steps outlined. A new ramp says which step it replaced. The line has Copy hex list and Copy ramps as CSS.
+- Red-green note: the chart's bar (ΔE 8 under protan and deutan). Sets that fail are still shown, because Wada pairs complements on purpose, and the note says not to rely on color alone.
+- check.js section 10: data counts, Artemesia in Radix, every color is a painted step or its new ramp's anchor, no step used twice, ramps mark real steps. The section fails if the keep-his-color rule is removed. Measured: 32% of colors get a new ramp, median match ΔE 2.4, 67% of sets pass red-green.
+- Study and prototype: project files wada/ (proposal page, wada/proto/). Backup before this change: v27-before-wada/.
