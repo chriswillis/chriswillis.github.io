@@ -160,6 +160,12 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 .wdr .cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
 .wdr .cells button { min-height: 2.5rem; border: 0; border-radius: .3rem; padding: .2rem; font-size: .75rem; display: flex; align-items: flex-end; justify-content: center; cursor: copy; }
 .wdr .cells button.mk { position: relative; outline: 2px solid var(--wdmk, currentColor); outline-offset: 1px; } /* outlined in the background's ink, so it reads on any swatch */
+/* up to 10 sets at once, each a small strip of its colors (Chris, 18 Dec: instead of Back and Next) */
+#wdsets { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .5rem; margin: .6rem 0 .2rem; }
+#wdsets button { border: 1px solid var(--ws-line2, var(--ui-2)); background: transparent; color: inherit; border-radius: .4rem; padding: .3rem; min-height: 2.75rem; cursor: pointer; display: grid; gap: .25rem; text-align: left; font-size: .75rem; }
+#wdsets button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
+#wdsets .mini { display: flex; height: 1.4rem; border-radius: .25rem; overflow: hidden; }
+#wdsets .mini i { flex: 1; }
 .wdctl { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; margin-top: .6rem; }
 /* Chart examples: made-up data, drawn with the chart colors on the measured background. */
 #chfig { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: .9rem; }
@@ -272,7 +278,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
         <p class="sub" id="legend"></p>
         <details id="why"><summary>Why your ramp looks like this</summary><div id="whyt"></div><div id="whyfig" role="img"></div><p id="whyk" class="sub"></p></details>
         <details id="chart"><summary>Chart colors</summary><div class="seg chseg" role="group" aria-label="Chart color scheme"><button type="button" data-scheme="balanced">Balanced</button><button type="button" data-scheme="analogous">Analogous</button></div><p id="chi"></p><div id="chbox"><div id="chrow" role="group" aria-label="Chart colors, select one to copy its hex"></div><div id="chfig"></div></div><p id="cht" aria-live="polite"></p><div class="chctl"><label><input type="checkbox" id="tri"> Also check blue-yellow color blindness</label><button type="button" class="tool" id="chcopy">Copy CSS</button><button type="button" class="tool" id="chhex">Copy hex list</button></div></details>
-        <details id="wada"><summary>Wada pairings</summary><p id="wdi"></p><p id="wds" aria-live="polite"></p><div id="wdbox"><div id="wdrow" role="group" aria-label="Wada set colors, select one to copy its hex"></div><div id="wdbook" aria-hidden="true"></div><p id="wdbookl" class="sub"></p><div id="wdramps"></div></div><div class="wdctl"><button type="button" class="tool" id="wdback">Back</button><button type="button" class="tool" id="wdnext">Next</button><span class="sub" id="wdn"></span><button type="button" class="tool" id="wdhex">Copy hex list</button><button type="button" class="tool" id="wdcss">Copy ramps as CSS</button></div><p class="sub" id="wdsrc">Sets from Sanzo Wada, <i>A Dictionary of Color Combinations</i> (1933–34), data via <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">mattdesl/dictionary-of-colour-combinations</a> (MIT).</p></details>
+        <details id="wada"><summary>Wada pairings</summary><p id="wdi"></p><div id="wdsets" role="group" aria-label="Wada sets with your color"></div><p id="wds" aria-live="polite"></p><div id="wdbox"><div id="wdrow" role="group" aria-label="Wada set colors, select one to copy its hex"></div><div id="wdbook" aria-hidden="true"></div><p id="wdbookl" class="sub"></p><div id="wdramps"></div></div><div class="wdctl"><button type="button" class="tool" id="wdhex">Copy hex list</button><button type="button" class="tool" id="wdcss">Copy ramps as CSS</button></div><p class="sub" id="wdsrc">Sets from Sanzo Wada, <i>A Dictionary of Color Combinations</i> (1933–34), data via <a href="https://github.com/mattdesl/dictionary-of-colour-combinations">mattdesl/dictionary-of-colour-combinations</a> (MIT).</p></details>
         
       </div>
     </section>
@@ -356,6 +362,8 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
       ramps.push({ id: 'ramp-' + k, name: cap(k), title: cap(k), steps: p.steps.map(String), labs: p.ramps[k].map(E.parse), anchor: -1,
         meta: '' });
     });
+    // Wada's new ramps for the set picked in Wada pairings, after the palette's own (Chris, 18 Dec); they stay once the line has been opened.
+    wadaStageRamps(p, M, brand).forEach(function (r) { ramps.push(r); });
     // PaletteDNA Dusty's status colors: shown for UI states, never part of the ramps the engine learns from.
     if (p.status) Object.keys(p.status).forEach(function (k, ki) {
       ramps.push({ id: 'status-' + k, name: cap(k), title: 'Status ' + k, steps: p.steps.map(String), labs: p.status[k].map(E.parse), anchor: -1,
@@ -415,6 +423,8 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     lastAnchor = anchorNow;
     var res = $('result'); res.style.setProperty('--ws-bg', m.bgHex); var dk = ink(m.bgLab) === '#FFFFFF'; res.style.setProperty('--ws-tx', dk ? '#F2F0E5' : '#100F0F'); res.classList.toggle('dark', dk); // v2's panel inks
     Object.keys(NODES).forEach(function (id) { NODES[id].sec.hidden = !m.ramps.some(function (r) { return r.id === id; }); }); // status rows belong to one palette
+    // rows keep the model's order (Wada rows sit after the palette's ramps, before any status rows)
+    var prevSec = null; m.ramps.forEach(function (rp) { var n = rampNode(rp), want = prevSec ? prevSec.nextSibling : stage.firstChild; if (n.sec !== want && !n.sec.contains(active)) stage.insertBefore(n.sec, want); prevSec = n.sec; });
     m.ramps.forEach(function (rp) {
       var n = rampNode(rp), want = {};
       setText(n.name, rp.title); setText(n.meta, rp.meta);
@@ -900,21 +910,37 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   });
   // ---------- Wada pairings (wada.js): only worked out while the line is open ----------
   // Chris, 17-18 Dec: Wada's sets that hold your color; a color the palette has no step for (one that keeps his color) gets a new ramp.
-  var WA = Wada.make(E, PaletteBuilder.simulate), wadaKey = '', wadaPlan = null, wadaIx = 0, wadaRows = null;
+  var WA = Wada.make(E, PaletteBuilder.simulate), wadaKey = '', wadaPlan = null, wadaIx = 0, wadaRows = null, wadaLast = [], wadaOn = false; // wadaOn: once the line has been opened, its set's new ramps stay in the stage (Chris, 18 Dec: "they should stay")
+  // one plan per palette and color, shared by the line and the stage; a new color starts at the first set
+  function wadaPlanFor(p, M, you) {
+    var key = [p.id, you.hex, you.ramp.labs.map(hx).join('')].join('|');
+    if (key !== wadaKey) { try { wadaPlan = WA.plan({ pal: p, M: M, you: you }); } catch (e) { wadaPlan = null; } wadaKey = key; wadaIx = 0; }
+    return wadaPlan;
+  }
   function wadaYou(m) { var b = m.ramps[0], c = b.cells[b.anchor]; return { hex: c.hex.toUpperCase(), lab: E.parse(c.hex), ramp: { steps: b.steps, labs: b.labs, anchor: b.anchor } }; }
   function andList(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
-  function paintWada(m, keepIx) {
+  // The new ramps of the set shown, as stage rows named "Wada ..." (Chris, 18 Dec: "add below the reference ramps with Wada added before them").
+  function wadaStageRamps(p, M, brand) {
+    if (typeof WA === 'undefined' || !wadaOn) return (wadaLast = []);
+    if (dragging()) return wadaLast; // worked out once the gesture settles
+    var h = hx(brand.labs[brand.anchor]).toUpperCase(), r = wadaPlanFor(p, M, { hex: h, lab: E.parse(h), ramp: { steps: brand.steps, labs: brand.labs, anchor: brand.anchor } });
+    if (!r || !r.sets.length) return (wadaLast = []);
+    var s = r.sets[Math.max(0, Math.min(wadaIx, r.sets.length - 1))];
+    return (wadaLast = s.cols.filter(function (c) { return c.kind === 'new'; }).map(function (c) {
+      return { id: 'wada-' + slug(c.name).replace(/^-+|-+$/g, ''), name: 'Wada ' + c.name, title: 'Wada ' + c.name, steps: c.ramp.map(function (x) { return x.step; }), labs: c.ramp.map(function (x) { return E.parse(x.hex); }), anchor: -1,
+        meta: 'New ramp from Sanzo Wada\u2019s ' + c.name + ' in ' + poss(p.name.replace(/\s*\([^)]*\)$/, '')) + ' style, for his set ' + s.id + '.' };
+    }));
+  }
+  function paintWada(m) {
     if (!$('wada').open || !m || m.err || dragging()) return;
-    var you = wadaYou(m), key = [m.p.id, you.hex, m.ramps[0].labs.map(hx).join('')].join('|');
-    if (key !== wadaKey) { try { wadaPlan = WA.plan({ pal: m.p, M: m.M, you: you }); } catch (e) { wadaPlan = null; } wadaKey = key; if (!keepIx) wadaIx = 0; }
-    var r = wadaPlan;
+    var you = wadaYou(m), r = wadaPlanFor(m.p, m.M, you);
     if (!r || !r.sets.length) { $('wdrow').innerHTML = $('wdbook').innerHTML = $('wdramps').innerHTML = ''; setText($('wdi'), 'No Wada set could be worked out for this color.'); setText($('wds'), ''); return; }
-    wadaIx = (wadaIx + r.sets.length) % r.sets.length;
+    wadaIx = Math.max(0, Math.min(wadaIx, Math.min(r.sets.length, 10) - 1));
     var s = r.sets[wadaIx], w = r.wada, pn = m.p.name.replace(/\s*\([^)]*\)$/, '');
     setText($('wdi'), (w.near
-      ? 'Your color is close to ' + w.name + ', one of Sanzo Wada\u2019s 159 colors (\u0394E ' + w.d.toFixed(1) + '). He used it in ' + words(w.count) + ' of his 348 sets.'
+      ? 'Your color is close to ' + w.name + ', one of Sanzo Wada\u2019s 159 colors (\u0394E ' + w.d.toFixed(1) + '). He used it in ' + words(w.count) + ' of his 348 sets' + (w.count > 10 ? '; the ten closest to ' + pn + ' are shown' : '') + '.'
       : 'The nearest of Sanzo Wada\u2019s 159 colors is ' + w.name + ' (\u0394E ' + w.d.toFixed(1) + '), so these are his sets for a nearby color.')
-      + ' Each color is a step of ' + pn + ', or a new ramp where no ' + pn + ' step keeps Wada\u2019s color. Select one to copy it.');
+      + ' Each color is a step of ' + pn + ', or a new ramp where no ' + pn + ' step keeps Wada\u2019s color. New ramps also join the ramps above, named Wada. Select a color to copy it.');
     var others = s.cols.filter(function (c) { return c.kind !== 'yours'; }).map(function (c) { return c.book.name; });
     setText($('wds'), 'Set ' + s.id + ': ' + w.name + ' with ' + andList(others) + '. ' + (s.rgOk ? 'Every pair stays apart for red-green color blindness.' : 'Some colors here are close for red-green color blindness, so don\u2019t let color alone tell them apart.'));
     var label = function (c) { return c.kind === 'yours' ? 'Yours' : c.name + ' ' + c.step + (c.kind === 'new' ? ', new' : ''); };
@@ -935,12 +961,15 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
       }).join('') + '</div></div>';
     }).join('');
     $('wdbox').style.color = ink(m.bgLab); $('wdbox').style.setProperty('--wdmk', ink(m.bgLab));
-    setText($('wdn'), (wadaIx + 1) + ' of ' + r.sets.length);
-    $('wdback').disabled = $('wdnext').disabled = r.sets.length < 2;
+    var shown = r.sets.slice(0, WADA_MAX);
+    $('wdsets').innerHTML = shown.map(function (x, k) {
+      return '<button type="button" data-ix="' + k + '" aria-pressed="' + (k === wadaIx) + '" aria-label="' + esc('Set ' + x.id + ': ' + x.cols.map(function (c) { return c.kind === 'yours' ? 'yours' : c.name + ' ' + c.step + (c.kind === 'new' ? ' new' : ''); }).join(', ')) + '"><span class="mini">' + x.cols.map(function (c) { return '<i style="background:' + c.hex + '"></i>'; }).join('') + '</span><span>Set ' + x.id + (x.nNew ? ' \u00b7 ' + x.nNew + ' new' : '') + '</span></button>';
+    }).join('');
+    $('wdsets').style.color = ink(m.bgLab);
   }
-  $('wada').addEventListener('toggle', function () { if (cur) paintWada(cur); });
-  $('wdback').addEventListener('click', function () { wadaIx--; if (cur) paintWada(cur, true); });
-  $('wdnext').addEventListener('click', function () { wadaIx++; if (cur) paintWada(cur, true); });
+  $('wada').addEventListener('toggle', function () { if ($('wada').open) wadaOn = true; if (cur) render(); }); // opening adds the set's new ramps to the stage; they stay after it closes
+  var WADA_MAX = 10; // sets shown at once, the palette-covered ones first
+  $('wdsets').addEventListener('click', function (e) { var b = e.target.closest('button[data-ix]'); if (!b) return; wadaIx = +b.dataset.ix; if (cur) render(); var nb = $('wdsets').querySelector('[data-ix="' + wadaIx + '"]'); if (nb) nb.focus(); });
   $('wdbox').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.hex) copy(b.dataset.hex, 'Copied ' + b.dataset.hex); });
   $('wdhex').addEventListener('click', function () { if (!$('wada').open || !wadaPlan || !wadaPlan.sets.length) return; var s = wadaPlan.sets[wadaIx]; copy(s.cols.map(function (c) { return c.hex; }).join(', '), 'Copied ' + s.cols.length + ' hexes'); });
   $('wdcss').addEventListener('click', function () {
