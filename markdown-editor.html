@@ -522,6 +522,27 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
 #compass .ghost { height: 26px; font-size: 13px; }
 #compass .ghost[aria-pressed="true"] { background: var(--hover); font-weight: 600; }
 #compass-more { display: none; }
+/* Drift: when the draft argues a point the compass doesn't hold, one line under the compass quotes it.
+   Paragraphs that don't argue the chosen point fade; the text is untouched, the fade is a highlight. */
+#drift { position: sticky; top: var(--drift-top, 82px); z-index: 4; display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; padding: 4px 14px 5px 52px; border-bottom: 1px solid var(--ui-border); background: var(--ui-background); color: var(--ui-muted-foreground); font-size: 12.5px; }
+@media (max-width: 600px) { #drift { position: static; padding-left: 14px; } }
+#drift q { min-width: 0; color: #b4500f; font-style: italic; cursor: pointer; }
+#drift .ghost { height: 24px; font-size: 12px; }
+#drift-history[hidden] { display: none; }
+#drift-panel { position: fixed; z-index: 11; max-height: calc(100vh - 120px); overflow-y: auto; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 10px; background: var(--ui-background); box-shadow: var(--ui-shadow, 0 6px 24px rgb(0 0 0 / 0.18)); font-size: 13px; line-height: 1.45; }
+#drift-panel ol { margin: 8px 0 0; padding: 0; list-style: none; }
+#drift-panel li { padding: 8px 0 8px 10px; border-left: 3px solid var(--ui-border); }
+#drift-panel li + li { border-top: 1px solid var(--ui-border); }
+#drift-panel li.now { border-left-color: var(--accent); }
+#drift-panel .when { color: var(--ui-muted-foreground); font-size: 11.5px; }
+#drift-panel .was { display: block; margin: 2px 0 5px; font-weight: 600; }
+#drift-panel .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#drift-panel .chip { min-width: 30px; height: 22px; padding: 0 6px; border: 1px solid var(--ui-border); border-radius: 5px; background: transparent; color: inherit; font-size: 12px; font-variant-numeric: tabular-nums; cursor: pointer; }
+#drift-panel .chip.faded { opacity: 0.35; }
+#drift-panel .again { float: right; height: 22px; font-size: 11.5px; }
+#drift-panel .key { margin: 10px 0 0; color: var(--ui-muted-foreground); font-size: 12px; }
+::highlight(drift) { color: rgb(25 25 25 / 0.32); }
+::highlight(driftread) { background-color: rgb(37 99 166 / 0.06); }
 #stage { display: flex; flex: none; border: 1px solid var(--ui-border); border-radius: var(--ui-radius); }
 #compass #stage .ghost { height: 24px; padding: 0 8px; border-radius: calc(var(--ui-radius) - 1px); font-size: 12px; }
 
@@ -575,6 +596,9 @@ ui-trigger-menu-item { display: flex; align-items: center; gap: 10px; height: au
   ::highlight(echo) { text-decoration-color: #6a9bcc; }
   ::highlight(adopted) { background-color: rgb(106 155 204 / 0.24); }
   ::highlight(rest) { color: rgb(239 239 239 / 0.26); }
+  ::highlight(drift) { color: rgb(239 239 239 / 0.32); }
+  ::highlight(driftread) { background-color: rgb(106 155 204 / 0.1); }
+  #drift q { color: #e8975a; }
 }
 /* The outline: one dash for each heading, in the left margin. Pointing at it shows the headings by name. */
 #outline { position: fixed; top: 50%; z-index: 6; transform: translateY(-50%); }
@@ -883,7 +907,18 @@ body.is-loading #editor { visibility: hidden; }
   <button type="button" class="ghost" id="skeleton" aria-pressed="false" data-tip="Dim everything but headings and first sentences, to read the structure">Skeleton</button>
   <button type="button" class="ghost" id="ask-button" hidden data-tip="Testing only. Sends this draft, and passages from up to five of your documents that share the most with it, to your own test model. Click again to stop">Ask the editor</button>
   <button type="button" class="ghost" id="notes-button" aria-haspopup="dialog" aria-expanded="false" data-tip="Questions from the editor. It never changes your words">Editor</button>
+  <button type="button" class="ghost" id="drift-history" hidden aria-haspopup="dialog" aria-expanded="false" data-tip="Every point this piece has had, and the paragraphs written under each">History</button>
 </section>
+<div id="drift" hidden aria-live="polite">
+  <span>The draft also argues</span><q id="drift-quote" data-tip="Show it in the draft"></q>
+  <button type="button" class="ghost" id="drift-use" data-tip="Make this sentence of yours the point. The old point stays in History">Make it the point</button>
+  <button type="button" class="ghost" id="drift-keep" data-tip="Keep your point. Paragraphs that argue something else fade back">Keep mine</button>
+</div>
+<div id="drift-panel" role="dialog" aria-label="Compass history" hidden>
+  <div class="share-head"><strong>Compass history</strong><button type="button" class="ghost" id="drift-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
+  <ol id="drift-layers"></ol>
+  <p class="key">Faded paragraphs don't argue the current point. Nothing is deleted.</p>
+</div>
 
 <main class="page" id="page">
   <ui-trigger-menu id="slash">
@@ -1562,6 +1597,7 @@ function refresh() {
   updateXray()
   placePresence()
   scheduleLens()
+  scheduleDrift()
 }
 
 /* ---------- Markdown out ---------- */
@@ -1692,6 +1728,11 @@ for (const key of COMPASS_KEYS) {
   /* When a line is finished, remember what the compass said, so its drift can be traced later. */
   input.addEventListener("change", () => {
     compassLog = [...compassLog, { at: Date.now(), intent: compass.intent, audience: compass.audience, point: compass.point }].slice(-50)
+    /* A point the writer typed is a point they chose: read the draft against it now. */
+    if (key === "point") {
+      chooseDriftPoint()
+      scheduleDrift(0)
+    }
     scheduleSave()
   })
   input.addEventListener("keydown", (event) => {
@@ -2073,6 +2114,9 @@ function updateLens() {
       if (late) found.unshift(late)
     }
   }
+  stampDrift()
+  marks.drift = on ? driftFaded() : []
+  marks.driftread = on ? driftReading.filter((block) => block.isConnected && block !== lensBlock).map((block) => rangeIn(block, 0, block.textContent.length)) : []
   if (globalThis.CSS?.highlights) {
     for (const [name, ranges] of Object.entries(marks)) {
       if (ranges.length) CSS.highlights.set(name, new Highlight(...ranges))
@@ -2095,6 +2139,7 @@ function updateLens() {
     else CSS.highlights.delete("noted")
   }
   renderNotes()
+  renderDrift()
 }
 
 const NOTE_LABELS = { intent: "Intent", audience: "Reader", point: "Point", compass: "Compass", open: "Open", own: "You", checked: "Confirmed", recalled: "Unchecked" }
@@ -2466,6 +2511,226 @@ try {
   $("#ask-button").hidden = localStorage.getItem(HELPER_FLAG) !== "on"
 } catch {}
 $("#ask-button").addEventListener("click", askEditor)
+
+/* ---------- Drift: what the draft argues, against the point ---------- */
+
+/* A piece often finds its real subject halfway through. The editor keeps three things, in this
+   browser only, beside the document's compass history:
+     stamps   each paragraph (by a hash of its text) and the point that was set when it was last edited
+     reads    for each point, what each paragraph does for it: "point", "frame" or "other"
+     rivals   for each point, one sentence quoted from the draft that argues something else
+   Reads come from the helper's short drift read, a few seconds after typing stops, and only for
+   paragraphs whose text has no reading yet, so going back to an earlier point is instant. A rival
+   is shown only while its sentence is still, word for word, in the draft. Paragraphs that argue
+   something else fade once the writer has chosen a point; nothing is ever changed or removed. */
+const DRIFT_PROSE = ["p", "quote", "bullet", "number", "todo"]
+const DRIFT_WAIT = 2500
+const emptyDrift = () => ({ stamps: {}, reads: {}, rivals: {}, kept: [], chosen: [] })
+let drift = emptyDrift()
+let driftHover = null
+let driftTimer = 0
+let driftAsking = null
+let driftReading = []
+
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props)
+const hashOf = (text) => {
+  let hash = 2166136261
+  for (const char of text) hash = Math.imul(hash ^ char.codePointAt(0), 16777619)
+  return (hash >>> 0).toString(36)
+}
+const driftKey = (block) => hashOf(textOf(block).trim())
+const driftBlocks = () => [...editor.children].filter((block) => DRIFT_PROSE.includes(typeOf(block)) && textOf(block).trim())
+const helperOn = () => !$("#ask-button").hidden
+const readOf = (block, point = compass.point) => drift.reads[point]?.[driftKey(block)]
+/* Fading is for arranging and improving. While drafting, nothing steps back. */
+const driftShowing = () => lensOn && !editor.hidden && !replaying && stage !== "draft" && !!compass.point
+
+function stampDrift() {
+  /* A point that arrived without being typed here (a document opened, or set through the API) is
+     still a layer of this piece's history. */
+  const last = compassLog.findLast((entry) => entry.point)
+  if (compass.point && last?.point !== compass.point && !document.activeElement?.id?.startsWith("compass-"))
+    compassLog = [...compassLog, { at: Date.now(), intent: compass.intent, audience: compass.audience, point: compass.point }].slice(-50)
+  for (const block of driftBlocks()) drift.stamps[driftKey(block)] ??= compass.point
+}
+
+/* The ranges to fade: chosen point, read as arguing something else, not being typed in or pointed at. */
+function driftFaded() {
+  if (!driftShowing() || !drift.chosen.includes(compass.point)) return []
+  return driftBlocks()
+    .filter((block) => block !== lensBlock && block !== driftHover && readOf(block) === "other")
+    .map((block) => rangeIn(block, 0, block.textContent.length))
+}
+
+function rivalNow() {
+  const rival = drift.rivals[compass.point]
+  if (!rival || drift.kept.includes(compass.point + "\n" + rival.quote)) return null
+  const block = driftBlocks().find((each) => textOf(each).includes(rival.quote))
+  return block ? { ...rival, block } : null
+}
+
+function renderDrift() {
+  const rival = driftShowing() ? rivalNow() : null
+  $("#drift").hidden = !rival
+  if (rival) $("#drift-quote").textContent = rival.quote
+  $("#drift-history").hidden = driftLayers().length < 2
+  $("#drift").style.setProperty("--drift-top", $("#compass").getBoundingClientRect().bottom + "px")
+  if (!$("#drift-panel").hidden) renderDriftPanel()
+}
+
+/* One layer per point the piece has had, most recently used first, with the paragraphs written under it. */
+function driftLayers() {
+  const last = new Map()
+  for (const entry of compassLog) if (entry.point) last.set(entry.point, entry.at)
+  if (compass.point && !last.has(compass.point)) last.set(compass.point, Date.now())
+  const layers = [...last].map(([point, at]) => ({ point, at, blocks: [] })).sort((a, b) => b.at - a.at)
+  const current = layers.find((layer) => layer.point === compass.point)
+  if (current) layers.unshift(...layers.splice(layers.indexOf(current), 1))
+  for (const block of driftBlocks()) (layers.find((layer) => layer.point === drift.stamps[driftKey(block)]) ?? current)?.blocks.push(block)
+  return layers
+}
+
+function renderDriftPanel() {
+  const when = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short" })
+  $("#drift-layers").replaceChildren(
+    ...driftLayers().map((layer) => {
+      const now = layer.point === compass.point
+      const item = make("li", { className: now ? "now" : "" })
+      if (!now) {
+        const again = make("button", { type: "button", className: "ghost again", textContent: "Use again" })
+        again.dataset.tip = "Make this the point again. Paragraphs that argue it come back"
+        again.addEventListener("click", () => setDriftPoint(layer.point))
+        item.append(again)
+      }
+      item.append(make("span", { className: "when", textContent: (now ? "Now · " : "") + when.format(layer.at) }), make("b", { className: "was", textContent: layer.point }))
+      const chips = make("div", { className: "chips" })
+      for (const block of layer.blocks) {
+        const chip = make("button", { type: "button", className: "chip", textContent: "¶" + (driftBlocks().indexOf(block) + 1) })
+        const faded = drift.chosen.includes(compass.point) && readOf(block) === "other"
+        chip.classList.toggle("faded", faded)
+        chip.dataset.tip = faded ? "Doesn't argue the current point" : "Show it"
+        chip.addEventListener("click", () => block.scrollIntoView({ behavior: "smooth", block: "center" }))
+        chips.append(chip)
+      }
+      if (layer.blocks.length) item.append(chips)
+      return item
+    })
+  )
+  const box = $("#drift-panel")
+  const anchor = $("#drift-history").getBoundingClientRect()
+  const width = Math.min(360, innerWidth - 24)
+  box.style.width = width + "px"
+  box.style.top = anchor.bottom + 8 + "px"
+  box.style.left = Math.max(12, Math.min(innerWidth - width - 12, anchor.right - width)) + "px"
+}
+
+function toggleDriftPanel(open = $("#drift-panel").hidden) {
+  $("#drift-panel").hidden = !open
+  $("#drift-history").setAttribute("aria-expanded", String(open))
+  if (open) renderDriftPanel()
+}
+
+/* The writer chose a point: theirs, a sentence of theirs from the draft, or an earlier one. */
+function setDriftPoint(point) {
+  compass.point = point
+  renderCompass()
+  compassLog = [...compassLog, { at: Date.now(), intent: compass.intent, audience: compass.audience, point }].slice(-50)
+  chooseDriftPoint()
+  scheduleSave()
+  updateLens()
+  readDrift()
+}
+function chooseDriftPoint() {
+  if (compass.point && !drift.chosen.includes(compass.point)) drift.chosen = [...drift.chosen, compass.point]
+}
+
+function scheduleDrift(wait = DRIFT_WAIT) {
+  clearTimeout(driftTimer)
+  driftTimer = setTimeout(readDrift, wait)
+}
+
+/* The drift read: only paragraphs with no reading for this point, plus the whole draft for context. */
+async function readDrift() {
+  clearTimeout(driftTimer)
+  if (!helperOn() || !compass.point || editor.hidden || replaying) return
+  const point = compass.point
+  const blocks = driftBlocks()
+  const sent = blocks.map((block, index) => ({ index, text: textOf(block).trim(), block }))
+  const ask = sent.filter((each) => readOf(each.block, point) === undefined)
+  if (!ask.length && drift.rivals[point] !== undefined) return
+  driftAsking?.abort()
+  const request = (driftAsking = new AbortController())
+  driftReading = ask.map((each) => each.block)
+  updateLens()
+  try {
+    const response = await fetch(HELPER + "/drift", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: request.signal,
+      body: JSON.stringify({ point, blocks: sent.map(({ index, text }) => ({ index, text })), ask: ask.map((each) => each.index) }),
+    })
+    const reply = await response.json()
+    if (!response.ok) throw new Error(reply?.error ?? "The helper did not answer.")
+    const reads = (drift.reads[point] ??= {})
+    for (const read of reply.reads ?? []) {
+      const each = sent[read.index]
+      if (each && ["point", "frame", "other"].includes(read.argues)) reads[hashOf(each.text)] = read.argues
+    }
+    /* A quote is kept only if it is, word for word, in the paragraph it came from. */
+    const quote = String(reply.rival?.quote ?? "")
+    drift.rivals[point] = quote && sent[reply.rival?.index]?.text.includes(quote) && quote !== point ? { quote } : null
+    scheduleSave()
+  } catch {
+    /* A failed drift read changes nothing on the page; the next pause tries again. */
+  } finally {
+    if (driftAsking === request) {
+      driftAsking = null
+      driftReading = []
+      updateLens()
+    }
+  }
+}
+
+$("#drift-use").addEventListener("click", () => {
+  const rival = rivalNow()
+  if (rival) setDriftPoint(rival.quote)
+})
+$("#drift-keep").addEventListener("click", () => {
+  const rival = rivalNow()
+  if (rival) drift.kept = [...drift.kept, compass.point + "\n" + rival.quote]
+  chooseDriftPoint()
+  scheduleSave()
+  updateLens()
+})
+$("#drift-quote").addEventListener("click", () => {
+  const rival = rivalNow()
+  rival?.block.scrollIntoView({ behavior: "smooth", block: "center" })
+})
+$("#drift-history").addEventListener("click", () => toggleDriftPanel())
+$("#drift-close").addEventListener("click", () => toggleDriftPanel(false))
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("#drift-panel").hidden) toggleDriftPanel(false)
+})
+/* A faded paragraph comes forward while it is pointed at. */
+editor.addEventListener("mouseover", (event) => {
+  const block = [...editor.children].find((each) => each.contains(event.target)) ?? null
+  if (block !== driftHover) {
+    driftHover = block
+    if (drift.chosen.includes(compass.point)) updateLens()
+  }
+})
+editor.addEventListener("mouseleave", () => {
+  driftHover = null
+  if (drift.chosen.includes(compass.point)) updateLens()
+})
+
+/* What is saved with the document: only readings and stamps for text that is still there. */
+function savedDrift() {
+  const present = new Set(driftBlocks().map(driftKey))
+  const keep = (map) => Object.fromEntries(Object.entries(map).filter(([key]) => present.has(key)))
+  const reads = Object.fromEntries(Object.entries(drift.reads).map(([point, map]) => [point, keep(map)]))
+  return { stamps: keep(drift.stamps), reads, rivals: drift.rivals, kept: drift.kept, chosen: drift.chosen }
+}
 
 /* ---------- X-ray ---------- */
 
@@ -3623,7 +3888,7 @@ function save() {
     return saving
   }
   const doc = mine
-  Object.assign(doc, { text, name: docName(text), savedAt: Date.now(), adopted: [...adopted], compassLog, stage })
+  Object.assign(doc, { text, name: docName(text), savedAt: Date.now(), adopted: [...adopted], compassLog, drift: savedDrift(), stage })
   saving = saving
     .then(() => putDoc({ ...doc }))
     .then((ok) => {
@@ -3714,6 +3979,8 @@ function show(markdown) {
   note = ""
   adopted = []
   compassLog = []
+  drift = emptyDrift()
+  driftAsking?.abort()
   aiNotes = []
   askedIn.clear()
   asking?.abort()
@@ -3727,6 +3994,7 @@ function showMine() {
   show(mine.text)
   adopted = [...(mine.adopted ?? [])]
   compassLog = [...(mine.compassLog ?? [])]
+  drift = { ...emptyDrift(), ...(mine.drift ?? {}) }
   showStage(mine.stage)
   updateLens()
   showShared()
