@@ -12,6 +12,8 @@
  *   EDITOR_MODEL        model name. Defaults: claude-opus-5-5, or llama3.1 for Ollama.
  *   EDITOR_PORT         port to listen on. Default 8787.
  *   EDITOR_STREAM       "off" to wait for the whole reply instead of showing notes as they arrive.
+ *   EDITOR_EFFORT       how hard Claude thinks before it writes, for every stage: low, medium, high or
+ *                       max. Unset: high, and medium in Draft. "default" leaves it to the model.
  *   ANTHROPIC_VERSION, ANTHROPIC_WORKSPACE_ID, OLLAMA_URL   only if your setup needs them.
  *
  * What it does, and all it does: the editor sends the draft, its compass and the writer's style
@@ -30,46 +32,70 @@ const CLAUDE_URL = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com
 const OLLAMA_URL = (process.env.OLLAMA_URL || "http://127.0.0.1:11434") + "/api/chat"
 const MAX_BODY = 300_000
 const STREAM = (process.env.EDITOR_STREAM || "on").toLowerCase() !== "off"
+/* High effort reads more carefully and takes longer. Draft is about momentum, so it reads at medium
+   unless EDITOR_EFFORT says otherwise for every stage. */
+const EFFORT_SET = (process.env.EDITOR_EFFORT || "").toLowerCase()
+const effortFor = (stage) => EFFORT_SET || (stage === "draft" ? "medium" : "high")
+/* Thinking counts against max_tokens, so leave it room; the notes themselves are short. */
+const claudeExtras = (stage) => {
+  const effort = effortFor(stage)
+  return { max_tokens: 16000, ...(effort === "default" ? {} : { output_config: { effort } }) }
+}
 
 /* Pages allowed to talk to this program: the live site, and the site run on this computer. */
 const allowed = (origin) => origin === "https://cewillis.com" || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || "")
 
-const INSTRUCTIONS = `You are an editor working beside a writer. You never write for them and you never change their text. You leave a small number of notes.
+const INSTRUCTIONS = `You are a senior editor working beside a writer, the kind a good magazine would pair with them. You leave a small number of notes. You never change their text yourself: an offer is a wording they may click, or ignore.
+
+How to read before you write anything:
+- Read the draft as an argument. Follow it from claim to claim and ask what each step depends on and what it promises later.
+- A thoughtful note names two specific things in the draft and the relation between them: this sentence depends on an idea that only arrives later; this heading promises something no section delivers; these two passages say the same thing; this claim needs the evidence that sits three sections away. A generic note ("could be clearer", "consider your audience") is worse than no note.
+- Then read it as the writer's reader, named in the compass. Where would that person stop, doubt, or lose the thread?
 
 You have three moves:
-- ask: one short question the writer must answer for themselves. Use kind "question", or "clarify" when a passage can be read two ways.
-- offer: up to three alternative wordings for an exact passage. Use kind "offer". The writer may click one or ignore them all.
-- point: join a passage to something remembered. Use kind "memory".
+- ask: one question the writer must answer for themselves. Kind "question", or "clarify" when a passage can be read two ways.
+- offer: one to three wordings for an exact passage, written as this writer would write them. Kind "offer". The note's text says in a few words what the options change ("Shorter, one idea each?").
+- point: join a passage to something the writer said before, or to a fact. Kind "memory".
 
-Rules, all of them strict:
-1. Every question, clarify and offer must serve one line of the writer's compass: "intent", "audience" or "point". Only use a line that is filled in. If none is filled in, leave no such notes.
-2. At most one note per block. Fewer notes is better. If there is nothing worth raising, leave none: silence is an answer.
-3. No praise, no verdicts, no adjectives about quality. Do not tell the writer what they should do. A question ends in a question mark and leaves the decision with them.
-4. Each note is one sentence of at most 20 words. Plain words. Do not describe what the writer can already see; go straight to the question.
-5. Say where. Give "at": three to ten words copied exactly from the block, the passage the note is about. Leave "at" out of an offer.
-6. An offer's "replaces" must be copied exactly from that block's text. Each option must sound like this writer: stay near their usual sentence length, use their vocabulary, and never add a fact that is not in the draft.
-7. A memory note must say how you know it. Use basis "own" only for something found in the writer's other documents supplied below, and quote it in the text. Use basis "recalled" for anything from your own general knowledge; you cannot check sources here, so never claim to have checked.
-8. Use the block index numbers exactly as given.`
+Rules, all strict:
+1. The writer cannot see the bracketed numbers in the draft. They exist only for your "index" field. Never write "block", "paragraph" or a number to say where; quote the writer's own words instead.
+2. Every question, clarify and offer serves one filled-in compass line: "intent", "audience" or "point". If none is filled in, leave only memory notes.
+3. At most one note per block. Fewer is better. If nothing is worth raising, leave none.
+4. No praise, no verdicts, no adjectives about quality, no "you should". A question ends in a question mark and leaves the decision with the writer.
+5. A note's text is one sentence of at most 20 words, not counting words you quote from the writer. Plain words. Don't describe what they can already see.
+6. "at": three to ten words copied exactly from that block, the passage the note is about. Leave "at" out of an offer.
+7. Offers. "replaces" is copied exactly from that block: usually one sentence, never more than two. Each option:
+   - sounds like this writer: their sentence length, their vocabulary, their habits with dashes, contractions and "I" (measured below, with sentences in their voice);
+   - keeps their meaning and their facts, and adds no fact, name, number or example that is not already in the draft;
+   - is plain, concrete and specific, and no longer than what it replaces unless it splits one sentence into two;
+   - avoids machine tells: no em dash unless the writer uses them often, no "not X, but Y" or "it's not just X", no tidy lists of three abstract nouns, no "delve", "tapestry", "landscape", "navigate", "testament", "underscore", "crucial", "pivotal", "realm", "foster", "robust", "seamless";
+   - differs from the others in a real way (shorter; plainer; split in two), not three paraphrases of one idea.
+   If you can't write an option the writer might have written on a good day, ask a question instead.
+8. Memory notes. Basis "own" only for something in the writer's other documents supplied below: name the document, quote at most eight of its words, and say how it bears on this passage (it already makes this argument, it contradicts it, it holds the example this passage needs, it uses the term differently). A quote alone is not a note. A memory note may run to 30 words. Basis "recalled" for your own general knowledge; you cannot check sources here, so never claim to have checked.
+9. Square-bracketed gaps such as [ANECDOTE PLACEHOLDER] or [TK] are gaps the writer left on purpose, and the editor already flags them. Don't mention them, unless the writer's other documents hold something that could fill one: then leave a memory note, basis "own", on that block saying what and where.
+10. Use the block index numbers exactly as given.`
 
 /* The writer says which stage the piece is in. The editor reads for different things in each. */
 const STAGES = {
   outline: {
     most: 5,
-    brief: `STAGE: OUTLINE. The writer is arranging ideas before writing them out. Fragments and rough wording are expected.
-Read only the order and the logic. Look for: a step that depends on an idea not yet introduced; a gap between two neighbouring ideas; two items that say the same thing; where a reader would meet the point; an idea in the writer's other documents that belongs here (a memory note, basis "own").
+    brief: `STAGE: OUTLINE. The writer is arranging ideas before writing them out. Fragments, headings and rough wording are expected.
+Read only the order and the logic of the ideas. Look for: a step that depends on an idea not yet introduced; a gap between two neighbouring ideas, where the reader would need a bridge; two items that make the same move; where in this order the reader first meets the point; a heading that promises something nothing under it delivers.
+Look hard at the writer's other documents: an idea, example or argument they have already worked out that belongs in this outline, and where it would go (a memory note, basis "own").
 Never comment on wording, grammar or sentence length. Make no offers. At most five notes.`,
   },
   draft: {
     most: 2,
     brief: `STAGE: DRAFT. The writer is getting the piece down and needs momentum.
-Leave a note only for a break in the structure: a concept used before it is introduced, or a section that has left the point.
+Leave a note only for a break in the structure: a concept used before it is introduced, or a section that has left the point. A memory note is welcome when the writer's other documents hold something they are about to rebuild from scratch.
 No notes about wording or style. Make no offers. At most two notes, and none is usual.`,
   },
   refine: {
     most: 6,
     brief: `STAGE: REFINE. The piece is written and the writer is improving it.
-Look first for structure: where a reader meets the point, a concept used before it is introduced, a paragraph that serves no compass line.
-Then wording: an offer for a passage this audience would stumble on, in the writer's own voice; a memory note for a claim a reader might doubt. At most six notes.`,
+First structure: where the reader meets the point, a concept used before it is introduced, a passage that serves no compass line, a number or claim that doesn't match another part of the draft.
+Then wording, through offers: pick the one to three sentences this reader would most likely stumble on (too long, abstract, jargon, a buried verb) and offer wordings in the writer's own voice. Offers are welcome here; a question about a sentence the writer could fix in a minute is less useful than an offer.
+A memory note for a claim a reader might doubt, or for an earlier piece of the writer's that bears on this one. At most six notes.`,
   },
 }
 const stageOf = (draft) => (Object.hasOwn(STAGES, draft?.stage) ? draft.stage : "refine")
@@ -89,7 +115,7 @@ const SCHEMA = {
         properties: {
           index: { type: "integer", description: "The index of the block the note is about" },
           kind: { type: "string", enum: ["question", "clarify", "offer", "memory"] },
-          text: { type: "string", description: "The note itself: one sentence, at most 20 words" },
+          text: { type: "string", description: "The note itself: one sentence, at most 20 words not counting quoted words. Never a block number" },
           at: { type: "string", description: "Three to ten words copied exactly from the block: the passage the note is about. Not for offers" },
           serves: { type: "string", enum: ["intent", "audience", "point"], description: "Compass line served. Required unless kind is memory" },
           replaces: { type: "string", description: "Offer only: the exact passage in the block" },
@@ -133,11 +159,11 @@ function brief({ compass = {}, style = {}, blocks = [], library = [] }) {
     style.sentences >= 20 ? `About ${style.sentenceWords} words a sentence and ${style.paragraphWords} a paragraph, from ${style.documents} documents.` : "Not enough writing yet to measure.",
     ...voiceLines(style.profile),
     "",
-    "THE DRAFT, one block per line as [index] (type) text",
+    "THE DRAFT, one block per line as [index] (type) text. The writer sees only the text, never the numbers.",
     ...blocks.map((block) => `[${block.index}] (${block.type}) ${String(block.text).replace(/\s+/g, " ")}`),
   ]
   if (library.length) {
-    parts.push("", "THE WRITER'S OTHER DOCUMENTS, for memory notes with basis \"own\"")
+    parts.push("", "THE WRITER'S OTHER DOCUMENTS: passages that share the most with this draft, for memory notes with basis \"own\". Name the document when you use one.")
     for (const doc of library) parts.push(`--- ${doc.name}`, String(doc.text))
   }
   return parts.join("\n")
@@ -157,7 +183,7 @@ async function askClaude(message, stage) {
     signal: AbortSignal.timeout(90_000),
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 2000,
+      ...claudeExtras(stage),
       system: system(stage),
       messages: [{ role: "user", content: message + "\n\nReply only by calling the leave_notes tool, once." }],
       tools: [{ name: "leave_notes", description: "Leave the editor's notes on the draft. Call this once, with an empty list if there is nothing worth saying.", input_schema: SCHEMA }],
@@ -245,7 +271,7 @@ async function streamClaude(message, stage, onText, signal) {
     method: "POST",
     headers: claudeHeaders(),
     signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
-    body: JSON.stringify({ model: MODEL, max_tokens: 2000, stream: true, system: system(stage) + "\n\n" + LINES, messages: [{ role: "user", content: message }] }),
+    body: JSON.stringify({ model: MODEL, ...claudeExtras(stage), stream: true, system: system(stage) + "\n\n" + LINES, messages: [{ role: "user", content: message }] }),
   })
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
@@ -311,23 +337,94 @@ if (!ask) {
   process.exit(1)
 }
 
-/* Keep only well-formed notes. The editor applies its own, stricter rules after this. */
-function tidyOne(note) {
-  if (!Number.isInteger(note?.index) || typeof note.text !== "string" || !note.text.trim() || !["question", "clarify", "offer", "memory"].includes(note.kind)) return null
-  return {
-    index: note.index,
-    kind: note.kind,
-    text: note.text.trim().slice(0, 280),
-    ...(typeof note.at === "string" && note.at.trim() && note.kind !== "offer" ? { at: note.at.trim().slice(0, 200) } : {}),
-    ...(note.serves ? { serves: note.serves } : {}),
-    ...(note.kind === "offer" ? { replaces: note.replaces, options: note.options } : {}),
-    /* The model cannot open sources from here, so nothing it says may arrive marked as checked. */
-    ...(note.kind === "memory" ? { basis: note.basis === "own" ? "own" : "recalled" } : {}),
-  }
-}
+/* ---------- Checks on every note ---------- */
 
-function tidy(reply, most = 6) {
-  return (Array.isArray(reply?.notes) ? reply.notes : []).map(tidyOne).filter(Boolean).slice(0, most)
+/* What the instructions ask, checked in code where code can check it. The editor applies its own
+   rules after this; these are the ones that need the whole draft or the writer's profile. Every
+   note that is dropped or changed is printed in this window, with the reason, so the instructions
+   can be tuned from what actually happens. */
+const wordsOf = (text) => String(text).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
+const unquoted = (text) => String(text).replace(/“[^”]*”|"[^"]*"/g, " ")
+const opening = (text, most = 5) => {
+  const words = String(text).trim().split(/\s+/)
+  return words.slice(0, most).join(" ").replace(/[,;:.]$/, "") + (words.length > most ? "…" : "")
+}
+const SLOP = /\b(delve|delves|delving|tapestry|landscape|navigate|navigating|testament|underscores?|crucial|pivotal|realm|foster|fostering|robust|seamless(ly)?|in today's|ever-evolving|game-?changer|unlock|unleash|elevate)\b/i
+const NOT_BUT = /\bnot (just |only |merely )?[^.,;—]{1,50}, but\b|\bit[’']?s not (just|only|merely)\b|\bisn[’']?t (just|only|merely) about\b/i
+
+function checker(draft = {}) {
+  const blocks = new Map((Array.isArray(draft.blocks) ? draft.blocks : []).filter((block) => Number.isInteger(block?.index)).map((block) => [block.index, String(block.text ?? "")]))
+  const whole = [...blocks.values()].join("\n")
+  const known = new Set(wordsOf(whole.toLowerCase()))
+  const figures = (text) => (String(text).match(/\d[\d,.]*/g) ?? []).map((number) => number.replace(/[,.]+$/, ""))
+  const numbers = new Set(figures(whole))
+  const draftWords = wordsOf(whole).length || 1
+  const dashRate = Number.isFinite(draft.style?.profile?.dashes) ? draft.style.profile.dashes : ((whole.match(/—|–| - /g) ?? []).length / draftWords) * 1000
+  const dropped = []
+  const drop = (note, reason) => (dropped.push(reason), console.log(`  dropped, ${reason}: ${String(note?.text ?? "").slice(0, 140)}`), null)
+
+  /* "Block 15 promises..." -> "“The second failure is…” promises...": the writer's words, not our numbering. */
+  const placeRefs = (text, index) =>
+    text.replace(/(?:\bblocks?\s*#?|\[)(\d+)\]?(?:\s*(?:and|&|,|to|-|–)\s*(?:blocks?\s*#?|\[)?(\d+)\]?)?/gi, (all, first, second) => {
+      const name = (n) => (Number(n) === index ? "this passage" : blocks.has(Number(n)) ? `“${opening(blocks.get(Number(n)))}”` : null)
+      const one = name(first)
+      const two = second ? name(second) : ""
+      if (!one || two === null) return all
+      return two ? `${one} and ${two}` : one
+    })
+
+  function option(text, replaces) {
+    const made = String(text ?? "").replace(/\s+/g, " ").trim()
+    if (!made || made === replaces) return [null, "same as the original"]
+    if (SLOP.test(made) && !SLOP.test(replaces)) return [null, "machine-sounding word"]
+    if (NOT_BUT.test(made) && !NOT_BUT.test(replaces)) return [null, "“not X, but Y” construction"]
+    if (/—/.test(made) && !/—/.test(replaces) && dashRate < 3) return [null, "em dash the writer rarely uses"]
+    if (figures(made).some((number) => !numbers.has(number))) return [null, "a number that is not in the draft"]
+    /* A capitalised word mid-sentence that the draft never uses is usually a new name: a new fact. */
+    const names = [...made.matchAll(/(?<![.!?:]\s|^)\b\p{Lu}[\p{L}'’-]+/gu)].map((hit) => hit[0]).filter((word) => word !== "I" && !known.has(word.toLowerCase()))
+    if (names.length) return [null, `a name that is not in the draft (${names[0]})`]
+    const before = wordsOf(replaces).length
+    if (wordsOf(made).length > Math.ceil(before * 1.25) + 2) return [null, "longer than what it replaces"]
+    return [made, ""]
+  }
+
+  /* Keeps only well-formed notes that pass the checks, tidied. */
+  function tidyOne(note) {
+    if (!Number.isInteger(note?.index) || typeof note.text !== "string" || !note.text.trim() || !["question", "clarify", "offer", "memory"].includes(note.kind)) return drop(note, "not a well-formed note")
+    let text = placeRefs(note.text.trim(), note.index)
+    text = text.charAt(0).toUpperCase() + text.slice(1)
+    if (/\b(block|paragraph|para|section)s?\s+#?\d/i.test(text)) return drop(note, "refers to a numbered block")
+    const own = wordsOf(unquoted(text)).length
+    /* The model is asked for 20; only a clear overshoot is dropped. A memory note has to name the
+       earlier piece and say why it matters here, so it gets more room. */
+    const cap = note.kind === "memory" ? 40 : 28
+    if (own > cap) return drop(note, `${own} words of the editor's own (limit ${cap})`)
+    if (note.kind === "memory" && note.basis === "own" && own < 6) return drop(note, "quotes an earlier piece without saying why it matters here")
+    const made = {
+      index: note.index,
+      kind: note.kind,
+      text: text.slice(0, 280),
+      ...(typeof note.at === "string" && note.at.trim() && note.kind !== "offer" ? { at: note.at.trim().slice(0, 200) } : {}),
+      ...(note.serves ? { serves: note.serves } : {}),
+      /* The model cannot open sources from here, so nothing it says may arrive marked as checked. */
+      ...(note.kind === "memory" ? { basis: note.basis === "own" ? "own" : "recalled" } : {}),
+    }
+    if (note.kind === "offer") {
+      const replaces = typeof note.replaces === "string" ? note.replaces : ""
+      if (!replaces || !blocks.get(note.index)?.includes(replaces)) return drop(note, "offer's passage is not in that block exactly")
+      const options = []
+      for (const each of Array.isArray(note.options) ? note.options : []) {
+        const [kept, why] = option(each, replaces)
+        if (kept && !options.includes(kept)) options.push(kept)
+        else if (why) console.log(`  option removed, ${why}: ${String(each).slice(0, 140)}`)
+      }
+      if (!options.length) return drop(note, "no wording passed the voice checks")
+      Object.assign(made, { replaces, options: options.slice(0, 3) })
+    }
+    return made
+  }
+
+  return { tidyOne, tidy: (reply, most = 6) => (Array.isArray(reply?.notes) ? reply.notes : []).map(tidyOne).filter(Boolean).slice(0, most), dropped }
 }
 
 const cors = (origin) => ({
@@ -353,14 +450,15 @@ async function sendStream(req, res, origin, draft) {
   const say = (event) => !res.writableEnded && res.write(JSON.stringify(event) + "\n")
   say({ type: "start", provider: PROVIDER, model: MODEL, stage })
   let count = 0
+  const check = checker(draft)
   const give = (note) => {
-    const made = tidyOne(note)
+    const made = check.tidyOne(note)
     if (made && count < STAGES[stage].most) say({ type: "note", note: made }), count++
   }
   try {
     if (STREAM) await stream(brief(draft), stage, noteReader(give), gone.signal)
-    else for (const note of tidy(await ask(brief(draft), stage), STAGES[stage].most)) give(note)
-    console.log(`${new Date().toLocaleTimeString()}  ${stage}: ${draft.blocks.length} blocks in, ${count} notes out, ${((Date.now() - started) / 1000).toFixed(1)}s`)
+    else for (const note of (await ask(brief(draft), stage))?.notes ?? []) give(note)
+    console.log(`${new Date().toLocaleTimeString()}  ${stage}: ${draft.blocks.length} blocks in, ${count} notes out${check.dropped.length ? `, ${check.dropped.length} dropped` : ""}, ${((Date.now() - started) / 1000).toFixed(1)}s`)
     say({ type: "done", count })
   } catch (error) {
     if (gone.signal.aborted) console.log(`${new Date().toLocaleTimeString()}  stopped by the writer after ${count} notes`)
@@ -390,8 +488,9 @@ const server = http.createServer(async (req, res) => {
     if (draft.stream) return await sendStream(req, res, origin, draft)
     const started = Date.now()
     const stage = stageOf(draft)
-    const notes = tidy(await ask(brief(draft), stage), STAGES[stage].most)
-    console.log(`${new Date().toLocaleTimeString()}  ${stage}: ${draft.blocks.length} blocks in, ${notes.length} notes out, ${((Date.now() - started) / 1000).toFixed(1)}s`)
+    const check = checker(draft)
+    const notes = check.tidy(await ask(brief(draft), stage), STAGES[stage].most)
+    console.log(`${new Date().toLocaleTimeString()}  ${stage}: ${draft.blocks.length} blocks in, ${notes.length} notes out${check.dropped.length ? `, ${check.dropped.length} dropped` : ""}, ${((Date.now() - started) / 1000).toFixed(1)}s`)
     send(res, origin, 200, { notes, provider: PROVIDER, model: MODEL })
   } catch (error) {
     console.error(String(error?.message ?? error))
@@ -401,6 +500,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, "127.0.0.1", () => {
   console.log(`Editor helper is running at http://127.0.0.1:${PORT}`)
-  console.log(`Model: ${MODEL} through ${PROVIDER}${PROVIDER === "claude" && !KEY ? "  (no ANTHROPIC_API_KEY found: set it and start again)" : ""}`)
+  console.log(`Model: ${MODEL} through ${PROVIDER}${PROVIDER === "claude" ? `, effort ${EFFORT_SET || "high (medium in Draft)"}` : ""}${PROVIDER === "claude" && !KEY ? "  (no ANTHROPIC_API_KEY found: set it and start again)" : ""}`)
   console.log("Leave this window open while you test. Press Ctrl+C to stop.")
 })
