@@ -1,4 +1,4 @@
-/* Shared by the five prototype pages: one demo draft, its compass, and small helpers.
+/* Shared by the prototype pages: one demo draft, its compass, and small helpers.
    Every "model reply" in these pages was written once, by Claude, while the prototypes were being
    designed. Nothing here calls a model. */
 export const COMPASS = {

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Editor prototype</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+/* The shadow compass: the same three lines, filled only with sentences quoted from the draft. */
+.compass { gap: 8px 28px; }
+.compass > div { flex: 1 1 260px; min-width: 0; }
+.shade { display: block; margin-top: 3px; padding-left: 9px; border-left: 2px dashed var(--line); color: var(--muted); font-size: 12.5px; }
+.shade + .shade { margin-top: 5px; }
+.shade q { font-style: italic; quotes: "“" "”"; cursor: pointer; }
+.shade q:hover { color: var(--fg); }
+.shade .where { display: block; font-size: 11.5px; }
+.shade.drift { border-left-color: var(--agent); }
+.shade.drift q, .shade.drift .where { color: var(--agent); }
+.shade.stale q { text-decoration: line-through; }
+
+/* Strata: each version of the compass is a layer, newest on top; each paragraph sits in the layer it was written under. */
+#strata { margin: 0; padding: 0; list-style: none; }
+#strata li { position: relative; margin: 0; padding: 9px 10px 10px; border-left: 3px solid var(--line); }
+#strata li + li { border-top: 1px solid var(--line); }
+#strata li.now { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+#strata .when { color: var(--muted); font-size: 11.5px; }
+#strata .was { display: block; margin: 2px 0 6px; }
+#strata li.empty { padding-block: 6px; }
+#strata li.empty .chips { display: none; }
+#strata li.empty .was { margin-bottom: 0; font-weight: 500; }
+#strata .again { float: right; height: 22px; margin: -2px 0 0 8px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--muted); font-size: 11.5px; }
+#strata .again:hover { border-color: var(--accent); color: var(--fg); }
+#strata .chips { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+#strata .chips:empty::after { content: "Nothing written under this one yet"; color: var(--muted); font-size: 12px; }
+.chip { height: 24px; min-width: 32px; padding: 0 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chip { transition: opacity 1.2s ease; }
+.chip.faded { opacity: 0.3; }
+.chip.reading { border-color: var(--accent); color: var(--accent); }
+.chip.moved { animation: settle 0.6s ease-out; }
+@keyframes settle { from { transform: translateY(-6px); background: color-mix(in srgb, var(--accent) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .chip.moved { animation: none; } }
+.key { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.key i { display: inline-block; width: 22px; height: 12px; margin-right: 5px; vertical-align: -2px; border: 1px solid var(--line); border-radius: 3px; opacity: 0.3; background: var(--fg); }
+
+.draft[contenteditable] { outline: none; }
+/* A paragraph that no longer argues the point fades back; it is still there, and comes forward on hover or while you edit it. */
+.draft p { transition: opacity 1.4s ease, background-color 0.25s, box-shadow 0.4s; }
+.draft p.faded { opacity: 0.32; }
+.draft p.faded:hover, .draft p.faded:focus-within, .draft p.faded.lit { opacity: 0.85; transition-duration: 0.25s; }
+.draft p.reading { box-shadow: -2px 0 0 color-mix(in srgb, var(--accent) 55%, transparent); animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: -2px 0 0 color-mix(in srgb, var(--accent) 15%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .draft p, .chip { transition: none; } .draft p.reading { animation: none; } }
+.ask .tally { color: var(--muted); font-size: 12.5px; }
+.ask .btn { margin: 4px 6px 0 0; }
+.ask .btn + .btn { margin-left: 0; }
+#own { width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+#log { margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); }
+#log li + li { margin-top: 6px; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <aside>
+    <span class="label own">Compass history</span>
+    <ul id="strata" aria-label="Each version of your compass, newest first, with the paragraphs written under it"></ul>
+    <p class="key"><i></i>Faded: doesn't argue the current point. Change it and the editor reads it again.</p>
+  </aside>
+  <article class="draft" contenteditable="true" spellcheck="false"></article>
+  <aside>
+    <div class="ask" id="ask">
+      <span class="label">For your point</span>
+      <p>¶5 and ¶6 argue a second point that isn't on your compass. Which one is this piece about?</p>
+      <p class="tally" id="tally"></p>
+      <button class="btn primary" id="adopt">Use the draft's sentence</button>
+      <button class="btn" id="keep">Keep my point</button>
+      <button class="btn" id="write">Write my own</button>
+      <input id="own" hidden placeholder="Your point, in one line. Enter to set it." />
+    </div>
+    <ul id="log"></ul>
+    <p class="rule" id="rule">Under each compass line, the editor quotes the sentences in your draft that come closest to saying it. When the draft makes a point your compass doesn't hold, that is drift. The editor doesn't decide which one is right. If you take the draft's version, the compass uses your own sentence and the editor writes nothing. After you choose, paragraphs that don't argue the point fade back. Edit one and, when you pause, the editor reads it again. Here that re-read is shared words only; the editor would ask a model.</p>
+  </aside>
+</main>
+<script type="module">
+import { frame, $, el, words, COMPASS } from "./proto.js"
+const paragraphs = frame({ name: "Shadow", job: "Compass drift, in your own sentences" })
+
+/* Recorded: which compass point each paragraph argues for. A model would supply these labels;
+   the word counts, the layers and the quote check below are computed on the page. */
+const POINTS = {
+  first: "Our status meeting costs twelve senior people an hour every week",
+  set: COMPASS.point,
+  trust: "Trust, it turns out, is built in writing as much as in rooms.",
+}
+const SERVES = {
+  first: [0, 1, 2, 3, 7],
+  set: [0, 1, 2, 3, 6, 7],
+  trust: [0, 1, 4, 5, 7],
+}
+/* Recorded: the sentence in the draft that comes closest to each compass line. Each must appear
+   word for word in the draft. If it doesn't, the page shows it struck through, not invented. */
+const SHADOW = {
+  intent: [{ at: 6, quote: "So here is the proposal: for six weeks, replace Monday’s meeting with a written update, due Friday at four." }],
+  audience: [{ at: 1, quote: "Nobody is behaving badly." }],
+  point: [
+    { at: 6, quote: "Everyone gets the hour back, and we get a record we can search.", point: "set" },
+    { at: 5, quote: POINTS.trust, point: "trust" },
+  ],
+}
+
+/* compassLog, the shape the editor already stores: { at, intent, audience, point }. The first two
+   entries are recorded. Each layer's paragraphs are the ones last edited while it was current. */
+const day = (d) => new Date(2026, 11, d, 21, 40).getTime()
+const log = [
+  { at: day(11), intent: COMPASS.intent, audience: COMPASS.audience, point: POINTS.first, key: "first" },
+  { at: day(14), intent: COMPASS.intent, audience: COMPASS.audience, point: COMPASS.point, key: "set" },
+]
+const writtenUnder = [0, 0, 0, 0, 1, 1, 1, 1]
+let moved = -1
+let decided = false
+const reread = {} /* paragraph -> { key, fits, words } after the writer changes it */
+const before = [] /* each paragraph's text when the current point was set */
+const reading = new Set()
+const timers = {}
+
+const current = () => log[log.length - 1]
+
+/* The live part of a re-read: shared words. A word counts if it is in the point itself, or used only
+   by the paragraphs that argue the point. Crude, and labelled so: the editor would ask a model. */
+const STOP = new Set("a an the and or but if of to in on at for with by from as is are was were be been it its this that these those we us our i me my you your he she they them their there here what which who whom when where why how not no so do does did have has had can could would should will just than then too very more most also into about over only all any each every some such up out one turns".split(" "))
+const stem = (w) => w.replace(/['’]s$/, "").replace(/(ing|ed|es|s|ly)$/, "")
+const stems = (text) => (text.toLowerCase().match(/[\p{L}][\p{L}'’-]*/gu) ?? []).filter((w) => !STOP.has(w) && w.length > 2).map((w) => [stem(w), w])
+function vocab(key) {
+  const own = new Set(stems(current().point).map(([s]) => s))
+  const mine = SERVES[key]
+  if (!mine) return own
+  const rest = new Set()
+  DRAFT_AT_LOAD.forEach((text, i) => { if (!mine.includes(i)) stems(text).forEach(([s]) => rest.add(s)) })
+  mine.filter((i) => !SERVES.set.includes(i) || key === "set").forEach((i) => stems(DRAFT_AT_LOAD[i]).forEach(([s]) => rest.has(s) || own.add(s)))
+  return own
+}
+const DRAFT_AT_LOAD = paragraphs.map((p) => p.textContent)
+const hits = (text, words) => [...new Map(stems(text).filter(([s]) => words.has(s))).values()]
+
+function fits(i) {
+  const key = current().key
+  if (reread[i]?.key === key) return reread[i].fits
+  if (SERVES[key]) return SERVES[key].includes(i)
+  return null
+}
+const faded = (i) => decided && !reading.has(i) && fits(i) === false
+const say = (text, id) => {
+  if (id) document.getElementById(id)?.remove()
+  $("#log").prepend(el("li", { textContent: text, id: id ?? "" }))
+}
+const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" })
+
+function drawStrata() {
+  const list = $("#strata")
+  list.replaceChildren()
+  for (let v = log.length - 1; v >= 0; v--) {
+    const entry = log[v]
+    const empty = !writtenUnder.includes(v)
+    /* A point tried again later, with nothing written under it this time, shows once: at its latest. */
+    if (empty && v < log.length - 1 && log.slice(v + 1).some((later) => later.point === entry.point)) continue
+    const chips = el("div", { className: "chips" })
+    paragraphs.forEach((p, i) => {
+      if (writtenUnder[i] !== v) return
+      const chip = el("button", { className: "chip", textContent: "¶" + (i + 1) })
+      chip.dataset.i = i
+      chip.classList.toggle("moved", i === moved)
+      chip.addEventListener("mouseenter", () => light(i))
+      chip.addEventListener("mouseleave", () => light(-1))
+      chip.addEventListener("click", () => p.scrollIntoView({ behavior: "smooth", block: "center" }))
+      chips.append(chip)
+    })
+    const again = el("button", { className: "again", textContent: "Use again", title: "Make this the point again. Paragraphs that argue it come back." })
+    again.addEventListener("click", () => {
+      say("Back to the point from " + fmt.format(entry.at) + ".")
+      setPoint(entry.point, entry.key)
+    })
+    const li = el("li", {},
+      ...(entry.point === current().point || log.slice(v + 1).some((later) => later.point === entry.point) ? [] : [again]),
+      el("span", { className: "when", textContent: (v === log.length - 1 ? "Now · " : "") + fmt.format(entry.at) }),
+      el("b", { className: "was", textContent: entry.point }),
+      chips)
+    li.title = "Why: " + entry.intent + "\nFor: " + entry.audience + "\nPoint: " + entry.point
+    li.classList.toggle("now", v === log.length - 1)
+    li.classList.toggle("empty", empty && v < log.length - 1)
+    list.append(li)
+  }
+  moved = -1
+  drawFades()
+}
+
+/* Fading is the whole signal: what doesn't argue the point steps back. With stagger, the editor is seen reading top to bottom. */
+function drawFades(stagger = 0) {
+  paragraphs.forEach((p, i) => {
+    const apply = () => {
+      p.classList.toggle("faded", faded(i))
+      p.classList.toggle("reading", reading.has(i))
+      const chip = $(`.chip[data-i="${i}"]`)
+      chip?.classList.toggle("faded", faded(i))
+      chip?.classList.toggle("reading", reading.has(i))
+      if (chip) chip.title = reading.has(i) ? "Reading your change" : faded(i) ? "Doesn't argue the current point" : "Paragraph " + (i + 1)
+    }
+    stagger ? setTimeout(apply, i * stagger) : apply()
+  })
+  drawNote()
+}
+
+function drawNote() {
+  if (!decided) return
+  const gone = paragraphs.map((p, i) => i).filter(faded).map((i) => "¶" + (i + 1))
+  const key = current().key
+  let text = gone.length
+    ? `${gone.join(", ")} ${gone.length > 1 ? "don't" : "doesn't"} argue this point, so ${gone.length > 1 ? "they have" : "it has"} faded. Nothing was deleted: hover to read, or change one and the editor reads it again.`
+    : "Every paragraph now argues this point."
+  if (isOwn(key)) text += " Your own line has no recorded reading, so this one is word overlap only."
+  if (key === "trust" && paragraphs[4].textContent.includes("started telling the truth"))
+    text += " One thing for your reader: ¶5 tells six people who like the meeting that it isn't where the truth gets told."
+  $("#rule").textContent = text
+}
+
+function light(i) { paragraphs.forEach((p, j) => p.classList.toggle("lit", i === j)) }
+
+/* Under each compass line, in a fainter hand: the draft's own sentence for that line. */
+function drawShadow() {
+  const now = current().key
+  for (const [key, lines] of Object.entries(SHADOW)) {
+    const box = $("#c-" + key).parentElement
+    box.querySelectorAll(".shade").forEach((node) => node.remove())
+    for (const line of lines) {
+      const present = paragraphs[line.at].textContent.includes(line.quote)
+      if (line.quote === $("#c-" + key).textContent) { /* the line is this sentence: say so only if the draft no longer has it */
+        if (!present) box.append(el("span", { className: "shade stale" }, el("span", { className: "where", textContent: "Your point quotes ¶" + (line.at + 1) + ", and you have since changed that sentence." })))
+        continue
+      }
+      const matches = !line.point || line.point === now
+      const status = !present ? "you changed this sentence; the editor would read it again"
+        : matches ? "matches your line"
+        : isOwn(now) ? "not yet read against your new line"
+        : key === "point" && log.some((entry) => entry.key === line.point) ? "argues your earlier point"
+        : "a second point, not on your compass"
+      const shade = el("span", { className: "shade" + (!present ? " stale" : !matches && !isOwn(now) ? " drift" : "") },
+        el("q", { textContent: line.quote }),
+        el("span", { className: "where", textContent: "Draft, ¶" + (line.at + 1) + " · " + status }))
+      shade.querySelector("q").addEventListener("click", () => { light(line.at); paragraphs[line.at].scrollIntoView({ behavior: "smooth", block: "center" }) })
+      box.append(shade)
+    }
+  }
+}
+
+/* The tally behind the question: how many words go to each point. Labels are recorded, counts are live. */
+function drawTally() {
+  const count = (list) => list.reduce((sum, i) => sum + words(paragraphs[i].textContent), 0)
+  const onlyTrust = SERVES.trust.filter((i) => !SERVES.set.includes(i))
+  const onlySet = SERVES.set.filter((i) => !SERVES.trust.includes(i))
+  $("#tally").textContent = `${count(onlyTrust)} words (¶${onlyTrust.map((i) => i + 1).join(", ¶")}) argue the second point. ${count(onlySet)} words (¶${onlySet.map((i) => i + 1).join(", ¶")}) argue yours.`
+}
+
+function decide() {
+  decided = true
+  $("#ask").hidden = true
+  paragraphs.forEach((p, i) => { before[i] = p.textContent })
+}
+/* Changing the point re-reads everything against it, so paragraphs can come back as well as fade.
+   Recorded readings cover the unedited text; a paragraph you edited is judged by what your edits did. */
+function setPoint(text, key) {
+  $("#c-point").textContent = text
+  log.push({ at: Date.now(), intent: COMPASS.intent, audience: COMPASS.audience, point: text, key })
+  decide()
+  const words = vocab(key)
+  paragraphs.forEach((p, i) => {
+    const now = hits(p.textContent, words)
+    if (isOwn(key)) reread[i] = { key, fits: now.length > 0 }
+    else if (p.textContent !== DRAFT_AT_LOAD[i]) {
+      const then = hits(DRAFT_AT_LOAD[i], words)
+      const added = now.some((w) => !then.some((t) => stem(t) === stem(w)))
+      reread[i] = { key, fits: added ? true : !now.length && then.length ? false : SERVES[key].includes(i) }
+    } else delete reread[i]
+  })
+  drawStrata()
+  drawShadow()
+  drawFades(140)
+}
+const isOwn = (key) => key.startsWith("own")
+
+$("#adopt").addEventListener("click", () => {
+  say("Point changed to your sentence from ¶6. The old point is still in the history.")
+  setPoint(POINTS.trust, "trust")
+})
+$("#keep").addEventListener("click", () => {
+  decide()
+  say("Point kept. ¶5–6 argue something else, so they faded. They are yours to keep or cut.")
+  drawFades(140)
+})
+$("#write").addEventListener("click", () => { $("#own").hidden = false; $("#own").focus() })
+$("#own").addEventListener("keydown", (event) => {
+  const text = event.target.value.replace(/\s+/g, " ").trim()
+  if (event.key !== "Enter" || !text) return
+  say("Point set in your own words.")
+  setPoint(text, "own" + log.length) /* no recorded reading exists for a line just typed: every paragraph is read by shared words */
+})
+
+/* Read a changed paragraph again once the writer pauses. Judge only what the change did:
+   new words from the point bring it back; losing all of them sends it away. Otherwise the earlier reading stands. */
+function readAgain(i) {
+  reading.delete(i)
+  const key = current().key
+  const words = vocab(key)
+  const now = hits(paragraphs[i].textContent, words)
+  const then = hits(before[i] ?? DRAFT_AT_LOAD[i], words)
+  const was = fits(i)
+  let next = was
+  const added = now.filter((w) => !then.some((t) => stem(t) === stem(w)))
+  if (isOwn(key)) next = now.length > 0
+  else if (added.length) next = true
+  else if (!now.length && then.length) next = false
+  reread[i] = { key, fits: next }
+  if (next !== was) {
+    say(next
+      ? `¶${i + 1} read again: it now uses “${added.slice(0, 2).join("”, “") || now[0]}”, words the paragraphs arguing your point use, so it came back.`
+      : `¶${i + 1} read again: it no longer shares words with your point or the paragraphs arguing it, so it faded.`, "re-" + i)
+  }
+  drawFades()
+}
+
+/* Editing is the writer's. A paragraph edited now was written under the current compass. */
+$(".draft").addEventListener("input", (event) => {
+  const p = event.target.closest?.("p") ?? getSelection().anchorNode?.parentElement?.closest("p")
+  const i = paragraphs.indexOf(p)
+  if (i >= 0 && writtenUnder[i] !== log.length - 1) { writtenUnder[i] = log.length - 1; moved = i; drawStrata() }
+  if (i >= 0 && decided) {
+    reading.add(i)
+    clearTimeout(timers[i])
+    timers[i] = setTimeout(() => readAgain(i), 1400)
+    drawFades()
+  }
+  drawShadow(); drawTally()
+})
+$(".draft").addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault() })
+
+drawShadow(); drawStrata(); drawTally()
+</script>
+</body>
+</html>
