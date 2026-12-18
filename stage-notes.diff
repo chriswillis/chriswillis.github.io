@@ -1,0 +1,61 @@
+--- a/markdown-editor.html	2026-12-18 05:10:53.281417109 +0000
++++ b/markdown-editor.html	2026-12-18 05:10:53.286244662 +0000
+@@ -975,6 +975,7 @@
+ </nav>
+ <div id="notes" role="dialog" aria-label="Editor notes" hidden>
+   <div class="share-head"><strong>Suggestions</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
++  <p id="notes-stage" hidden></p>
+   <p id="notes-empty">Nothing right now.</p>
+   <ol id="notes-list"></ol>
+   <footer>
+@@ -1711,6 +1712,12 @@
+ $("#stage").addEventListener("click", (event) => {
+   const next = event.target.closest("button")?.dataset.stage
+   if (!next || next === stage) return
++  /* Each stage keeps its own model notes: Refine's offers don't follow the writer into Draft, and
++     they are still there on the way back. A request still running was for the old stage, so it
++     stops. The editor never asks again by itself. */
++  asking?.abort()
++  stageNotes[stage] = aiNotes
++  aiNotes = stageNotes[next] ?? []
+   showStage(next)
+   scheduleSave()
+   updateLens()
+@@ -1978,7 +1985,9 @@
+ } catch {}
+ let skeleton = false
+ let notes = [] /* what the editor is asking right now */
+-let aiNotes = [] /* notes left by an outside AI editor through the API */
++let aiNotes = [] /* notes left by an outside AI editor through the API, for the stage showing */
++let stageNotes = {} /* the model notes each other stage had when the writer left it */
++const askedIn = new Set() /* stages the helper has been asked about for this document */
+ let adopted = [] /* wordings the writer accepted from an offer; marked so they stay visible */
+ const dismissed = new Set()
+ let lensBlock = null
+@@ -2121,6 +2130,9 @@
+   if ($("#notes").hidden) return
+   $("#notes-empty").hidden = notes.length > 0
+   $("#notes-empty").textContent = lensOn ? "Nothing right now." : "The editor is off."
++  const unasked = lensOn && !$("#ask-button").hidden && !askedIn.has(stage) && !aiNotes.length
++  $("#notes-stage").hidden = !unasked
++  if (unasked) $("#notes-stage").textContent = `The model hasn’t read this in ${stage[0].toUpperCase() + stage.slice(1)} yet. Ask the editor when you want it to.`
+   $("#lens-toggle").textContent = lensOn ? "Turn the editor off" : "Turn the editor on"
+   $("#notes-style").textContent = style.sentences >= 20 ? `From ${style.documents} ${voice?.samples ? "voice " + (style.documents === 1 ? "sample" : "samples") : style.documents === 1 ? "document" : "documents"}: about ${style.sentenceWords} words a sentence, ${style.paragraphWords} a paragraph.` : "Not enough writing yet to measure your style."
+   $("#notes-list").replaceChildren(
+@@ -2384,6 +2396,7 @@
+   const take = (event) => {
+     if (event?.type === "start") {
+       model = event.model ?? model
++      askedIn.add(stage)
+       api.clearNotes()
+     } else if (event?.type === "error") failed = String(event.message)
+     else if (event?.type === "note") {
+@@ -3704,6 +3717,8 @@
+   adopted = []
+   compassLog = []
+   aiNotes = []
++  stageNotes = {}
++  askedIn.clear()
+   asking?.abort()
+   showStage("refine")
+   dismissed.clear()

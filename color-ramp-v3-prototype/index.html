@@ -303,7 +303,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, E = Engine, R = RampDiffs, HC = HueCompass, D = Dialects;
-  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', snap: '', scheme: 'balanced' }; // snap: 'off' = show the worked-out ramp even though the color is one of the palette's own steps
+  var S = { color: '#9D58BA', pal: 'tailwind4', mode: 'through', bg: 'light', snap: '', scheme: 'balanced', wada: '' }; // wada: the Wada set picked (book number), kept in the link (Chris, 18 Dec) // snap: 'off' = show the worked-out ramp even though the color is one of the palette's own steps
   try { var q = new URLSearchParams(location.search); Object.keys(S).forEach(function (k) { if (q.get(k)) S[k] = q.get(k); }); } catch (e) {}
   S.snap = S.snap === 'off' ? 'off' : '';
   if (!PALETTES.some(function (p) { return p.id === S.pal; })) S.pal = 'tailwind4';
@@ -685,7 +685,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     var sn = JSON.stringify(S); if (hist[hist.length - 1] !== sn) hist.push(sn);
     if (hist.length > 60) hist.shift();
     setUndo(); clearTimeout(markT); markT = setTimeout(markPalettes, 80); // after paint: the first pass builds every palette
-    try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); if (S.scheme === 'balanced') us.delete('scheme'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
+    try { var us = new URLSearchParams(S); if (S.snap !== 'off') us.delete('snap'); if (S.scheme === 'balanced') us.delete('scheme'); if (!S.wada) us.delete('wada'); history.replaceState(null, '', '?' + us.toString()); } catch (e) {}
   }
   // The palette menu marks the systems that cannot build the current color, so they are known before choosing and the
   // arrow keys skip them. Done on settle only (it tries every palette).
@@ -910,11 +910,14 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   });
   // ---------- Wada pairings (wada.js): only worked out while the line is open ----------
   // Chris, 17-18 Dec: Wada's sets that hold your color; a color the palette has no step for (one that keeps his color) gets a new ramp.
-  var WA = Wada.make(E, PaletteBuilder.simulate), wadaKey = '', wadaPlan = null, wadaIx = 0, wadaRows = null, wadaLast = [], wadaOn = false; // wadaOn: once the line has been opened, its set's new ramps stay in the stage (Chris, 18 Dec: "they should stay")
+  var WA = Wada.make(E, PaletteBuilder.simulate), wadaKey = '', wadaPlan = null, wadaIx = 0, wadaRows = null, wadaLast = [], wadaOn = !!S.wada; // wadaOn: once the line has been opened, its set's new ramps stay in the stage (Chris, 18 Dec: "they should stay")
   // one plan per palette and color, shared by the line and the stage; a new color starts at the first set
   function wadaPlanFor(p, M, you) {
     var key = [p.id, you.hex, you.ramp.labs.map(hx).join('')].join('|');
-    if (key !== wadaKey) { try { wadaPlan = WA.plan({ pal: p, M: M, you: you }); } catch (e) { wadaPlan = null; } wadaKey = key; wadaIx = 0; }
+    if (key !== wadaKey) { try { wadaPlan = WA.plan({ pal: p, M: M, you: you }); } catch (e) { wadaPlan = null; } wadaKey = key; }
+    // the picked set (S.wada, from a click, the link or undo) if this color has it among the ten shown, else the first
+    var ix = wadaPlan ? wadaPlan.sets.slice(0, WADA_MAX).map(function (x) { return String(x.id); }).indexOf(String(S.wada)) : -1;
+    wadaIx = ix < 0 ? 0 : ix;
     return wadaPlan;
   }
   function wadaYou(m) { var b = m.ramps[0], c = b.cells[b.anchor]; return { hex: c.hex.toUpperCase(), lab: E.parse(c.hex), ramp: { steps: b.steps, labs: b.labs, anchor: b.anchor } }; }
@@ -925,7 +928,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
     if (dragging()) return wadaLast; // worked out once the gesture settles
     var h = hx(brand.labs[brand.anchor]).toUpperCase(), r = wadaPlanFor(p, M, { hex: h, lab: E.parse(h), ramp: { steps: brand.steps, labs: brand.labs, anchor: brand.anchor } });
     if (!r || !r.sets.length) return (wadaLast = []);
-    var s = r.sets[Math.max(0, Math.min(wadaIx, r.sets.length - 1))];
+    var s = r.sets[Math.max(0, Math.min(wadaIx, r.sets.length - 1))]; S.wada = String(s.id); // the link follows a new color's first set
     return (wadaLast = s.cols.filter(function (c) { return c.kind === 'new'; }).map(function (c) {
       return { id: 'wada-' + slug(c.name).replace(/^-+|-+$/g, ''), name: 'Wada ' + c.name, title: 'Wada ' + c.name, steps: c.ramp.map(function (x) { return x.step; }), labs: c.ramp.map(function (x) { return E.parse(x.hex); }), anchor: -1,
         meta: 'New ramp from Sanzo Wada\u2019s ' + c.name + ' in ' + poss(p.name.replace(/\s*\([^)]*\)$/, '')) + ' style, for his set ' + s.id + '.' };
@@ -969,7 +972,7 @@ details > summary { cursor: pointer; width: max-content; max-width: 100%; color:
   }
   $('wada').addEventListener('toggle', function () { if ($('wada').open) wadaOn = true; if (cur) render(); }); // opening adds the set's new ramps to the stage; they stay after it closes
   var WADA_MAX = 10; // sets shown at once, the palette-covered ones first
-  $('wdsets').addEventListener('click', function (e) { var b = e.target.closest('button[data-ix]'); if (!b) return; wadaIx = +b.dataset.ix; if (cur) render(); var nb = $('wdsets').querySelector('[data-ix="' + wadaIx + '"]'); if (nb) nb.focus(); });
+  $('wdsets').addEventListener('click', function (e) { var b = e.target.closest('button[data-ix]'); if (!b || !wadaPlan) return; S.wada = String(wadaPlan.sets[+b.dataset.ix].id); if (cur) render(); try { var us = new URLSearchParams(location.search); us.set('wada', S.wada); history.replaceState(null, '', '?' + us.toString()); } catch (e) {} var nb = $('wdsets').querySelector('[data-ix="' + wadaIx + '"]'); if (nb) nb.focus(); });
   $('wdbox').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.hex) copy(b.dataset.hex, 'Copied ' + b.dataset.hex); });
   $('wdhex').addEventListener('click', function () { if (!$('wada').open || !wadaPlan || !wadaPlan.sets.length) return; var s = wadaPlan.sets[wadaIx]; copy(s.cols.map(function (c) { return c.hex; }).join(', '), 'Copied ' + s.cols.length + ' hexes'); });
   $('wdcss').addEventListener('click', function () {
