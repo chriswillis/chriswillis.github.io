@@ -12,7 +12,8 @@ Writes
   assets/godzilla/nino34.json          Climate Reanalyzer daily Niño 3.4 SST (same shape the page fetches)
   assets/godzilla/crw-pacific-latest.png  NOAA Coral Reef Watch Pacific SST anomaly map
   assets/godzilla/manifest.json        dates each file above was saved
-  assets/godzilla/oni.json, hovmoller.json   (--weekly, via assets/godzilla/build-data.py)
+  assets/godzilla/oni.json, hovmoller.json   (--weekly, via assets/godzilla/build-data.py; on other
+                                       days hovmoller.json is retried if a failed Monday left it over a week old)
   assets/godzilla/roni.json            NOAA CPC Relative Oceanic Niño Index, by season
   assets/godzilla/heat-content.json    NOAA CPC equatorial upper-300 m temperature anomaly, monthly
   assets/godzilla/sst-world.json, sst-natlan.json   Climate Reanalyzer daily SST, world and North Atlantic (trial feeds)
@@ -231,10 +232,24 @@ trial("sst-natlan", "North Atlantic daily SST (Climate Reanalyzer)",
 write_json(GOD / "feeds.json", feeds)
 
 
+def hovmoller_age():
+    try:
+        made = json.loads((GOD / "hovmoller.json").read_text())["generated"]
+        return (dt.date.fromisoformat(TODAY) - dt.date.fromisoformat(made)).days
+    except Exception:  # noqa: BLE001
+        return 999
+
+
 if "--weekly" in sys.argv:
     @step("ONI and Hovmöller snapshots (assets/godzilla/build-data.py)")
     def _():
         subprocess.run([sys.executable, str(GOD / "build-data.py")], check=True, cwd=GOD)
+# Over 7 days (not 6) so Monday's daily run doesn't duplicate the weekly run 18 minutes later.
+# Only with the cached baseline: without it a rebuild is ~157 ERDDAP requests, too many to try daily.
+elif hovmoller_age() > 7 and (GOD / "clim-daily.json").exists():
+    @step(f"Hovmöller snapshot, {hovmoller_age()} days old, retried (assets/godzilla/build-data.py --hov-only)")
+    def _():
+        subprocess.run([sys.executable, str(GOD / "build-data.py"), "--hov-only"], check=True, cwd=GOD)
 
 write_json(manifest_path, manifest)
 print("Done." if not failures else f"Done with failures: {', '.join(failures)}")

@@ -4,6 +4,7 @@
     python3 assets/godzilla/build-data.py            # writes oni.json and hovmoller.json beside this script
     python3 assets/godzilla/build-data.py --oni-only
     python3 assets/godzilla/build-data.py --hov-only
+    python3 assets/godzilla/build-data.py --build-clim   # one-time: writes clim-daily.json (see below)
 
 Neither source sends CORS headers, so the page cannot fetch them live; this script
 pulls them and writes compact JSON that the page loads from the same origin.
@@ -15,9 +16,15 @@ pulls them and writes compact JSON that the page loads from the same origin.
                  against a 1991–2020 daily climatology computed here (so it matches the page's
                  other figures; ERDDAP's own `anom` field uses 1971–2000).
 
-Standard library only. Roughly 35 HTTP requests; a few minutes.
+  clim-daily.json  The 1991–2020 baseline for hovmoller.json, by calendar day (Feb 29 uses Feb 28).
+                 It never changes, so build it once with --build-clim (about 60 large requests,
+                 resumable: rerun after a failure and it carries on) and commit it. With it, a weekly
+                 run is about 7 requests; without it, the baseline is refetched every time (~157 requests),
+                 which CoastWatch ERDDAP tends to answer with HTTP 503.
+
+Standard library only.
 """
-import json, sys, time, datetime as dt, statistics, urllib.request, urllib.parse, pathlib
+import json, sys, time, random, tempfile, datetime as dt, statistics, urllib.request, urllib.error, urllib.parse, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 UA = {"User-Agent": "cewillis.com godzilla-el-nino build-data (python urllib)"}
@@ -32,16 +39,43 @@ WEEKS_BACK = 66                                # ~15 months
 CLIM_YEARS = range(1991, 2021)
 
 
-def get(url, retries=3):
+CLIM_PATH = HERE / "clim-daily.json"
+ERDDAP_GAP = 1.5          # seconds between ERDDAP requests: it answers bursts with HTTP 503
+_last_erddap = [0.0]
+
+
+def _retry_after(e):
+    try:
+        return min(300.0, float(e.headers.get("Retry-After")))
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def get(url, retries=6):
+    """Fetch text. ERDDAP calls are paced; 429/5xx and network errors back off exponentially
+    (5, 10, 20, 40, 80 s plus jitter, or the server's Retry-After); 400/404 fail at once."""
     for i in range(retries):
+        if "/erddap/" in url:
+            wait = _last_erddap[0] + ERDDAP_GAP - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            _last_erddap[0] = time.monotonic()
+        delay = None
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r:
                 return r.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404) or i == retries - 1:
+                raise
+            delay, err = _retry_after(e), e
         except Exception as e:  # noqa
             if i == retries - 1:
                 raise
-            print("  retry after error:", e, file=sys.stderr)
-            time.sleep(3 * (i + 1))
+            err = e
+        if delay is None:
+            delay = min(120, 5 * 2 ** i) + random.uniform(0, 3)
+        print(f"  retry in {delay:.0f}s after error: {err}", file=sys.stderr)
+        time.sleep(delay)
 
 
 # ---------------------------------------------------------------- ONI
@@ -115,6 +149,77 @@ def erddap_sst(dataset, dates, coverage_end=None):
     return out, lons
 
 
+def erddap_daily(dataset, t0, t1):
+    """Every day from t0 to t1 (ISO dates): {date: {lon: lat-mean sst}}, keyed by the dates ERDDAP returns."""
+    q = (f"{ERDDAP}{dataset}.json?sst"
+         f"[({t0}T12:00:00Z):1:({t1}T12:00:00Z)]"
+         f"[(0.0):1:(0.0)]"
+         f"[({LAT0}):{LAT_STRIDE}:({LAT1})]"
+         f"[({LON0}):{LON_STRIDE}:({LON1})]")
+    tbl = json.loads(get(q.replace("[", "%5B").replace("]", "%5D")))["table"]
+    cols = tbl["columnNames"]
+    it, ilo, isst = cols.index("time"), cols.index("longitude"), cols.index("sst")
+    acc = {}
+    for row in tbl["rows"]:
+        if row[isst] is not None:
+            acc.setdefault(row[it][:10], {}).setdefault(row[ilo], []).append(row[isst])
+    return {d: {lon: statistics.fmean(v) for lon, v in bylon.items()} for d, bylon in acc.items()}
+
+
+def build_clim():
+    """One-time: 1991–2020 daily climatology for the Hovmöller cells → clim-daily.json.
+    Progress is kept in a temp file after each half-year, so a rerun resumes where it stopped."""
+    prog_path = pathlib.Path(tempfile.gettempdir()) / "godzilla-clim-progress.json"
+    prog = json.loads(prog_path.read_text()) if prog_path.exists() else {"done": [], "sum": {}, "n": {}}
+    if prog["done"]:
+        print(f"Climatology: resuming, {len(prog['done'])} of {2 * len(CLIM_YEARS)} half-years already done")
+    for y in CLIM_YEARS:
+        for key, t0, t1 in ((f"{y}a", f"{y}-01-01", f"{y}-06-30"), (f"{y}b", f"{y}-07-01", f"{y}-12-31")):
+            if key in prog["done"]:
+                continue
+            for d, bylon in erddap_daily(DS_FINAL, t0, t1).items():
+                md = d[5:10]
+                if md == "02-29":                    # the weekly build maps Feb 29 to Feb 28
+                    continue
+                for lon, v in bylon.items():
+                    k = f"{lon:.3f}"
+                    prog["sum"].setdefault(md, {})[k] = prog["sum"].get(md, {}).get(k, 0.0) + v
+                    prog["n"].setdefault(md, {})[k] = prog["n"].get(md, {}).get(k, 0) + 1
+            prog["done"].append(key)
+            prog_path.write_text(json.dumps(prog))
+            print(f"  {key}", end="", flush=True)
+    print()
+    lons = sorted({float(k) for day in prog["sum"].values() for k in day})
+    days = {md: [round(prog["sum"][md][f"{l:.3f}"] / prog["n"][md][f"{l:.3f}"], 3) if f"{l:.3f}" in prog["sum"][md] else None
+                 for l in lons] for md in sorted(prog["sum"])}
+    years = sorted({min(prog["n"][md].values()) for md in days})
+    out = {
+        "generated": dt.date.today().isoformat(),
+        "source": f"NOAA OISST v2.1 daily SST via NOAA CoastWatch ERDDAP ({DS_FINAL})",
+        "baseline": f"{CLIM_YEARS[0]}-{CLIM_YEARS[-1]} mean of each calendar day, 5S-5N lat-mean, per longitude",
+        "lons": lons,
+        "days": days,
+    }
+    CLIM_PATH.write_text(json.dumps(out, separators=(",", ":")))
+    prog_path.unlink()
+    print(f"Climatology: {len(days)} days × {len(lons)} longitudes; years per day min {years[0]} → {CLIM_PATH.name}")
+
+
+def cached_clim(dates, lons):
+    """Climatology for each wanted date from clim-daily.json, or None if missing or for other cells."""
+    if not CLIM_PATH.exists():
+        return None
+    c = json.loads(CLIM_PATH.read_text())
+    if [round(l, 3) for l in c["lons"]] != [round(l, 3) for l in lons]:
+        print("  clim-daily.json is for different longitudes; ignoring it", file=sys.stderr)
+        return None
+    md = lambda d: "02-28" if d[5:10] == "02-29" else d[5:10]
+    if any(md(d) not in c["days"] for d in dates):
+        print("  clim-daily.json is missing days; ignoring it", file=sys.stderr)
+        return None
+    return [c["days"][md(d)] for d in dates]
+
+
 def weekly_dates(end, n):
     return [(end - dt.timedelta(days=7 * k)).isoformat() for k in range(n - 1, -1, -1)]
 
@@ -156,7 +261,17 @@ def build_hov():
     dates = [d for d in dates if d in sst]
 
     # climatology: same calendar dates in each of 1991–2020 (Feb 29 → Feb 28)
-    print(f"Hovmöller: climatology, {len(CLIM_YEARS)} years ...")
+    clim = cached_clim(dates, lons)
+    if clim is not None:
+        print(f"Hovmöller: climatology from {CLIM_PATH.name}")
+    else:
+        print(f"Hovmöller: no {CLIM_PATH.name} (build it once with --build-clim); fetching {len(CLIM_YEARS)} years ...")
+        clim = fetch_clim(dates, lons, end_final)
+    _finish_hov(dates, lons, sst, clim, missing, end_final)
+
+
+def fetch_clim(dates, lons, end_final):
+    """The slow path: the same calendar dates in each of 1991–2020 (Feb 29 → Feb 28), ~150 requests."""
     clim_acc = {d: [[] for _ in lons] for d in dates}
     for y in CLIM_YEARS:
         pairs = []                                   # (target index, date in year y)
@@ -185,7 +300,10 @@ def build_hov():
                         clim_acc[dates[i]][j].append(v)
         print(f"  {y}", end="", flush=True)
     print()
-    clim = [[statistics.fmean(c) if c else None for c in clim_acc[d]] for d in dates]
+    return [[statistics.fmean(c) if c else None for c in clim_acc[d]] for d in dates]
+
+
+def _finish_hov(dates, lons, sst, clim, missing, end_final):
     # smooth the climatology ±1 week along time
     sm = []
     for i in range(len(dates)):
@@ -218,6 +336,9 @@ def build_hov():
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if "--build-clim" in args:
+        build_clim()
+        sys.exit(0)
     if "--hov-only" not in args:
         build_oni()
     if "--oni-only" not in args:
