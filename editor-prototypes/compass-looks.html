@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
 <title>Compass looks by phase</title>
-<meta name="claude:search" content="A working prototype of a writing editor whose compass (why, for, point) can take five different looks. Switch between outline, draft and refine, type in the sample text, and watch each look respond. Plain white editor layout with a control bar at the bottom." />
+<meta name="claude:search" content="A working prototype of a writing editor whose compass (why, for, point) can take six different looks. The first sets the compass as the opening of a printed page. Switch between outline, draft and refine, type in the sample text, and watch each look respond. A control bar sits at the bottom." />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" />
 <style>
 /* Colours are the markdown editor's own. */
 :root {
@@ -17,6 +19,8 @@
   --line: light-dark(#e5e5e5, #303030);
   --soft: light-dark(#f4f4f2, #242424);
   --accent: light-dark(#2563a6, #6a9bcc);
+  --table: light-dark(#ececeb, #121212);
+  --wash: light-dark(#f3d868, #b8921f);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -70,6 +74,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #tri .dot circle { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
 #tri .dot.on circle { fill: var(--accent); }
 
+[data-out] #compass, [data-out] #head button { opacity: 0.28; }
+
+/* Page: the compass is the opening of the document, then its running head. Only ink and paper change. */
+#head { display: none; }
+[data-look="page"] body { background: var(--table); }
+[data-look="page"] #top { border: 0; background: var(--table); padding-bottom: 10px; }
+[data-look="page"] #desk { max-width: 780px; margin-block: 6px 32px; padding: 60px 80px 84px; background: var(--bg); border-radius: 3px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-family: "EB Garamond", Garamond, Georgia, serif; }
+[data-look="page"] #desk h2 { margin: 0 0 24px; font-size: clamp(32px, 5vw, 44px); font-weight: 400; line-height: 1.08; text-align: center; text-wrap: balance; }
+[data-look="page"] #text { font-size: 20px; line-height: 1.5; }
+[data-look="page"] #text p { hyphens: manual; }
+[data-look="page"] #compass { grid-template-columns: 1fr 1fr; gap: 20px 44px; margin: 0 0 46px; font-size: 18px; line-height: 1.32; }
+[data-look="page"] #compass div { display: block; text-align: center; text-wrap: balance; }
+[data-look="page"] #compass div:last-child { grid-column: 1 / -1; max-width: 480px; margin: 0 auto; font-size: 25px; line-height: 1.22; }
+[data-look="page"] #compass i { display: block; width: auto; margin-bottom: 2px; font-size: 16px; font-style: italic; line-height: 1.4; }
+[data-look="page"] #compass b { display: inline; padding: 1px 2px; }
+[data-look="page"] #head { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: 5fr 3fr 5fr; gap: 0 26px; max-width: 780px; margin: 0 auto; padding: 12px 28px; background: var(--bg); border-bottom: 1px solid var(--line); font: 15px/1.3 "EB Garamond", Garamond, Georgia, serif; transition: opacity 0.9s ease, visibility 0.3s; }
+[data-look="page"] #head:not(.on) { visibility: hidden; opacity: 0; }
+#head button { transition: opacity 0.9s ease; padding: 0; border: 0; background: none; font: inherit; text-align: left; align-self: start; }
+#head i { color: var(--muted); }
+#head span { transition: color 1.1s ease; }
+[data-look="page"][data-phase="refine"] .chosen { background: color-mix(in srgb, var(--wash) 42%, transparent); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+::highlight(wash1) { background: color-mix(in srgb, var(--wash) 12%, transparent); }
+::highlight(wash2) { background: color-mix(in srgb, var(--wash) 25%, transparent); }
+::highlight(wash3) { background: color-mix(in srgb, var(--wash) 42%, transparent); }
+
 /* The prototype's own controls, apart from the editor */
 #dock { position: sticky; bottom: 0; z-index: 4; padding: 10px 20px 14px; border-top: 1px solid var(--line); background: var(--soft); }
 #dock > div { max-width: 1120px; margin: 0 auto; }
@@ -113,6 +142,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   #dock .btn { padding: 0 10px; }
   #dock { padding-block: 6px 10px; }
   #say { grid-template-columns: 1fr; font-size: 13.5px; }
+  [data-look="page"] #desk { margin-block: 0 16px; padding: 32px 22px 52px; border-radius: 0; }
+  [data-look="page"] #text { font-size: 18.5px; }
+  [data-look="page"] #compass { gap: 14px 20px; margin-bottom: 32px; font-size: 16px; }
+  [data-look="page"] #compass div:last-child { font-size: 21px; }
+  [data-look="page"] #head { grid-template-columns: 1fr; padding: 8px 22px; }
+  [data-look="page"] #head button:not(.lead) { display: none; }
+  #dock .group button { flex: 1 0 auto; }
   #tri { width: 128px; padding: 4px; background: var(--bg); border-radius: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
@@ -126,6 +162,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
       <button data-phase="outline">Outline</button><button data-phase="draft">Draft</button><button data-phase="refine">Refine</button>
     </div>
   </div>
+  <div id="head"></div>
   <section id="compass" aria-label="Compass. Click a line to change it">
     <div><i>Why</i><b id="line-0" contenteditable="true" role="textbox" aria-label="Why" spellcheck="false"></b></div>
     <div><i>For</i><b id="line-1" contenteditable="true" role="textbox" aria-label="For" spellcheck="false"></b></div>
@@ -226,6 +263,13 @@ function readSentence(text) {
 
 /* What each look does, and where it lets you down, in each phase. */
 const LOOKS = {
+  page: { name: "Page",
+    does: { outline: "Your compass opens the piece, set like a title page. Its words are pale until an idea in the outline uses them.",
+      draft: "Scroll and the compass becomes the running head. It pales while you type. When you stop, the line you’ve been away from longest is darkest.",
+      refine: "The sentences that serve your point carry a wash of the same colour as the line. Click Why or For to see theirs instead." },
+    fails: { outline: "The compass takes the top of the page, so the outline starts lower down.",
+      draft: "It is so quiet that you may forget it is there.",
+      refine: "Bare paper isn’t a fault. If you start writing to fill the page with colour, the wash has failed." } },
   ink: { name: "Ink",
     does: { outline: "A compass word turns dark once an idea in your outline picks it up. Pale words are promises nothing supports yet.",
       draft: "The ink dries. Words you used in the last few sentences are dark, then they pale as you move on.",
@@ -262,10 +306,15 @@ const LOOKS = {
       draft: "It sits close to the words, where any change is hardest to ignore.",
       refine: "It shares the margin with the editor’s notes, so the two will compete." } },
 }
+const START = { outline: "page", draft: "page", refine: "page" }
 const PICK = { outline: "ink", draft: "tide", refine: "plumb" }
+/* Page is made of three behaviours, one a phase. Two of them are the looks it borrows from. */
+const BLEND = { outline: "ink", draft: "tide", refine: "wash" }
+const kind = () => (look[phase] === "page" ? BLEND[phase] : look[phase])
+let washed = 2 /* which compass line the wash shows */
 
 let phase = "outline"
-let look = { ...PICK }
+let look = { ...START }
 let lines = [...LINES]
 let texts = {}
 let units = []       /* one per paragraph: { p, sentences: [{ start, end, s, hits }], s } */
@@ -276,7 +325,7 @@ let pauseTimer, goneTimer, robot = 0
 const text = $("#text"), over = $("#over"), root = document.documentElement
 const calm = matchMedia("(prefers-reduced-motion: reduce)")
 const store = { get() { try { return JSON.parse(localStorage.getItem("compass-looks")) } catch { return null } }, set(v) { try { localStorage.setItem("compass-looks", JSON.stringify(v)) } catch {} } }
-const save = () => { texts[phase] = paras().map((p) => p.textContent); store.set({ phase, look, lines, texts }) }
+const save = () => { texts[phase] = paras().map((p) => p.textContent); store.set({ v: 2, phase, look, lines, texts }) }
 const paras = () => [...text.children]
 
 /* ---- Reading ---- */
@@ -325,10 +374,15 @@ function draw() {
   document.querySelectorAll("#looks button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === look[phase]))
   $("#does").textContent = LOOKS[look[phase]].does[phase]
   $("#fails").textContent = LOOKS[look[phase]].fails[phase]
+  const paged = look[phase] === "page", home = $("#compass")
+  if (paged && home.parentElement.id !== "desk") $("#desk h2").after(home)
+  if (!paged && home.parentElement.id !== "top") $("#top").append(home)
+  drawWash()
   if (look[phase] !== "plumb") { $("#plumb")?.remove(); shown = [] }
   if (look[phase] !== "triangle") $("#tri")?.remove()
   if (look[phase] !== "beside") { over.querySelectorAll(".tag").forEach((n) => n.remove()); light() }
   drawLines()
+  runningHead()
   if (look[phase] === "plumb") drawPlumb()
   if (look[phase] === "triangle") drawTriangle()
   if (look[phase] === "beside") drawBeside()
@@ -336,9 +390,9 @@ function draw() {
 
 /* Ink and Tide live in the three lines themselves. The other looks leave the lines plain. */
 function drawLines() {
-  const kind = look[phase]
+  const way = kind()
   const level = lines.map(() => new Map())
-  if (kind === "ink") {
+  if (way === "ink") {
     const flat = units.flatMap((u, i) => u.sentences.map((x) => ({ ...x, i })))
     let here = flat.length - 1
     flat.forEach((x, n) => { if (x.i < cur || (x.i === cur && x.start <= caret)) here = n })
@@ -351,15 +405,34 @@ function drawLines() {
   const sums = [0, 1, 2].map((k) => recent.reduce((n, u) => n + u.s[k], 0))
   const away = recent.some((u) => u.sentences.length) ? sums.indexOf(Math.min(...sums)) : -1
   lines.forEach((line, k) => {
-    const b = $("#line-" + k)
-    b.style.color = kind === "tide" && away >= 0 && k !== away ? "var(--pale)" : ""
-    if (document.activeElement === b) return
-    if (b.textContent !== line || !b.firstElementChild) b.replaceChildren(...line.split(/(\s+)/).map((w) => /\S/.test(w) ? el("span", { textContent: w }) : w))
-    for (const span of b.children) {
-      const w = tokens(span.textContent.toLowerCase())[0] ?? ""
-      span.style.color = kind === "ink" ? `color-mix(in srgb, var(--fg) ${Math.round((level[k].get(w) ?? 0) * 100)}%, var(--pale))` : ""
+    for (const b of [$("#line-" + k), $("#head-" + k)]) {
+      b.style.color = way === "tide" && away >= 0 && k !== away ? "var(--pale)" : ""
+      b.classList.toggle("chosen", k === washed)
+      if (document.activeElement === b) continue
+      if (b.textContent !== line || !b.firstElementChild) b.replaceChildren(...line.split(/(\s+)/).map((w) => /\S/.test(w) ? el("span", { textContent: w }) : w))
+      for (const span of b.children) {
+        const w = tokens(span.textContent.toLowerCase())[0] ?? ""
+        span.style.color = way === "ink" ? `color-mix(in srgb, var(--fg) ${Math.round((level[k].get(w) ?? 0) * 100)}%, var(--pale))` : ""
+      }
     }
+    /* A phone has room for one line in the running head: the one that matters now. */
+    $("#head-" + k).parentElement.classList.toggle("lead", k === (way === "tide" && away >= 0 ? away : way === "wash" ? washed : 2))
   })
+}
+function runningHead() {
+  const past = look[phase] === "page" && $("#compass").getBoundingClientRect().bottom < $("#top").getBoundingClientRect().bottom + 10
+  $("#head").classList.toggle("on", past)
+}
+
+/* Wash: the paper takes colour under the sentences that serve the chosen line, in three strengths. */
+function drawWash() {
+  if (!window.Highlight) return
+  const sets = [new Highlight(), new Highlight(), new Highlight()]
+  if (kind() === "wash") for (const u of units) for (const x of u.sentences) {
+    const v = x.s[washed], n = v >= 0.85 ? 2 : v >= 0.65 ? 1 : v >= 0.45 ? 0 : -1
+    if (n >= 0) sets[n].add(rangeOf(u.p, x.start, x.end))
+  }
+  sets.forEach((h, n) => CSS.highlights.set("wash" + (n + 1), h))
 }
 
 /* Plumb line: distance from the text is distance from the point. Nothing else moves it. */
@@ -493,7 +566,7 @@ function keyOf(i) {
 /* ---- Typing ---- */
 function typed(stop) {
   typing = true
-  if (look[phase] === "tide" && !goneTimer) goneTimer = setTimeout(() => { $("#compass").style.opacity = 0.28 }, 500)
+  if (kind() === "tide" && !goneTimer) goneTimer = setTimeout(() => root.setAttribute("data-out", ""), 500)
   clearTimeout(pauseTimer)
   pauseTimer = setTimeout(rest, 1100)
   if (stop) read()
@@ -502,7 +575,7 @@ function typed(stop) {
 function rest() {
   clearTimeout(pauseTimer); clearTimeout(goneTimer); goneTimer = 0
   typing = false
-  $("#compass").style.opacity = ""
+  root.removeAttribute("data-out")
   read(); save()
 }
 function follow() {
@@ -533,9 +606,20 @@ for (let k = 0; k < 3; k++) {
   const b = $("#line-" + k)
   b.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); b.blur() } })
   b.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\s+/g, " ")) })
-  b.addEventListener("focus", () => { b.textContent = lines[k] })
+  b.addEventListener("focus", () => { washed = k; b.textContent = lines[k]; draw() })
   b.addEventListener("blur", () => { lines[k] = b.textContent.replace(/\s+/g, " ").trim() || LINES[k]; b.replaceChildren(); read(); save() })
 }
+
+NAMES.forEach((name, k) => {
+  const b = el("button", { title: name }, el("i", { textContent: name + " " }), el("span", { id: "head-" + k }))
+  b.addEventListener("click", () => {
+    /* On a phone only one line shows here, so a tap moves to the next. */
+    washed = innerWidth <= 700 && phase === "refine" ? (k + 1) % 3 : k
+    draw()
+    if (phase !== "refine") scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" })
+  })
+  $("#head").append(b)
+})
 
 /* "Watch it write": the same input path, with a stand-in writer who pauses where a person would. */
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -594,24 +678,24 @@ $("#looks").addEventListener("click", (e) => {
   if (!l) return
   look[phase] = l
   if ($("#same").checked) for (const p of PHASES) look[p] = l
-  $("#compass").style.opacity = ""
+  root.removeAttribute("data-out")
   hash(); draw(); save()
 })
 $("#same").addEventListener("change", (e) => {
   look = e.target.checked ? Object.fromEntries(PHASES.map((p) => [p, look[phase]])) : { ...PICK, [phase]: look[phase] }
   draw(); save()
 })
-$("#reset").addEventListener("click", () => { texts = {}; lines = [...LINES]; look = { ...PICK }; $("#same").checked = false; hash(); fill() })
+$("#reset").addEventListener("click", () => { texts = {}; lines = [...LINES]; look = { ...START }; washed = 2; $("#same").checked = true; hash(); fill() })
 addEventListener("hashchange", () => { save(); route(); fill() })
 
 const saved = store.get()
-if (saved) { phase = PHASES.includes(saved.phase) ? saved.phase : phase; for (const p of PHASES) if (LOOKS[saved.look?.[p]]) look[p] = saved.look[p]; if (saved.lines?.length === 3) lines = saved.lines; texts = saved.texts ?? {} }
-$("#same").checked = new Set(Object.values(look)).size === 1
+if (saved) { phase = PHASES.includes(saved.phase) ? saved.phase : phase; for (const p of PHASES) if (saved.v === 2 && LOOKS[saved.look?.[p]]) look[p] = saved.look[p]; if (saved.lines?.length === 3) lines = saved.lines; texts = saved.texts ?? {} }
 route()
+$("#same").checked = new Set(Object.values(look)).size === 1
 fill()
 const ro = new ResizeObserver(() => { draw(); placeTriangle() })
 ro.observe($("#desk"))
-addEventListener("scroll", placeTriangle, { passive: true })
+addEventListener("scroll", () => { placeTriangle(); runningHead() }, { passive: true })
 }
 </script>
 </body>
