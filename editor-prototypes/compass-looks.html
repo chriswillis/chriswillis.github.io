@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Compass looks by phase</title>
+<meta name="claude:search" content="A working prototype of a writing editor whose compass (why, for, point) can take five different looks. Switch between outline, draft and refine, type in the sample text, and watch each look respond. Plain white editor layout with a control bar at the bottom." />
+<style>
+/* Colours are the markdown editor's own. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #191919);
+  --fg: light-dark(#191919, #efefef);
+  --muted: light-dark(#666666, #9c9c9c);
+  --pale: light-dark(#949494, #787878);
+  --line: light-dark(#e5e5e5, #303030);
+  --soft: light-dark(#f4f4f2, #242424);
+  --accent: light-dark(#2563a6, #6a9bcc);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding: 110px 0 150px; }
+[hidden] { display: none !important; }
+body { display: flex; flex-direction: column; min-height: 100vh; margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The editor: phase switch and compass strip */
+#top { position: sticky; top: 0; z-index: 3; padding: 10px 20px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
+#top .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#top h1 { margin: 0; font-size: 14px; font-weight: 600; }
+.group { display: flex; gap: 2px; }
+.group button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.group button:hover { color: var(--fg); }
+.group button[aria-pressed="true"] { background: var(--soft); color: var(--fg); font-weight: 600; }
+#compass { display: grid; grid-template-columns: 5fr 3fr 5fr; gap: 4px 28px; margin-top: 8px; font-size: 14.5px; line-height: 1.4; transition: opacity 0.9s ease; }
+#compass div { display: flex; gap: 8px; }
+#compass i { flex: none; width: 38px; color: var(--muted); font-size: 13px; font-style: normal; line-height: 1.6; }
+#compass b { flex: 1; font-weight: 400; outline: none; border-radius: 3px; transition: color 0.8s ease; }
+#compass b:focus { box-shadow: 0 1px 0 var(--accent); }
+#compass span { transition: color 1.1s ease; }
+
+/* The page */
+#desk { position: relative; flex: 1 0 auto; width: 100%; max-width: 660px; margin: 0 auto; padding: 40px 0 60px; }
+#text { outline: none; font-size: 17px; }
+#desk h2 { margin: 0 0 18px; font-size: 1.7em; line-height: 1.2; }
+#text p { margin: 0 0 17px; }
+[data-phase="outline"] #text p { position: relative; margin-bottom: 11px; padding-left: 20px; }
+[data-phase="outline"] #text p::before { content: ""; position: absolute; left: 3px; top: 0.72em; width: 5px; height: 5px; border-radius: 50%; background: var(--pale); }
+::highlight(lit) { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+
+/* The looks draw here, over the page, and never inside the text */
+#over { position: absolute; inset: 0; pointer-events: none; }
+#plumb { position: absolute; left: -58px; top: 0; width: 50px; height: 100%; overflow: visible; }
+#plumb line { stroke: var(--line); stroke-width: 1; }
+#plumb path { fill: none; stroke: var(--accent); stroke-width: 1.75; stroke-linecap: round; }
+#plumb circle { fill: var(--accent); }
+.tag { position: absolute; left: calc(100% + 26px); width: 190px; font-size: 13px; line-height: 1.4; color: var(--muted); animation: arrive 0.9s ease both; }
+.tag button { display: block; padding: 1px 0; border: 0; background: none; text-align: left; pointer-events: auto; }
+.tag button:hover { color: var(--accent); }
+.tag em { color: var(--accent); font-style: normal; font-weight: 600; }
+@keyframes arrive { from { opacity: 0; } }
+#tri { position: fixed; z-index: 2; width: 196px; overflow: visible; }
+#tri polygon { fill: none; stroke: var(--line); stroke-width: 1.5; }
+#tri text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+#tri polyline { fill: none; stroke: var(--accent); stroke-width: 1; opacity: 0.45; }
+#tri .dot { transition: transform 0.9s cubic-bezier(0.3, 0, 0.2, 1); }
+#tri .dot circle { fill: var(--bg); stroke: var(--accent); stroke-width: 1.5; }
+#tri .dot.on circle { fill: var(--accent); }
+
+/* The prototype's own controls, apart from the editor */
+#dock { position: sticky; bottom: 0; z-index: 4; padding: 10px 20px 14px; border-top: 1px solid var(--line); background: var(--soft); }
+#dock > div { max-width: 1120px; margin: 0 auto; }
+#dock .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+#dock .group button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+#dock .push { margin-left: auto; }
+#dock label { display: flex; align-items: center; gap: 7px; min-height: 36px; color: var(--muted); font-size: 14px; cursor: pointer; }
+#dock input { width: 17px; height: 17px; accent-color: var(--accent); }
+.btn { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 14px; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); }
+.btn.main { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+#say { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 36px; margin-top: 8px; font-size: 14px; line-height: 1.45; }
+#say p { margin: 0; }
+#say p + p { color: var(--muted); }
+#fine { margin-top: 6px; color: var(--muted); font-size: 13px; }
+#fine summary { cursor: pointer; }
+#fine p { max-width: 80ch; margin: 4px 0 0; }
+
+@media (max-width: 1100px) {
+  #desk { padding-inline: 52px 24px; }
+  #plumb { left: 4px; width: 38px; }
+  /* No side margin to use: the note sits in the gap under the paragraph instead. */
+  [data-look="beside"] #text p { margin-bottom: 34px; }
+  .tag { left: 52px; right: 24px; width: auto; display: flex; gap: 12px; white-space: nowrap; overflow: hidden; }
+  [data-phase="outline"] .tag { left: 72px; }
+}
+@media (max-width: 700px) {
+  #top, #dock { padding-inline: 16px; }
+  #top h1 { display: none; }
+  #top .group { flex: 1; }
+  #top .group button { flex: 1; }
+  #compass { grid-template-columns: 1fr; font-size: 14px; }
+  #desk { padding: 24px 16px 40px 46px; }
+  .tag { left: 46px; right: 16px; }
+  [data-phase="outline"] .tag { left: 66px; }
+  [data-look="triangle"] #desk { padding-left: 16px; }
+  #text { font-size: 16px; }
+  #dock .group { width: 100%; overflow-x: auto; }
+  #dock .group button { flex: 1; padding: 0 8px; }
+  #dock .row { gap: 6px 10px; }
+  #dock .btn { padding: 0 10px; }
+  #dock { padding-block: 6px 10px; }
+  #say { grid-template-columns: 1fr; font-size: 13.5px; }
+  #tri { width: 128px; padding: 4px; background: var(--bg); border-radius: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="row">
+    <h1>The hour we could have back</h1>
+    <div class="group" id="phases" role="group" aria-label="Phase">
+      <button data-phase="outline">Outline</button><button data-phase="draft">Draft</button><button data-phase="refine">Refine</button>
+    </div>
+  </div>
+  <section id="compass" aria-label="Compass. Click a line to change it">
+    <div><i>Why</i><b id="line-0" contenteditable="true" role="textbox" aria-label="Why" spellcheck="false"></b></div>
+    <div><i>For</i><b id="line-1" contenteditable="true" role="textbox" aria-label="For" spellcheck="false"></b></div>
+    <div><i>Point</i><b id="line-2" contenteditable="true" role="textbox" aria-label="Point" spellcheck="false"></b></div>
+  </section>
+</header>
+
+<main id="desk">
+  <h2>The hour we could have back</h2>
+  <article id="text" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Your text" spellcheck="false"></article>
+  <div id="over"></div>
+</main>
+
+<aside id="dock" aria-label="Prototype controls">
+  <div>
+    <div class="row">
+      <div class="group" id="looks" role="group" aria-label="Compass look"></div>
+      <label><input type="checkbox" id="same" /> Same look in all</label>
+      <button class="btn main push" id="write">Watch it write</button>
+      <button class="btn" id="reset">Reset</button>
+    </div>
+    <div id="say"><p id="does"></p><p id="fails"></p></div>
+    <details id="fine"><summary>What is real here</summary>
+      <p>The sample sentences carry readings that Claude wrote by hand, standing in for a model. Anything you type or change is read by matching words and a short list of related words, so it can be fooled. Nothing here calls a model, and nothing changes your text. You can edit the three compass lines too.</p>
+    </details>
+  </div>
+</aside>
+
+<script>
+{
+const $ = (s, root = document) => root.querySelector(s)
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+const svg = (tag, attrs = {}, ...kids) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) n.setAttribute(k, attrs[k]); n.append(...kids); return n }
+const PHASES = ["outline", "draft", "refine"]
+const NAMES = ["Why", "For", "Point"]
+const LINES = [
+  "Persuade the leadership team to trial a written weekly update in place of the status meeting",
+  "Six department heads who like the meeting",
+  "A written update gives everyone the hour back and leaves a better record",
+]
+
+/* Sample sentences with their recorded readings: how far each serves Why, For, Point (0 to 1).
+   One inner array per paragraph. */
+const FULL = [
+  [["Every Monday at nine, twelve of us sit in the glass room and take turns saying what we did last week.", 0.3, 0.7, 0.45]],
+  [["I have been in that room for three years.", 0.1, 0.7, 0.2],
+   ["I know who will talk longest, who will say “no blockers”, and who will answer email under the table.", 0.2, 0.6, 0.35],
+   ["Nobody is behaving badly.", 0.2, 0.95, 0.15],
+   ["The format asks for nothing more.", 0.35, 0.5, 0.4]],
+  [["Going forward, if we want to leverage the time of our most senior people, we need to recognise that a meeting whose only purpose is to transfer information from one head to eleven others, at the speed of speech, with no record afterwards except what each person happens to remember, is the most expensive way we could have chosen to do something a page of writing does better.", 0.6, 0.3, 0.95]],
+  [["When I ran the support team remotely for a year, we had no status meeting at all.", 0.7, 0.2, 0.6],
+   ["People wrote two paragraphs on Friday.", 0.6, 0.15, 0.7],
+   ["What surprised me was not the time we saved.", 0.1, 0.1, 0.45],
+   ["It was that people started telling the truth.", 0.1, 0.05, 0.1],
+   ["It is easier to write “I am stuck” than to say it in front of eleven colleagues.", 0.1, 0.2, 0.12]],
+  [["Trust, it turns out, is built in writing as much as in rooms.", 0.1, 0.1, 0.08],
+   ["A written update is a small weekly act of candour, and candour compounds.", 0.25, 0.1, 0.15]],
+  [["So here is the proposal: for six weeks, replace Monday’s meeting with a written update, due Friday at four.", 1, 0.4, 0.75],
+   ["Everyone gets the hour back, and we get a record we can search.", 0.5, 0.3, 1]],
+  [["Every Monday at nine, twelve of us could be doing something else.", 0.3, 0.5, 0.75]],
+]
+const IDEAS = [
+  [["Monday at nine: twelve of us, one glass room", 0.3, 0.7, 0.4]],
+  [["Nobody is behaving badly. It’s the format", 0.3, 0.95, 0.2]],
+  [["Talking is the slowest way to pass on a fact", 0.4, 0.2, 0.7]],
+  [["The year I ran support with no status meeting", 0.6, 0.1, 0.5]],
+  [["People told the truth when they wrote it down", 0.1, 0.1, 0.15]],
+  [["The ask: a six week trial, written, due Friday", 1, 0.4, 0.7]],
+]
+const SAMPLE = { outline: IDEAS, draft: FULL.slice(0, 4), refine: FULL }
+/* What "Watch it write" types, a paragraph at a time. In Refine it adds a sentence to the trust paragraph. */
+const SCRIPT = {
+  outline: [[["What a searchable record settles later: who promised what", 0.4, 0.2, 1]], [["What they like about the meeting, and how to keep it", 0.4, 1, 0.1]]],
+  draft: [FULL[4], FULL[5]],
+  refine: [[["It is also a record: what was stuck in March is still there to read in June.", 0.3, 0.2, 0.95]]],
+}
+const KNOWN = new Map()
+for (const set of [FULL, IDEAS, ...Object.values(SCRIPT)]) for (const para of set) for (const [t, ...s] of para) KNOWN.set(t, s)
+
+/* The live reader: the compass's own words, plus a few relatives of each. */
+const KIN = [
+  "written write writes writing wrote page paragraph paragraphs", "hour hours minute minutes time", "record records search searchable remember afterwards archive",
+  "everyone everybody twelve us all", "meeting meetings room", "update updates", "weekly week weeks friday monday", "trial try test pilot experiment",
+  "persuade proposal propose ask case convince", "leadership leaders senior", "heads head colleagues", "like enjoy love fond",
+].map((s) => new Set(s.split(" ")))
+const STOP = new Set("a an the and or but if of to in on at for with by from as is are was were be it its this that who we our i you your they them their there here what which when where how not no so do does did have has had can could would should will just than then too very more most also into about over only any each some such up out one back give gives leave leaves place better".split(" "))
+const stem = (w) => w.toLowerCase().replace(/['’]s$/, "").replace(/(ing|ed|es|s|ly)$/, "")
+const tokens = (t) => t.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
+const meets = (a, b) => stem(a) === stem(b) || KIN.some((k) => k.has(a) && k.has(b))
+const content = (t) => tokens(t.toLowerCase()).filter((w) => !STOP.has(w))
+/* A sentence is recorded if its text is one of the samples and the compass is still the sample compass. */
+function readSentence(text) {
+  const words = content(text)
+  const hits = lines.map((line) => new Set(content(line).filter((c) => words.some((w) => meets(c, w)))))
+  const recorded = lines.every((l, i) => l === LINES[i]) && KNOWN.get(text)
+  return { hits, s: recorded || hits.map((h, i) => Math.min(1, h.size / Math.min(3, content(lines[i]).length || 1))) }
+}
+
+/* What each look does, and where it lets you down, in each phase. */
+const LOOKS = {
+  ink: { name: "Ink",
+    does: { outline: "A compass word turns dark once an idea in your outline picks it up. Pale words are promises nothing supports yet.",
+      draft: "The ink dries. Words you used in the last few sentences are dark, then they pale as you move on.",
+      refine: "Dark words belong to the paragraph your cursor is in. Click through the piece and watch the point fill and empty." },
+    fails: { outline: "It knows words, not meaning. An idea can earn its place without using any of them.",
+      draft: "Words changing colour at the top of the page may pull your eye up while you write.",
+      refine: "The trust paragraph lights “written update” although it argues something else." } },
+  tide: { name: "Tide",
+    does: { outline: "The compass goes out while you type and comes back when you stop. The line your ideas serve least returns darkest.",
+      draft: "The compass goes out while you type and comes back when you stop. The line you’ve been away from longest returns darkest.",
+      refine: "Goes out while you type. When you stop, the darkest line is the one this paragraph serves least." },
+    fails: { outline: "You stop often when outlining, so it rarely has a reason to leave.",
+      draft: "It says nothing until you stop. If you never pause, you never hear from it.",
+      refine: "It names a line, not the sentence to fix. That is too vague for editing." } },
+  plumb: { name: "Plumb",
+    does: { outline: "A line hangs beside your ideas. Close to the text means close to your point, and it swings out as an idea moves away.",
+      draft: "The line is let out as you write. Its end stays beside your cursor and swings out as you leave the point.",
+      refine: "The line bends sentence by sentence, so you can see exactly where the piece leaves the point and where it returns." },
+    fails: { outline: "Ideas get shuffled in an outline, so the bends mean little until the order settles.",
+      draft: "A swing can read as a telling-off while you’re exploring. Good drafts wander.",
+      refine: "Straight isn’t the goal. An opening scene should hang away from the point." } },
+  triangle: { name: "Triangle",
+    does: { outline: "One dot for each idea, nearest the line it serves. An empty corner is a line with nothing behind it.",
+      draft: "One dot for where you are now, with a trail behind it. Outside the triangle means none of the three.",
+      refine: "One dot for each paragraph. The filled one holds your cursor, and dots outside serve none of the three." },
+    fails: { outline: "You have to learn to read it. The words have to do that work on day one.",
+      draft: "A dot that moves while you write is something to watch instead of writing.",
+      refine: "It shows balance across the piece, not which sentence to change." } },
+  beside: { name: "Beside",
+    does: { outline: "Each idea wears the name of the line it serves. An idea with no name hasn’t found its job.",
+      draft: "The compass line you’re serving follows your cursor down the margin. It is blank when you’re serving none.",
+      refine: "Names beside your paragraph. Point at one and it lights the sentence doing that job." },
+    fails: { outline: "Labels on everything can make an outline feel like a form.",
+      draft: "It sits close to the words, where any change is hardest to ignore.",
+      refine: "It shares the margin with the editor’s notes, so the two will compete." } },
+}
+const PICK = { outline: "ink", draft: "tide", refine: "plumb" }
+
+let phase = "outline"
+let look = { ...PICK }
+let lines = [...LINES]
+let texts = {}
+let units = []       /* one per paragraph: { p, sentences: [{ start, end, s, hits }], s } */
+let cur = 0          /* the paragraph holding the cursor */
+let caret = 0        /* and the cursor's offset in it */
+let typing = false
+let pauseTimer, goneTimer, robot = 0
+const text = $("#text"), over = $("#over"), root = document.documentElement
+const calm = matchMedia("(prefers-reduced-motion: reduce)")
+const store = { get() { try { return JSON.parse(localStorage.getItem("compass-looks")) } catch { return null } }, set(v) { try { localStorage.setItem("compass-looks", JSON.stringify(v)) } catch {} } }
+const save = () => { texts[phase] = paras().map((p) => p.textContent); store.set({ phase, look, lines, texts }) }
+const paras = () => [...text.children]
+
+/* ---- Reading ---- */
+/* The compass answers at a full stop or a pause, never on a keystroke. A sentence still being typed is left alone. */
+function read() {
+  const list = paras()
+  cur = Math.max(0, Math.min(cur, list.length - 1))
+  units = list.map((p, i) => {
+    const sentences = []
+    /* An idea in an outline is one thought, however it is punctuated. */
+    for (const m of p.textContent.matchAll(phase === "outline" ? /[^]+/g : /[^.!?]+[.!?]+[”"’')]*\s*|[^.!?]+$/g)) {
+      const t = m[0].trim()
+      if (!t) continue
+      const open = phase === "outline" || !/[.!?][”"’')]*$/.test(t)
+      if (typing && open && i === cur) continue
+      sentences.push({ start: m.index, end: m.index + m[0].trimEnd().length, ...readSentence(t) })
+    }
+    const s = [0, 1, 2].map((k) => sentences.length ? (Math.max(...sentences.map((x) => x.s[k])) + sentences.reduce((n, x) => n + x.s[k], 0) / sentences.length) / 2 : 0)
+    return { p, sentences, s }
+  })
+  draw()
+}
+function rangeOf(p, start, end) {
+  const range = document.createRange(), walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
+  let at = 0, node, last
+  while ((node = walk.nextNode())) {
+    if (at <= start && start <= at + node.length) range.setStart(node, start - at)
+    if (at + node.length >= end) { range.setEnd(node, end - at); return range }
+    at += node.length; last = node
+  }
+  if (last) range.setEnd(last, last.length)
+  return range
+}
+function light(p, start, end) {
+  if (!window.Highlight) return
+  p ? CSS.highlights.set("lit", new Highlight(rangeOf(p, start, end))) : CSS.highlights.delete("lit")
+}
+
+/* ---- Drawing ---- */
+const top = (node) => node.getBoundingClientRect().top - $("#desk").getBoundingClientRect().top
+function draw() {
+  if (units.length !== paras().length) return read()
+  root.dataset.phase = phase
+  root.dataset.look = look[phase]
+  document.querySelectorAll("#phases button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.phase === phase))
+  document.querySelectorAll("#looks button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.look === look[phase]))
+  $("#does").textContent = LOOKS[look[phase]].does[phase]
+  $("#fails").textContent = LOOKS[look[phase]].fails[phase]
+  if (look[phase] !== "plumb") { $("#plumb")?.remove(); shown = [] }
+  if (look[phase] !== "triangle") $("#tri")?.remove()
+  if (look[phase] !== "beside") { over.querySelectorAll(".tag").forEach((n) => n.remove()); light() }
+  drawLines()
+  if (look[phase] === "plumb") drawPlumb()
+  if (look[phase] === "triangle") drawTriangle()
+  if (look[phase] === "beside") drawBeside()
+}
+
+/* Ink and Tide live in the three lines themselves. The other looks leave the lines plain. */
+function drawLines() {
+  const kind = look[phase]
+  const level = lines.map(() => new Map())
+  if (kind === "ink") {
+    const flat = units.flatMap((u, i) => u.sentences.map((x) => ({ ...x, i })))
+    let here = flat.length - 1
+    flat.forEach((x, n) => { if (x.i < cur || (x.i === cur && x.start <= caret)) here = n })
+    flat.forEach((x, n) => {
+      const weight = phase === "outline" ? 1 : phase === "refine" ? Number(x.i === cur) : n > here ? 0 : Math.max(0, 1 - Math.max(0, here - n - 1) / 4)
+      x.hits.forEach((set, k) => set.forEach((w) => level[k].set(w, Math.max(level[k].get(w) ?? 0, weight))))
+    })
+  }
+  const recent = phase === "outline" ? units : phase === "draft" ? units.slice(Math.max(0, cur - 1), cur + 1) : units.slice(cur, cur + 1)
+  const sums = [0, 1, 2].map((k) => recent.reduce((n, u) => n + u.s[k], 0))
+  const away = recent.some((u) => u.sentences.length) ? sums.indexOf(Math.min(...sums)) : -1
+  lines.forEach((line, k) => {
+    const b = $("#line-" + k)
+    b.style.color = kind === "tide" && away >= 0 && k !== away ? "var(--pale)" : ""
+    if (document.activeElement === b) return
+    if (b.textContent !== line || !b.firstElementChild) b.replaceChildren(...line.split(/(\s+)/).map((w) => /\S/.test(w) ? el("span", { textContent: w }) : w))
+    for (const span of b.children) {
+      const w = tokens(span.textContent.toLowerCase())[0] ?? ""
+      span.style.color = kind === "ink" ? `color-mix(in srgb, var(--fg) ${Math.round((level[k].get(w) ?? 0) * 100)}%, var(--pale))` : ""
+    }
+  })
+}
+
+/* Plumb line: distance from the text is distance from the point. Nothing else moves it. */
+let shown = [], frame = 0
+function drawPlumb() {
+  let s = $("#plumb")
+  if (!s) { s = svg("svg", { id: "plumb", role: "img", "aria-label": "Plumb line: how close the text stays to your point" }, svg("line"), svg("path"), svg("circle", { r: 4 })); over.append(s) }
+  const marks = []
+  const deskTop = $("#desk").getBoundingClientRect().top
+  units.forEach((u, i) => {
+    if (phase === "draft" && i > cur) return
+    const parts = phase === "refine" ? u.sentences : u.sentences.length ? [{ start: 0, end: u.p.textContent.length, s: u.s }] : []
+    for (const x of parts) {
+      const r = phase === "refine" ? rangeOf(u.p, x.start, x.end).getBoundingClientRect() : u.p.getBoundingClientRect()
+      marks.push({ y: (r.top + r.bottom) / 2 - deskTop, off: 1 - x.s[2] })
+    }
+  })
+  /* Two short sentences on one line share a mark. */
+  const goal = []
+  for (const m of marks) { const l = goal.at(-1); if (l && m.y - l.y < 12) l.off = (l.off + m.off) / 2; else goal.push(m) }
+  if (goal.length) {
+    const first = units[0].p.getBoundingClientRect(), last = (phase === "draft" ? units[cur] : units.at(-1)).p.getBoundingClientRect()
+    goal.unshift({ y: Math.min(first.top - deskTop, goal[0].y), off: 0 })
+    goal.push({ y: Math.max(last.bottom - deskTop - 6, goal.at(-1).y), off: goal.at(-1).off })
+  }
+  cancelAnimationFrame(frame)
+  const wide = s.clientWidth - 6
+  const step = () => {
+    let moving = false
+    shown.length = Math.min(shown.length, goal.length)
+    goal.forEach((g, i) => {
+      const from = shown[i] ?? { y: g.y, off: shown[i - 1]?.off ?? g.off }
+      const k = calm.matches ? 1 : 0.09
+      shown[i] = { y: from.y + (g.y - from.y) * k * 2, off: from.off + (g.off - from.off) * k }
+      if (calm.matches) shown[i] = { ...g }
+      if (Math.abs(g.off - shown[i].off) > 0.003 || Math.abs(g.y - shown[i].y) > 0.4) moving = true
+    })
+    const pts = shown.map((m) => [wide - m.off * wide * 0.92, m.y])
+    let d = ""
+    pts.forEach(([x, y], i) => { if (!i) d = `M${x} ${y}`; else { const [px, py] = pts[i - 1], mid = (py + y) / 2; d += `C${px} ${mid} ${x} ${mid} ${x} ${y}` } })
+    $("path", s).setAttribute("d", d)
+    const line = $("line", s), dot = $("circle", s), end = pts.at(-1)
+    if (end) {
+      for (const [a, v] of [["x1", wide], ["x2", wide], ["y1", pts[0][1]], ["y2", end[1]]]) line.setAttribute(a, v)
+      dot.setAttribute("cx", end[0]); dot.setAttribute("cy", end[1])
+      dot.style.display = phase === "draft" ? "" : "none"
+    }
+    if (moving) frame = requestAnimationFrame(step)
+  }
+  step()
+}
+
+/* Triangle: direction means something. A dot leans to the line its paragraph serves; serving none puts it outside. */
+const CORNERS = [[14, 104], [126, 104], [70, 14]]
+function drawTriangle() {
+  let s = $("#tri")
+  if (!s) {
+    s = svg("svg", { id: "tri", viewBox: "0 -6 172 132", role: "img", "aria-label": "Triangle: which compass line each paragraph serves" },
+      svg("polygon", { points: CORNERS.map((c) => c.join()).join(" ") }), svg("polyline"))
+    NAMES.forEach((n, k) => { const t = svg("text", { x: CORNERS[k][0], y: k === 2 ? 6 : 122 }); t.textContent = n; s.append(t) })
+    over.append(s)
+  }
+  let out = 0
+  const spots = units.map((u) => {
+    if (!u.sentences.length) return null
+    if (Math.max(...u.s) < 0.35) return [152, 40 + 14 * out++]
+    const w = u.s.map((v) => v ** 2), sum = w[0] + w[1] + w[2]
+    return [0, 1].map((a) => CORNERS.reduce((n, c, k) => n + (c[a] * w[k]) / sum, 0))
+  })
+  /* Dots that land on each other step aside so each can be counted. */
+  spots.forEach((a, i) => { if (a) for (let j = 0; j < i; j++) { const b = spots[j]; if (b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 8) a[0] += 9 } })
+  const one = phase === "draft"
+  let at = cur
+  while (at > 0 && !spots[at]) at--
+  $("polyline", s).setAttribute("points", one ? spots.slice(0, at + 1).filter(Boolean).slice(-4).map((p) => p.join()).join(" ") : "")
+  const want = one ? (spots[at] ? [spots[at]] : []) : spots
+  let dots = [...s.querySelectorAll(".dot")]
+  while (dots.length > want.length) dots.pop().remove()
+  while (dots.length < want.length) { const g = svg("g", { class: "dot" }, svg("circle", { r: 4.5 })); s.append(g); dots.push(g) }
+  want.forEach((p, i) => {
+    dots[i].style.display = p ? "" : "none"
+    if (p) dots[i].style.transform = `translate(${p[0]}px, ${p[1]}px)`
+    dots[i].classList.toggle("on", one || (phase === "refine" && i === cur))
+  })
+  if (phase === "refine" && dots[cur]) s.append(dots[cur]), dots = null
+  placeTriangle()
+}
+/* It keeps to the right of the page where there is room, and above the controls where there isn't. */
+function placeTriangle() {
+  const s = $("#tri")
+  if (!s) return
+  const r = $("#desk").getBoundingClientRect()
+  if (innerWidth > 1100) Object.assign(s.style, { left: r.right + 40 + "px", top: $("#top").offsetHeight + 40 + "px", bottom: "" })
+  else Object.assign(s.style, { left: innerWidth - s.getBoundingClientRect().width - 12 + "px", top: "", bottom: innerHeight - $("#dock").getBoundingClientRect().top + 10 + "px" })
+}
+
+/* Beside: the compass comes to the paragraph, instead of your eye going to the compass. */
+function drawBeside() {
+  over.querySelectorAll(".tag").forEach((n) => { if (n.dataset.key !== keyOf(Number(n.dataset.i))) n.remove() })
+  light()
+  units.forEach((u, i) => {
+    const key = keyOf(i)
+    if (!key) return
+    let tag = [...over.querySelectorAll(".tag")].find((n) => n.dataset.key === key)
+    if (!tag) {
+      tag = el("div", { className: "tag" })
+      tag.dataset.key = key; tag.dataset.i = i
+      const best = u.s.indexOf(Math.max(...u.s))
+      if (phase === "outline") tag.append(el("em", { textContent: NAMES[best] }))
+      else if (phase === "draft") tag.append(el("em", { textContent: NAMES[best] + " " }), innerWidth > 1100 ? lines[best] : "")
+      else [0, 1, 2].forEach((k) => {
+        const strong = u.sentences.reduce((a, b) => (b.s[k] > a.s[k] ? b : a))
+        if (strong.s[k] < 0.5) return
+        const b = el("button", {}, el("em", { textContent: NAMES[k] }))
+        for (const e of ["mouseenter", "focus", "click"]) b.addEventListener(e, () => light(u.p, strong.start, strong.end))
+        for (const e of ["mouseleave", "blur"]) b.addEventListener(e, () => light())
+        tag.append(b)
+      })
+      over.append(tag)
+    }
+    tag.style.top = (innerWidth > 1100 ? top(u.p) + 3 : top(u.p) + u.p.offsetHeight + 4) + "px"
+  })
+}
+/* A label is rebuilt only when what it would say has changed, so it doesn't blink as you type. */
+function keyOf(i) {
+  const u = units[i]
+  if (!u?.sentences.length || Math.max(...u.s) < 0.35 || (phase !== "outline" && i !== cur)) return ""
+  return [phase, i, innerWidth > 1100, phase === "refine" ? JSON.stringify(u.sentences.map((x) => [x.start, x.end, x.s])) : u.s.indexOf(Math.max(...u.s)), ...lines].join("|")
+}
+
+/* ---- Typing ---- */
+function typed(stop) {
+  typing = true
+  if (look[phase] === "tide" && !goneTimer) goneTimer = setTimeout(() => { $("#compass").style.opacity = 0.28 }, 500)
+  clearTimeout(pauseTimer)
+  pauseTimer = setTimeout(rest, 1100)
+  if (stop) read()
+  else if (look[phase] === "beside" || look[phase] === "plumb") draw()
+}
+function rest() {
+  clearTimeout(pauseTimer); clearTimeout(goneTimer); goneTimer = 0
+  typing = false
+  $("#compass").style.opacity = ""
+  read(); save()
+}
+function follow() {
+  const sel = getSelection()
+  if (!sel.rangeCount || !text.contains(sel.anchorNode)) return false
+  const i = paras().findIndex((p) => p.contains(sel.anchorNode))
+  if (i < 0) return false
+  const r = document.createRange()
+  r.setStart(paras()[i], 0); r.setEnd(sel.anchorNode, sel.anchorOffset)
+  const was = cur + "." + caret
+  cur = i; caret = r.toString().length
+  return was !== cur + "." + caret
+}
+/* Select-all and delete can leave bare text or nothing: put it back in a paragraph. */
+function mend() {
+  if (text.firstElementChild && [...text.childNodes].every((n) => n.nodeType === 1)) return
+  const p = el("p", { textContent: text.textContent })
+  if (!p.textContent) p.append(el("br"))
+  text.replaceChildren(p)
+  getSelection().selectAllChildren(p); getSelection().collapseToEnd()
+}
+text.addEventListener("input", (e) => { halt(); mend(); follow(); typed(/^[.!?]$/.test(e.data ?? "") || e.inputType === "insertParagraph" || /^delete/.test(e.inputType)) })
+text.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")) })
+document.addEventListener("selectionchange", () => { if (!robot && !typing && follow()) draw() })
+try { document.execCommand("defaultParagraphSeparator", false, "p") } catch {}
+
+for (let k = 0; k < 3; k++) {
+  const b = $("#line-" + k)
+  b.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); b.blur() } })
+  b.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\s+/g, " ")) })
+  b.addEventListener("focus", () => { b.textContent = lines[k] })
+  b.addEventListener("blur", () => { lines[k] = b.textContent.replace(/\s+/g, " ").trim() || LINES[k]; b.replaceChildren(); read(); save() })
+}
+
+/* "Watch it write": the same input path, with a stand-in writer who pauses where a person would. */
+const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+function halt() { if (!robot) return; robot = 0; $("#write").textContent = "Watch it write" }
+async function perform() {
+  const me = (robot = Date.now())
+  $("#write").textContent = "Stop"
+  /* Written already? Take it back out and write it again. */
+  const said = SCRIPT[phase].map((para) => para.map((x) => x[0]).join(" "))
+  if (phase === "refine") paras().forEach((p) => { if (p.textContent.includes(said[0])) p.textContent = p.textContent.replace(said[0], "").trimEnd() })
+  else if (said.every((t) => paras().some((p) => p.textContent === t))) paras().forEach((p) => { if (said.includes(p.textContent)) p.remove() })
+  for (const para of SCRIPT[phase]) {
+    let p
+    if (phase === "refine") { p = paras().find((q) => q.textContent.startsWith("Trust,")) ?? paras().at(-1); p.append(" ") }
+    else if (paras().some((q) => q.textContent === para.map((x) => x[0]).join(" "))) continue
+    else { p = el("p"); text.append(p) }
+    cur = paras().indexOf(p)
+    p.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" })
+    const full = para.map((x) => x[0]).join(" ")
+    for (const ch of full) {
+      if (robot !== me) return
+      p.append(ch); p.normalize()
+      caret = p.textContent.length
+      typed(/[.!?]/.test(ch))
+      await wait(/[.!?]/.test(ch) ? 420 : ch === "," || ch === ":" ? 160 : 34)
+    }
+    await wait(2600)
+    if (robot !== me) return
+  }
+  halt()
+}
+$("#write").addEventListener("click", () => { if (robot) { halt(); rest() } else perform() })
+
+/* ---- Switching ---- */
+function fill() {
+  halt()
+  const list = texts[phase] ?? SAMPLE[phase].map((para) => para.map((x) => x[0]).join(" "))
+  text.replaceChildren(...list.map((t) => (t ? el("p", { textContent: t }) : el("p", {}, el("br")))))
+  cur = phase === "refine" ? Math.min(1, list.length - 1) : list.length - 1
+  caret = 1e9
+  shown = []
+  over.replaceChildren()
+  rest()
+}
+function hash() { try { history.replaceState(null, "", "#" + phase + "-" + look[phase]) } catch {} }
+function route() {
+  const [p, l] = location.hash.slice(1).split("-")
+  if (!PHASES.includes(p)) return
+  phase = p
+  if (LOOKS[l]) look[p] = l
+}
+$("#phases").addEventListener("click", (e) => { const p = e.target.dataset.phase; if (!p || p === phase) return; if (robot) halt(); save(); phase = p; hash(); fill(); scrollTo(0, 0) })
+for (const key in LOOKS) { const b = el("button", { textContent: LOOKS[key].name }); b.dataset.look = key; $("#looks").append(b) }
+$("#looks").addEventListener("click", (e) => {
+  const l = e.target.dataset.look
+  if (!l) return
+  look[phase] = l
+  if ($("#same").checked) for (const p of PHASES) look[p] = l
+  $("#compass").style.opacity = ""
+  hash(); draw(); save()
+})
+$("#same").addEventListener("change", (e) => {
+  look = e.target.checked ? Object.fromEntries(PHASES.map((p) => [p, look[phase]])) : { ...PICK, [phase]: look[phase] }
+  draw(); save()
+})
+$("#reset").addEventListener("click", () => { texts = {}; lines = [...LINES]; look = { ...PICK }; $("#same").checked = false; hash(); fill() })
+addEventListener("hashchange", () => { save(); route(); fill() })
+
+const saved = store.get()
+if (saved) { phase = PHASES.includes(saved.phase) ? saved.phase : phase; for (const p of PHASES) if (LOOKS[saved.look?.[p]]) look[p] = saved.look[p]; if (saved.lines?.length === 3) lines = saved.lines; texts = saved.texts ?? {} }
+$("#same").checked = new Set(Object.values(look)).size === 1
+route()
+fill()
+const ro = new ResizeObserver(() => { draw(); placeTriangle() })
+ro.observe($("#desk"))
+addEventListener("scroll", placeTriangle, { passive: true })
+}
+</script>
+</body>
+</html>
