@@ -178,6 +178,8 @@
 
   /* Muted body copy so links read by color and weight, without underlines */
   main p, main li { color: var(--tx-2); }
+  /* Rag: let the browser avoid stranded last words. Falls back to normal wrapping where unsupported. */
+  main p, main li, .writing-dek { text-wrap: pretty; }
   .masthead + p { color: var(--tx); font-weight: var(--w-display); letter-spacing: -0.022em; line-height: 1.15; }
   h2 { font-weight: var(--w-strong); color: var(--tx); letter-spacing: -0.00em; }
   .masthead h1 { font-weight: var(--w-strong); color: var(--tx); }

@@ -130,6 +130,9 @@ body {
 .wide { max-width: var(--col-wide); margin: 0 auto; padding: 0 20px; }
 
 p { margin: 0 0 1.1em; max-width: 68ch; }
+/* Rag: no stranded last words in text, balanced headlines. Falls back to normal wrapping where unsupported. */
+p, li, figcaption, blockquote, dd { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
 
 a {
   color: var(--accent);
@@ -772,7 +775,7 @@ footer p {
     <p class="eyebrow">The forecasts</p>
     <h2>The forecasts have never agreed like this</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
-      <p>NOAA classifies El Ni&ntilde;o with the Oceanic Ni&ntilde;o Index, a three-month running mean. Before this year only three events since 1950 had cleared +2.0&deg;C, the highest at +2.59&deg;C in 2015&ndash;16. <span id="oni-now">The index for July&ndash;September 2026 is +2.16&deg;C</span>. The chart lays every event since 1950 on the same two-year calendar.</p>
+      <p>NOAA classifies El Ni&ntilde;o with the Oceanic Ni&ntilde;o Index, a three-month running mean. Before this year only three events since 1950 had cleared +2.0&deg;C, the highest at +2.59&deg;C in 2015&ndash;16. <span id="oni-now">The index for July&ndash;September 2026 is +2.16&deg;C</span>. The chart lays every event since 1950 on the same two-year&nbsp;calendar.</p>
       <p>In September NOAA put a 75&nbsp;percent chance on a historic event, and by October all 22 models in Columbia&rsquo;s plume called for a very strong one. Jacobson&rsquo;s July post quoted model peaks near +4.2&deg;C and +3.9&deg;C.</p>
       <p id="fc-verdict"></p>
     </div>
@@ -2415,7 +2418,7 @@ footer p {
       if (pin) pts.push({ n: n, day: pin.day, y: pin.anomaly, lift: pts.length % 2 ? 0.95 : 0.5 });
       var li = document.createElement('li');
       li.innerHTML = '<time datetime="' + item.d + '"><span class="n">' + n + '</span>' + G.dayLabel(day, true) + '</time><span><strong>' + item.who + '</strong> ' + item.text +
-        '<span class="rd">' + (r ? 'This page that day: ' + G.signed(r.anomaly, 1) + '°C, ' + G.fmt(r.deviation, 1) + 'σ' + (r.preliminary ? ' (preliminary)' : '')
+        '<span class="rd">' + (r ? 'This page that day: ' + G.signed(r.anomaly, 1) + '°C, ' + G.fmt(r.deviation, 1) + 'σ' + (r.preliminary ? '\u00a0(preliminary)' : '')
           : 'This page’s series has not reached that day yet.') + '</span></span>';
       ol.appendChild(li);
     });

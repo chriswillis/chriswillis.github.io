@@ -176,6 +176,9 @@
     margin: 40px 0 16px;
   }
   p { margin: 0 0 1.1em; max-width: 68ch; }
+  /* Rag: no stranded last words in text, balanced headlines. Falls back to normal wrapping where unsupported. */
+  p, li, figcaption, blockquote, dd { text-wrap: pretty; }
+  h1, h2, h3 { text-wrap: balance; }
   a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2.5px; }
   a:hover { text-decoration-thickness: 2px; }
   hr.sep { border: 0; border-top: 1px solid var(--hair); margin: 44px auto; max-width: 1020px; }
@@ -425,7 +428,7 @@
     <p>In November 1915, Einstein stood before the Prussian Academy of Sciences
     and presented what many consider the most beautiful theory in the history
     of physics. Almost in the same breath, he admitted he didn&rsquo;t think
-    anyone could actually do anything with it&mdash;himself included.</p>
+    anyone could actually do anything with it&mdash;himself&nbsp;included.</p>
 
     <figure>
       <p class="eq" id="eqn-efe" style="font-size:1.35em; margin:0 0 6px" aria-label="G mu nu equals R mu nu minus one half R g mu nu equals 8 pi G over c to the fourth, times T mu nu"><span aria-hidden="true"><i>G</i><sub><i>&mu;&nu;</i></sub>&ensp;&equiv;&ensp;<i>R</i><sub><i>&mu;&nu;</i></sub> &minus; <span class="fr"><span class="nu">1</span><span class="de">2</span></span><i>R</i>&thinsp;<i>g</i><sub><i>&mu;&nu;</i></sub>&ensp;=&ensp;<span class="fr"><span class="nu">8&pi;<i>G</i></span><span class="de"><i>c</i><sup>4</sup></span></span>&thinsp;<i>T</i><sub><i>&mu;&nu;</i></sub></span></p>
@@ -502,7 +505,7 @@
 <section>
   <div class="wide">
     <p class="eyebrow">The geometry (interactive)</p>
-    <h2>Tilt the accreation disk</h2>
+    <h2>Tilt the accretion disk</h2>
     <div class="col" style="margin-left:0; padding-left:0;">
       <p>The paper shows only two viewpoints. Here is you can explore every viewpoint. From high above, the rings are almost circles; approach the plane and they fold into the shape of the photograph. Each position of the slider re-solves the light-bending equations for about 3,000 rays.</p>
     </div>
