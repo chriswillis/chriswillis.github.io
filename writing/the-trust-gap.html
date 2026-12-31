@@ -17,7 +17,7 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://cewillis.com/writing/the-trust-gap.html">
 <meta property="og:site_name" content="Chris Willis">
-<meta property="og:title" content="The Trust Gap: What a Failed Bank Project Taught Me About the Invisible Architecture of Organizations">
+<meta property="og:title" content="The Trust Gap">
 <meta property="og:description" content="Exploring the biggest problem in your company that no one wants to talk about.">
 <meta property="og:image" content="https://cewillis.com/og-trust-gap.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -27,7 +27,7 @@
 <meta property="article:published_time" content="2023-02-06">
 <meta property="article:author" content="Chris Willis">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Trust Gap: What a Failed Bank Project Taught Me About the Invisible Architecture of Organizations">
+<meta name="twitter:title" content="The Trust Gap">
 <meta name="twitter:description" content="Exploring the biggest problem in your company that no one wants to talk about.">
 <meta name="twitter:image" content="https://cewillis.com/og-trust-gap.jpg">
 
@@ -53,18 +53,10 @@
   /* Section break: a short centered rule */
   .essay-body hr.break { border: 0; height: 1px; width: 4rem; background: var(--ui-3); margin: 2.75rem auto; }
 
-  /* The two equations read as a pair of display lines */
-  .math {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.5em;
-    margin: 0.25rem 0 1.5rem; padding: 1rem 1.25rem; background: var(--bg-2);
-    font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 300; line-height: 1.2;
-    letter-spacing: -0.01em; font-variant-numeric: tabular-nums lining-nums;
-  }
-  .math sup { font-size: 0.5em; vertical-align: 0.9em; line-height: 0; }
-  .math .eq { color: var(--tx-3); }
-  .math .result { color: var(--accent); font-weight: 400; }
-
+  .essay-body h3 { font-size: 1.15rem; font-weight: 400; line-height: 1.35; margin: 1.75rem 0 0.4rem; }
   .essay-body strong { font-weight: 400; }
+  .essay-body blockquote { margin: 2rem 0; padding-left: 1.25rem; border-left: 2px solid var(--accent); font-size: 1.25rem; line-height: 1.45; font-style: italic; }
+  .essay-body blockquote p { margin: 0; }
   /* Figures: the illustration spans the full column, charts sit at the text measure */
   .essay-figure { margin: 2rem 0 2.25rem; }
   .essay-figure.lead { margin: 0 0 2.5rem; }
@@ -101,7 +93,7 @@
 {
   "@context": "https://schema.org",
   "@type": "Article",
-  "headline": "The Trust Gap: What a Failed Bank Project Taught Me About the Invisible Architecture of Organizations",
+  "headline": "The Trust Gap",
   "description": "Exploring the biggest problem in your company that no one wants to talk about.",
   "datePublished": "2023-02-06",
   "url": "https://cewillis.com/writing/the-trust-gap.html",
@@ -147,8 +139,8 @@
   <article>
     <header class="essay-head">
       <h1>The trust gap</h1>
-      <p class="dek">What a failed bank project taught me about the invisible architecture of organizations</p>
-      <p class="meta"><time datetime="2023-02-06">February 6, 2023</time> · 6 min read · First published on <a href="https://medium.com/@chriswillis/the-trust-gap-6613cf20c047">Medium</a></p>
+      <p class="dek">Exploring the biggest problem in your company that no one wants to talk about.</p>
+      <p class="meta"><time datetime="2023-02-06">February 6, 2023</time> · 7 min read · Also on <a href="https://medium.com/@chriswillis/the-trust-gap-6613cf20c047">Medium</a></p>
     </header>
 
     <figure class="essay-figure bleed lead">
@@ -160,71 +152,116 @@
     </figure>
 
     <div class="essay-body">
-      <p>Maybe Machiavelli was right.</p>
+      <p><em>Originally published on CEO.com</em></p>
 
-      <p>This thought arrived uninvited one fall afternoon as I sat at a small desk overlooking Wall Street, surrounded by the quiet wreckage of a project I had believed in. My team had spent months building an internal chat tool for a global bank – something elegant and modest, designed to let ideas and people find each other across a complex institution. The technology had cooperated. The regulators had cooperated. All that remained was the humans.</p>
+      <h2>Maybe Machiavelli was right.</h2>
 
-      <p>They did not cooperate.</p>
+      <p>The thought crept into my head as I sat at my tiny desk overlooking Wall Street. It was a bright fall afternoon, but doubt and the ancient advice of that nearly 500-year-old treatise began to cloud my optimism. The project I’d been working on was a simple chat tool to connect ideas and people across a global bank. My team had tamed the technology and regulatory challenges, and we were looking forward to the final stage of the project.</p>
 
-      <h2>What the users actually told me</h2>
+      <p>Encouraged by our progress, I took it upon myself to test the latest working prototype and interview a half-dozen or so employees. My optimism quickly faded as the user feedback began to tell a story I wasn’t expecting. No one — from the traders, to the VPs, to the pricing managers, to the quants — was going to use this app.</p>
 
-      <p>I went out and interviewed the employees before launch – traders, VPs, pricing managers, quants – and the feedback I received was not a list of feature requests. It was something quieter and more definitive: no one was going to use it. The tool was not broken; the organization was operating according to a different logic. Every employee, I came to understand, woke each morning and made the same silent calculation: sharing information was a liability. In a zero-sum environment, what you gave away could be used against you. The tool, by design, made sharing easier. That was not an advantage. It was a threat.</p>
+      <p>Undaunted, I responded like a doctor with a critical patient and went into triage mode, chasing other symptoms and possible solutions until it became clear that the real disease remained undisturbed — like a cancer, lurking deep below. The problem wasn’t the tool. It was the organization.</p>
 
-      <p>I went into triage mode – chasing symptoms, proposing fixes – until I finally accepted what the users had been telling me all along. The problem was not the software. It was something far older, embedded in the walls of the institution itself. And that something had a name.</p>
+      <p>At best, people across the company could see little opportunity for self-enrichment. But more importantly, I learned the truth I hadn’t considered during the concept and design: the tool had the potential to expose them to new vulnerabilities.</p>
 
-      <h2>The force that decides everything else</h2>
+      <p>Each day, employees across the bank saw themselves as playing a zero-sum game where only individuals won. Like the Old World, Fortune was for those willing to take it. Fate was what happened to everyone else.</p>
 
-      <p>For years after that project, I found myself drawn back to the same question: why does collaboration work in some organizations and collapse in others? The answers I encountered in the literature were various – culture, incentives, leadership, org design – but they all seemed like symptoms of something more fundamental. Eventually I arrived at what I now believe is the correct diagnosis: trust.</p>
+      <p>At the time, I walked away demoralized — and to be honest, a bit ashamed. I concluded that this was a cultural problem. Team structures, incentives, and management’s communication skills needed to be fixed. But in the years since, I’ve seen similar situations play out dozens of times. And each time, culture seemed to be at most complicit, but ultimately not the culprit.</p>
 
-      <p>Not trust in the greeting-card sense, nor in the sense of the vague cultural virtue that appears in every company's stated values. I mean trust as the Harvard-trained anthropologist Karen Stephenson defines it – with the precision the subject demands: the reciprocal exchange of information with others over time. Stephenson, whose career has been devoted to mapping the social architecture of institutions, and who has been praised for her work in publications ranging from <cite>The Economist</cite> to <cite>Wired</cite>, puts the stakes plainly: where trust exists, information moves quickly and freely; when trust is betrayed, information stops. And once stopped, it is nearly impossible to restart.</p>
+      <p>I began to seek out a unified theory of why collaboration works — or doesn’t — across organizations. And my realization is that it’s not just about the technology at your fingertips or mandates from the C-suite. Collaboration comes down to one thing, a force that’s complex, essential and invisible: Trust.</p>
 
-      <p>This definition is useful because it locates trust not in sentiment but in behavior – in the daily decisions about what to share, with whom, and on what terms. It also explains why scale makes everything harder. In a two-person relationship, trust is direct and relatively legible. Introduce a third person, and you have a network – which means, as Stephenson observes, at least one indirect link. And it is in the indirect links, she writes, "where all politics begins." Culture, in her framework, is simply a network of trust relationships; the org chart is the hanger on which it is draped. Hierarchy is the scaffolding. Trust – or its absence – is the building.</p>
+      <h2>Why trust matters.</h2>
+
+      <p>Trust eats strategy, technology, roles, and incentives for breakfast. But let’s acknowledge that trust comes in many flavors:</p>
+
+      <p><strong>Reciprocity</strong>: That unspoken trust between strangers that can have monumental impacts. Think of that the next time speeding headlights pass you on a dark highway with nothing but a yellow strip of paint to protect you.</p>
+
+      <p><strong>Predictability</strong>: When you’re certain that your house won’t collapse on you because it was built on a solid foundation — plus it hasn’t collapsed before.</p>
+
+      <p><strong>Value Exchange</strong>: The confidence that the $5 bill in your wallet will still be able to buy that latte tomorrow.</p>
+
+      <p><strong>Trust in Institutions</strong>: Faith that groups will do what they’re tasked with, which has been waning for years. (I’m looking at you, US Congress, at 7% — the lowest of them all).</p>
+
+      <p>The rise of Airbnb and of Uber shows that trust can become a disruptive advantage. (I distinctly remember my parents telling me not to get rides from strangers — advice that has kept me $68 billion poorer than I should be.)</p>
+
+      <blockquote><p>The relationships over which you have no direct control, but only influence, are “where all politics begins.”</p></blockquote>
+
+      <p>But the trust I’m talking about is in the connections between co-workers, your boss, your boss’s boss, et al. It’s the faith we put in others to listen, respect, reciprocate, forgive, and communicate openly. It’s a big effort just to picture and manage the direct relationships of people we work with every day. The bigger, frankly impossible challenge happens at the edge of our network. As Karen Stephenson, a pioneer in social network analysis and principal of NetForm Resources, observed: The relationships over which you have no direct control, but only influence, are “where all politics begins.”</p>
 
       <figure class="essay-figure">
-        <img src="../assets/writing/gallup-confidence-800.webp"
-             srcset="../assets/writing/gallup-confidence-800.webp 800w, ../assets/writing/gallup-confidence-1220.webp 1220w"
+        <img src="../assets/writing/trust-gap-gallup-2022-800.webp"
+             srcset="../assets/writing/trust-gap-gallup-2022-800.webp 800w, ../assets/writing/trust-gap-gallup-2022-1400.webp 1400w"
              sizes="(min-width: 42rem) 38rem, calc(100vw - 3rem)"
-             width="1220" height="1240" loading="lazy" decoding="async"
-             alt="Gallup line chart of Americans' average confidence in core U.S. institutions. The share expressing a great deal or quite a lot of confidence falls from 48 percent in 1979 to 27 percent in 2026, for both the nine institutions tracked since 1979 and the 14 tracked since 1993." />
-        <figcaption>Americans' average confidence in core U.S. institutions has fallen from 48 percent in 1979 to 27 percent in 2026. Source: Gallup.</figcaption>
+             width="1400" height="794" loading="lazy" decoding="async"
+             alt="Gallup line chart of average confidence in major U.S. institutions, falling from 48 percent in 1979 to 27 percent in 2022" />
+        <figcaption>Confidence in U.S. Institutions Down; Average at New Low. Source: Gallup (2022)</figcaption>
       </figure>
 
-      <h2>The species-level evidence</h2>
+      <h2>Politics. The dirty word.</h2>
 
-      <p>If Machiavelli diagnosed the worst of what we are, Yuval Noah Harari mapped something more interesting: the cooperative genius that distinguishes our species from every other. "Sapiens rule the world," he wrote in <cite>A Brief History of Humankind</cite>, "because we are the only animal that can cooperate flexibly in large numbers." The spacecraft, the internet, the global logistical web that makes the modern economy run – these are not achievements of individual brilliance. They are achievements of collective trust, extended across strangers, at a scale that would have seemed incomprehensible to any single human mind.</p>
+      <p>Ah, politics. Ah, Machiavelli. And now it’s as if the courts of the old Italian princes may have simply been replaced by our conference rooms and corporate cafeterias. Here’s where the skeptics among us might suggest giving up. It’s tempting to feel that many of our collaborative endeavors are innately susceptible to infection by power and politics.</p>
 
-      <p>The organizational trust deficit affects 94 percent of companies with revenues above $5 billion, according to Bain &amp; Company researchers. All of these companies name internal dysfunction, not competition, as their primary obstacle to growth. This is more than a management problem. It is a failure to deploy the most distinctive capacity our species possesses.</p>
+      <p>While it’s true that this happens more than it should, giving up ignores the fact that humans are very capable of creating magnificent things together: spacecraft, the internet, self-driving cars, Dubai, and duct tape. Yuval Noah Harari, author of Sapiens: A Brief History of Humankind, pointed it out best: “Sapiens rule the world, because we are the only animal that can cooperate flexibly in large numbers. We can create mass cooperation networks, in which thousands and millions of complete strangers work together towards common goals.”</p>
 
-      <p>An EY survey sharpened the picture further: fewer than half of global professionals trust their employer, their boss, or even their immediate teammates. Less than half. In institutions that cannot function without cooperation, the majority of people are operating in a state of low-grade mutual suspicion. The tax this imposes – every decision slowed, every idea filtered, every collaboration hedged – is invisible in the quarterly numbers and devastating in aggregate.</p>
+      <p>And trust is a key ingredient in that success. Without it, productive collaboration is impossible.</p>
 
-      <h2>What it takes to close the gap</h2>
+      <h2>A global shortage of trust.</h2>
 
-      <p>Trust accumulates the way a reputation does: slowly, through consistency, fragile against a single betrayal. There is no shortcut, and no technology that substitutes for it. But there are practices that move the needle.</p>
+      <p>Eroded trust inevitably hurts the bottom line. According to researchers at Bain &amp; Company, 94 percent of executives at companies with revenues over $5 billion a year see internal dysfunction as their greatest obstacle to growth — not competitors or opportunity.</p>
 
-      <p><strong>Leadership has to go first.</strong> Organizations are not democracies; the level of trust inside them follows, more than anything else, from what leadership actually models. Clear communication, visible accountability, promotions that reward trustworthiness rather than political skill, pay that registers as fair – these are not soft culture amenities. They are the structural conditions under which trust either grows or doesn't. The social contract between employees and management is written not in mission statements but in decisions.</p>
+      <p>More specifically, an EY survey found that less than half of global professionals trust their employer, boss, or even people on their team.</p>
 
-      <p><strong>Who gets promoted is a message.</strong> This signal cuts through all the others, and it is consistently underweighted. Trustworthiness tends to lose at promotion time to performance metrics, technical skill, and the capacity to navigate office politics – which means the lesson absorbed by every watching employee is precisely the wrong one. When the people who rise are the ones who play, the organization's stated values become decoration.</p>
+      <figure class="essay-figure">
+        <img src="../assets/writing/trust-gap-ey-2016-800.webp"
+             srcset="../assets/writing/trust-gap-ey-2016-800.webp 800w, ../assets/writing/trust-gap-ey-2016-1400.webp 1400w"
+             sizes="(min-width: 42rem) 38rem, calc(100vw - 3rem)"
+             width="1400" height="539" loading="lazy" decoding="async"
+             alt="EY bar chart of full-time workers who place a great deal of trust in their employers, bosses and teams, globally and in eight countries. Globally the figures are 46, 49 and 49 percent. India, Mexico and Brazil are highest and Japan is lowest, at 21 to 22 percent." />
+        <figcaption>Full-time workers surveyed in Brazil, India and Mexico are the most likely to place a “great deal of trust” in their employer, boss and team/colleagues. Source: EY (2016)</figcaption>
+      </figure>
 
-      <p><strong>Flatten, and distribute the information.</strong> Siloed structures produce siloed thinking. When data and judgment concentrate in few hands, innovation slows to the speed of permission. The healthiest organizations I have encountered are the ones that treat emerging hierarchy as a problem to be solved rather than a sign of growth to be ratified.</p>
+      <h2>Q&amp;A with Dr. Karen Stephenson</h2>
 
-      <p><strong>Phatic communion is not small talk.</strong> Linguists use the term <em>phatic communion</em> for the apparently contentless exchanges that hold social fabric together – the hallway "hey," the thumbs-up on a colleague's post, the two-second acknowledgment that carries no information and all the information. These micro-signals keep communication channels alive between the moments when something genuinely important needs to travel through them. Their absence is not neutrality. It is the beginning of disconnection.</p>
+      <p><em>Dr. Karen Stephenson — hailed in Business 2.0 as “The Organization Woman” — is a Harvard-trained anthropologist and lauded as a pioneer and “leader in the growing field of social-network business consultants.” Stephenson has earned praise for innovatively solving a variety of complex problems, and her work has been featured in The Economist, Forbes, The Guardian, The Financial Times, The Wall Street Journal, Fast Company and Wired.</em></p>
 
-      <p><strong>Give people a story worth believing in.</strong> Strategy documents do not inspire trust; shared stories do. The leaders who sustain trust over time are not necessarily those with the clearest data or the sharpest decks – they are the ones who can translate a strategic vision into a narrative that connects emotionally, that lends the day-to-day work a gravity beyond the quarter. According to analysis published in the <cite>Harvard Business Review</cite>, an inspired employee is 125 percent more productive than a merely satisfied one. That gap does not come from superior tools. It comes from meaning – which is, at its core, what trust in a larger purpose makes possible.</p>
+      <p><strong>Q: Given your research and expertise in anthropology, how would you define trust in an organization?</strong><br />
+      <strong>A:</strong> <em>Trust is the reciprocal exchange of information with others over time.</em></p>
 
-      <h2>What Machiavelli got wrong</h2>
+      <p><strong>Q: Can you give a few reasons why you think trust is critical in the success of an organization?</strong><br />
+      <strong>A:</strong> <em>Where there is trust, information moves circuitously and speedily. When there is betrayal of trust, then information abruptly stops. It is difficult, if not impossible, to restore trust once it has been betrayed. Therefore, in the “trust-light” world of organizations, increased transparency lowers the inherent risk in sharing information and allows trust to grow.</em></p>
 
-      <p>There is something seductive about the Machiavellian diagnosis: that power is the permanent operating system, that cooperation is always conditional, that the conference room and the Italian court are fundamentally the same institution wearing different clothes. It is not entirely wrong. Politics are inevitable at scale; Stephenson is clear on this, and so is experience.</p>
+      <p><strong>Q: Are larger hierarchies more susceptible to trust and collaboration issues than flatter organizations? Are politics inevitable in the workplace?</strong><br />
+      <strong>A:</strong> <em>Politics are inevitable with scale. Two-person relationships are a partnership, but three-person relationships and beyond are networks. A network is characterized by at least one indirect link, and it’s in these indirect links where all politics begins. Culture is a network of trust relationships; hierarchy is merely the hanger on which it is draped.</em></p>
 
-      <p>But it is not the whole story. The same species that fills organizations with quiet calculation also built the systems that route emergency calls at 3 AM, mapped the human genome, and sent instruments beyond the solar system. None of those things happened because someone navigated politics skillfully. They happened because trust – extended across strangers, institutions, disciplines, and time – made genuine cooperation possible.</p>
+      <p><strong>Q: What suggestions do you have for managers who want to cultivate a more trusting environment?</strong><br />
+      <strong>A:</strong> <em>In modern organizations, it’s almost impossible to be both beloved and trusted. The best you can do is to be consistent and lead with trust. Others will follow.</em></p>
 
-      <p>The trust gap inside any organization is not, finally, a structural inevitability. It is a choice, made daily, by the people at the top and then, in cascading consequence, by every person they influence. Closing it does not require a reorganization or a technology platform or a new set of stated values. It requires something simpler and harder: the willingness to go first.</p>
+      <h2>5 ways to build trust.</h2>
 
-      <p>Trust, as it turns out, is not a virtue we either have or don't. It is a practice – one that compounds, slowly and silently, in either direction.</p>
+      <h3>Start at the top</h3>
+      <p>Organizations are hierarchies, not democracies. So, the responsibility begins with leadership. Focus on being clear with your communication, be visible, embrace accountability, and create an environment where promotions are well-deserved and the pay is fair. Leading by example is the best way to build the strongest social contract between employees and management.</p>
+
+      <h3>Promote trustworthy people</h3>
+      <p>This is the most obvious and clearest signal you can send the troops. But trustworthiness is not always high on the list of considerations for promotion. While its impact can be significant, it’s usually outshone by just about every other trait — like performance, skill, and yes, even an ability to play office politics.</p>
+
+      <h3>Flatten your org — encourage autonomy</h3>
+      <p>Heavily siloed organizational structures encourage siloed thinking. When data and information remain in the hands of a few, innovation will be stymied. Look to companies like Facebook, where reorgs are initiated to remove emerging hierarchy rather than to add layers.</p>
+
+      <h3>Small talk can have big effects</h3>
+      <p>You may be surprised to learn that those brief, mundane utterances you make passing in the hall (“hey,” “what’s up,” etc.) are actually important. There’s even a name for it: <em>phatic communion</em>. You might notice it a lot more online the next time you click “thumbs up” on a post. The key point is that we engage in these seemingly trivial messages because they hold our social fabric together. They keep communication channels alive even if there is nothing important to say.</p>
+
+      <h3>Believe in a big vision</h3>
+      <p>Turn your strategic vision into a shared story that connects emotionally with teams. This will ignite imaginations, encourage collaboration, and bring greater meaning to day-to-day work. According to one report published in Harvard Business Review, an inspired employee is 125% more productive than a satisfied one.</p>
+
+      <p>So, are we destined to toil in a Machiavellian workplace?</p>
+
+      <p>I don’t think so. History shows that our better nature leads us to greater cooperation. And trust just makes better business sense.</p>
+
+      <p><em>This article originally appeared on CEO.com and <a href="https://www.domo.com/blog/the-trust-gap/">Domo.com Blog</a> on Friday, December 14, 2018.</em></p>
     </div>
   </article>
 
   <footer class="essay-end">
-    <p>This essay first appeared on <a href="https://medium.com/@chriswillis/the-trust-gap-6613cf20c047">Medium</a> and draws on research and conversations originally published on CEO.com and the Domo blog in December 2018.</p>
     <a class="back" href="../index.html#writings-heading">&larr; More writing</a>
     <span aria-hidden="true">&nbsp;·&nbsp;</span>
     <a class="back" href="../markdown-editor.html?open=writing/the-trust-gap.html">Open this essay in the markdown editor</a>
