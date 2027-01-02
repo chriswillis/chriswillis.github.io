@@ -14,6 +14,8 @@
  *   EDITOR_STREAM       "off" to wait for the whole reply instead of showing notes as they arrive.
  *   EDITOR_EFFORT       how hard Claude thinks before it writes, for every stage: low, medium, high or
  *                       max. Unset: high, and medium in Draft. "default" leaves it to the model.
+ *   EDITOR_DRIFT_MODEL  model for the drift read (what each paragraph argues). Default: EDITOR_MODEL,
+ *                       at low effort, because it runs a few seconds after you stop typing.
  *   ANTHROPIC_VERSION, ANTHROPIC_WORKSPACE_ID, OLLAMA_URL   only if your setup needs them.
  *
  * What it does, and all it does: the editor sends the draft, its compass and the writer's style
@@ -470,13 +472,107 @@ async function sendStream(req, res, origin, draft) {
   res.end()
 }
 
+/* ---------- Drift: what each paragraph argues, against the point ---------- */
+
+/* A short, separate read that runs while the writer works, so it asks for little and thinks briefly.
+   It labels paragraphs and may quote one sentence. It never writes a sentence of its own: the editor
+   throws away any quote that is not, word for word, in the draft. */
+const DRIFT_MODEL = process.env.EDITOR_DRIFT_MODEL || MODEL
+const DRIFT = `You read a draft against the one point its writer set for it. You label paragraphs; you write nothing of your own.
+
+For each paragraph whose index is listed in "ask", say what it does:
+- "point": it argues for the point, or gives evidence or a step the point needs.
+- "frame": it opens, closes or sets a scene, and argues nothing either way.
+- "other": it argues something the point does not hold, however good.
+
+Then read the whole draft. If some of it argues a different point, find the one sentence in the draft that states that other point most plainly, and quote it exactly as written, character for character, with the index of its paragraph. Never paraphrase or shorten it. If the draft argues only the set point, rival is null.
+
+Reply with one JSON object and nothing else, no code fence:
+{"reads":[{"index":3,"argues":"point"}],"rival":{"index":5,"quote":"..."}}`
+
+function driftBrief({ point = "", blocks = [], ask = [] }) {
+  return [
+    "Point: " + String(point).slice(0, 300),
+    "Ask about: " + JSON.stringify(ask),
+    "Draft, one paragraph per line, as index: text",
+    ...blocks.map((block) => `${block.index}: ${String(block.text).replace(/\s+/g, " ").slice(0, 3000)}`),
+  ].join("\n")
+}
+
+const jsonIn = (text) => {
+  const from = text.indexOf("{")
+  return from < 0 ? {} : JSON.parse(text.slice(from, text.lastIndexOf("}") + 1))
+}
+
+const askDrift = {
+  async claude(message) {
+    const response = await fetch(CLAUDE_URL, {
+      method: "POST",
+      headers: claudeHeaders(),
+      signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify({
+        model: DRIFT_MODEL,
+        max_tokens: 4000,
+        ...(process.env.EDITOR_DRIFT_MODEL ? {} : { output_config: { effort: "low" } }),
+        system: DRIFT,
+        messages: [{ role: "user", content: message }],
+      }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(`Claude answered ${response.status}: ${data?.error?.message ?? "no detail given"}`)
+    return jsonIn((data.content ?? []).filter((part) => part.type === "text").map((part) => part.text).join(""))
+  },
+  async ollama(message) {
+    const response = await fetch(OLLAMA_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(120_000),
+      body: JSON.stringify({ model: DRIFT_MODEL, stream: false, format: "json", messages: [{ role: "system", content: DRIFT }, { role: "user", content: message }] }),
+    }).catch(() => { throw new Error("Ollama is not answering. Is it running on this computer?") })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(`Ollama answered ${response.status}: ${data?.error ?? "no detail given"}`)
+    return jsonIn(data?.message?.content ?? "{}")
+  },
+  /* For the tests: a fixed reply, after an optional pause. */
+  async stub(message) {
+    const pause = Number(process.env.EDITOR_STUB_DELAY || 0)
+    if (pause) await new Promise((done) => setTimeout(done, pause))
+    const reply = JSON.parse(process.env.EDITOR_STUB_DRIFT || '{"reads":[],"rival":null}')
+    return reply.byPoint ? reply.byPoint[message.split("\n")[0].slice("Point: ".length)] ?? { reads: [], rival: null } : reply
+  },
+}[PROVIDER]
+
+/* Only labels for paragraphs that were asked about, and only a quote that is really in the draft. */
+function tidyDrift(reply, draft) {
+  const asked = new Set(draft.ask)
+  const textAt = new Map(draft.blocks.map((block) => [block.index, String(block.text)]))
+  const reads = (Array.isArray(reply?.reads) ? reply.reads : [])
+    .filter((read) => asked.has(read?.index) && ["point", "frame", "other"].includes(read?.argues))
+    .map(({ index, argues }) => ({ index, argues }))
+  let rival = null
+  const quote = String(reply?.rival?.quote ?? "").trim()
+  if (quote && textAt.get(reply.rival.index)?.includes(quote)) rival = { index: reply.rival.index, quote }
+  else if (quote) console.log(`  drift: dropped a rival quote that is not word for word in paragraph ${reply.rival?.index}: “${opening(quote, 8)}”`)
+  return { reads, rival }
+}
+
+async function sendDrift(res, origin, draft) {
+  if (!draft.point || !Array.isArray(draft.blocks) || !draft.blocks.length) return send(res, origin, 400, { error: "A point and some text are needed." })
+  draft.ask = Array.isArray(draft.ask) ? draft.ask : draft.blocks.map((block) => block.index)
+  const started = Date.now()
+  const result = tidyDrift(await askDrift(driftBrief(draft)), draft)
+  const other = result.reads.filter((read) => read.argues === "other").length
+  console.log(`${new Date().toLocaleTimeString()}  drift: ${draft.ask.length} of ${draft.blocks.length} paragraphs read, ${other} argue something else${result.rival ? ", one rival point quoted" : ""}, ${((Date.now() - started) / 1000).toFixed(1)}s`)
+  send(res, origin, 200, result)
+}
+
 const server = http.createServer(async (req, res) => {
   const origin = req.headers.origin
   if (req.method === "OPTIONS") return send(res, origin, 204, {})
   /* A browser always names the page it is calling from. Anything else on the web is turned away. */
   if (origin && !allowed(origin)) return send(res, origin, 403, { error: "This helper only answers the markdown editor." })
   if (req.method === "GET" && req.url === "/health") return send(res, origin, 200, { ok: true, provider: PROVIDER, model: MODEL })
-  if (req.method !== "POST" || req.url !== "/notes") return send(res, origin, 404, { error: "Not found" })
+  if (req.method !== "POST" || !["/notes", "/drift"].includes(req.url)) return send(res, origin, 404, { error: "Not found" })
   let body = ""
   for await (const chunk of req) {
     body += chunk
@@ -484,6 +580,7 @@ const server = http.createServer(async (req, res) => {
   }
   try {
     const draft = JSON.parse(body)
+    if (req.url === "/drift") return await sendDrift(res, origin, draft)
     if (!Array.isArray(draft.blocks) || !draft.blocks.length) return send(res, origin, 400, { error: "There is no text to read yet." })
     if (draft.stream) return await sendStream(req, res, origin, draft)
     const started = Date.now()
