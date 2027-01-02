@@ -975,6 +975,7 @@ body.is-loading #editor { visibility: hidden; }
 </nav>
 <div id="notes" role="dialog" aria-label="Editor notes" hidden>
   <div class="share-head"><strong>Suggestions</strong><button type="button" class="ghost" id="notes-close" aria-label="Close" data-tip="Close (Esc)">×</button></div>
+  <p id="notes-stage" hidden></p>
   <p id="notes-empty">Nothing right now.</p>
   <ol id="notes-list"></ol>
   <footer>
@@ -1711,6 +1712,11 @@ function showStage(next) {
 $("#stage").addEventListener("click", (event) => {
   const next = event.target.closest("button")?.dataset.stage
   if (!next || next === stage) return
+  /* A model's notes were written for one stage, so they go when the stage changes, and the panel
+     offers to ask again. A request still running was for the old stage, so it stops. */
+  asking?.abort()
+  aiNotes = []
+  askedIn.clear()
   showStage(next)
   scheduleSave()
   updateLens()
@@ -1978,7 +1984,8 @@ try {
 } catch {}
 let skeleton = false
 let notes = [] /* what the editor is asking right now */
-let aiNotes = [] /* notes left by an outside AI editor through the API */
+let aiNotes = [] /* notes left by an outside AI editor through the API, for the stage showing */
+const askedIn = new Set() /* the stage the helper has been asked about since the stage last changed */
 let adopted = [] /* wordings the writer accepted from an offer; marked so they stay visible */
 const dismissed = new Set()
 let lensBlock = null
@@ -2121,6 +2128,9 @@ function renderNotes() {
   if ($("#notes").hidden) return
   $("#notes-empty").hidden = notes.length > 0
   $("#notes-empty").textContent = lensOn ? "Nothing right now." : "The editor is off."
+  const unasked = lensOn && !$("#ask-button").hidden && !askedIn.has(stage) && !aiNotes.length
+  $("#notes-stage").hidden = !unasked
+  if (unasked) $("#notes-stage").textContent = `Ask the editor to read this in ${stage[0].toUpperCase() + stage.slice(1)}.`
   $("#lens-toggle").textContent = lensOn ? "Turn the editor off" : "Turn the editor on"
   $("#notes-style").textContent = style.sentences >= 20 ? `From ${style.documents} ${voice?.samples ? "voice " + (style.documents === 1 ? "sample" : "samples") : style.documents === 1 ? "document" : "documents"}: about ${style.sentenceWords} words a sentence, ${style.paragraphWords} a paragraph.` : "Not enough writing yet to measure your style."
   $("#notes-list").replaceChildren(
@@ -2384,6 +2394,7 @@ async function askEditor() {
   const take = (event) => {
     if (event?.type === "start") {
       model = event.model ?? model
+      askedIn.add(stage)
       api.clearNotes()
     } else if (event?.type === "error") failed = String(event.message)
     else if (event?.type === "note") {
@@ -3704,6 +3715,7 @@ function show(markdown) {
   adopted = []
   compassLog = []
   aiNotes = []
+  askedIn.clear()
   asking?.abort()
   showStage("refine")
   dismissed.clear()
